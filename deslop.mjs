@@ -225,8 +225,14 @@ export function lintSite(files) {
     words(METRIC, 'invented-metric'); words(FILLER, 'filler-copy'); words(DASH, 'long-dash'); words(SLOP, 'slop-copy'); words(HEDGE, 'filler-words');
   }
 
+  /* kept on purpose: a comment holding "deslop-ok <rule> [<rule>...]" passes those rules on its own line and the next */
+  const kept = new Map();
+  for (const f of files) for (const m of f.text.matchAll(/deslop-ok((?:[\s,]+[a-z]+(?:-[a-z]+)+)+)/g)) {
+    const line = lineOf(f, m.index);
+    for (const id of m[1].split(/[\s,]+/).filter((x) => RULES[x])) kept.set(`${f.path}|${id}|${line}`, true).set(`${f.path}|${id}|${line + 1}`, true);
+  }
   const rank = { P0: 0, P1: 1, P2: 2 };
-  return out.sort((a, b) => rank[a.severity] - rank[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));
+  return out.filter((x) => !kept.has(`${x.file}|${x.id}|${x.line}`)).sort((a, b) => rank[a.severity] - rank[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));
 }
 
 /* command line */

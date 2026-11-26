@@ -40,6 +40,10 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P2 | `few-weights` | Three font weights or fewer across the site |
 | P2 | `filler-words` | basically, essentially, of course, it's worth noting |
 
+To keep something on purpose, put a comment holding `deslop-ok <rule>` (one or more rule names, then any reason)
+on the finding's line or the line above it: `/* deslop-ok gradient-text: the house neon fade */` in CSS,
+`<!-- deslop-ok slop-copy: a real door -->` in HTML. It passes only the rules it names.
+
 Each finding has a file, a line and a snippet. The checks are pattern matches, so read the snippet before you
 change anything: "the door is unlocked" in a bar's opening hours is not marketing copy.
 

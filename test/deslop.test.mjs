@@ -127,6 +127,15 @@ test('placeholder-image', () => {
   hasNot(page('<img src="img/bar.webp" alt="">'), 'placeholder-image');
 });
 
+test('a deslop-ok comment keeps a finding on its own line or the next, for the rules it names only', () => {
+  hasNot(css('h1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; } /* deslop-ok gradient-text: house fade */'), 'gradient-text');
+  hasNot(css('/* deslop-ok gradient-text */\nh1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; }'), 'gradient-text');
+  has(css('/* deslop-ok gradient-text */\n\nh1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; }'), 'gradient-text'); // two lines down is too far
+  has(css('h1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; } /* deslop-ok caps-tracking */'), 'gradient-text');
+  hasNot(page('<p>Open when the door is unlocked.</p><!-- deslop-ok slop-copy: a real door -->'), 'slop-copy');
+  has(page('<p>Unlock seamless workflows.</p>\n<!-- deslop-ok slop-copy -->\n<p>Unlock more.</p>'), 'slop-copy');
+});
+
 test('findings give the file and line', () => {
   const [f] = lintSite([{ path: 'css/site.css', text: 'a { color: red; }\n\n.btn {\n  background: #6366f1;\n}' }]).filter((x) => x.id === 'ai-default-indigo');
   assert.equal(f.file, 'css/site.css'); assert.equal(f.line, 4); assert.equal(f.severity, 'P0');
