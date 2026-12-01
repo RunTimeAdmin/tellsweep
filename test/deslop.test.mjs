@@ -127,6 +127,116 @@ test('placeholder-image', () => {
   hasNot(page('<img src="img/bar.webp" alt="">'), 'placeholder-image');
 });
 
+// the rules adapted from unslop-anything
+test('clickable-div', () => {
+  has(page('<div class="row" onclick="go()">Open</div>'), 'clickable-div');
+  has(page('<a onclick="go()">Open</a>'), 'clickable-div');
+  hasNot(page('<a href="/menu/" onclick="track()">Menu</a>'), 'clickable-div');
+  hasNot(page('<div role="button" tabindex="0" onclick="go()">Open</div>'), 'clickable-div');
+  hasNot(page('<button onclick="go()">Open the menu</button>'), 'clickable-div');
+});
+
+test('focus-removed', () => {
+  has(css('a:focus { outline: none; }'), 'focus-removed');
+  has(css('button { outline: 0; }'), 'focus-removed');
+  hasNot(css('button { outline: none; } button:focus-visible { outline: 2px solid #c2410c; }'), 'focus-removed');
+  hasNot(css('button { outline: 0.125rem solid #c2410c; }'), 'focus-removed');
+});
+
+test('img-no-alt', () => {
+  has(page('<img src="bar.webp">'), 'img-no-alt');
+  hasNot(page('<img src="bar.webp" alt="">'), 'img-no-alt');
+  hasNot(page('<img src="bar.webp" alt="The bar at night">'), 'img-no-alt');
+});
+
+test('zoom-disabled', () => {
+  const head = (c) => ids([{ path: 'index.html', text: `<html><head><meta name="viewport" content="${c}"><style>${BASE}</style></head><body></body></html>` }]);
+  has(head('width=device-width, user-scalable=no'), 'zoom-disabled');
+  has(head('width=device-width, initial-scale=1, maximum-scale=1'), 'zoom-disabled');
+  hasNot(head('width=device-width, initial-scale=1'), 'zoom-disabled');
+  hasNot(head('width=device-width, maximum-scale=5'), 'zoom-disabled');
+});
+
+test('reduced-motion', () => {
+  has(css('@keyframes blink { to { opacity: 0; } } .sign { animation: blink 1s 3; }'), 'reduced-motion');
+  hasNot(css('@keyframes blink { to { opacity: 0; } } .sign { animation: blink 1s 3; } @media (prefers-reduced-motion: reduce) { .sign { animation: none; } }'), 'reduced-motion');
+  hasNot(css('.sign { animation: none; }'), 'reduced-motion');
+});
+
+test('nested-cards', () => {
+  has(page('<div class="card"><div class="price-card">$5</div></div>'), 'nested-cards');
+  has(page('<section class="lime__card"><article class="card"><p>x</p></article></section>'), 'nested-cards');
+  hasNot(page('<div class="card"><div class="card__body">x</div></div><div class="card">y</div>'), 'nested-cards');
+  hasNot(page('<div class="card"><img src="a.webp" alt=""></div><div class="card"><p>y</p></div>'), 'nested-cards');
+});
+
+test('oops-error', () => {
+  has(page('<p>Oops! Something went wrong.</p>'), 'oops-error');
+  hasNot(page('<p>The jukebox did not answer. Try again in a minute.</p>'), 'oops-error');
+  hasNot(page('<script>console.log("something went wrong")</script><p>Fine.</p>'), 'oops-error');
+});
+
+test('unverified-claim', () => {
+  has(page('<p>Trusted by 10,000+ teams</p>'), 'unverified-claim');
+  has(page('<p>Join over 5k creators today.</p>'), 'unverified-claim');
+  hasNot(page('<p>Trusted by the regulars.</p>'), 'unverified-claim');
+});
+
+test('transition-all', () => {
+  has(css('.btn { transition: all .2s ease; }'), 'transition-all');
+  has(css('.btn { transition: .3s ease; }'), 'transition-all');
+  hasNot(css('.btn { transition: color .2s, transform .2s; }'), 'transition-all');
+  hasNot(css('.btn { transition: .2s opacity; }'), 'transition-all');
+  assert.equal(lintSite([{ path: 'a.css', text: BASE + '.a { transition: all .2s; } .b { transition: all .3s; }' }]).filter((f) => f.id === 'transition-all').length, 1);
+});
+
+test('hover-scale', () => {
+  has(css('.card:hover { transform: scale(1.05); }'), 'hover-scale');
+  has(css('.tile:hover { transform: translateY(-4px); }'), 'hover-scale');
+  hasNot(css('.btn:hover { transform: translateY(-2px); }'), 'hover-scale');
+  hasNot(css('.card:hover { transform: scale(1.01); }'), 'hover-scale');
+  hasNot(css('.card:hover { background: #222; }'), 'hover-scale');
+});
+
+test('decorative-pulse', () => {
+  has(css('.badge { animation: pulse 2s infinite; }'), 'decorative-pulse');
+  hasNot(css('.loader { animation: spin 1s linear infinite; }'), 'decorative-pulse');
+  hasNot(css('.badge { animation: pulse 2s 3; }'), 'decorative-pulse');
+});
+
+test('glow-shadow', () => {
+  has(css('.sign { box-shadow: 0 0 24px #ff2e9a; }'), 'glow-shadow');
+  has(css('h2 { text-shadow: 0 0 12px rgba(111, 243, 255, .8); }'), 'glow-shadow');
+  hasNot(css('.card { box-shadow: 0 4px 16px rgba(0, 0, 0, .3); }'), 'glow-shadow');
+  hasNot(css('.card { box-shadow: 6px 6px 0 #ff2e9a; }'), 'glow-shadow'); // a hard offset shadow, not a glow
+});
+
+test('status-dot', () => {
+  has(css('.dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }'), 'status-dot');
+  hasNot(css('.dot { width: 24px; height: 24px; border-radius: 50%; background: #22c55e; }'), 'status-dot');
+  hasNot(css('.dot { width: 8px; height: 8px; background: #22c55e; }'), 'status-dot');
+});
+
+test('icon-tile', () => {
+  has(css('.feature__icon { width: 44px; height: 44px; border-radius: 12px; background: rgba(194, 65, 12, .12); display: grid; place-items: center; }'), 'icon-tile');
+  hasNot(css('.feature__icon { width: 44px; height: 44px; border-radius: 12px; background: #c2410c; display: grid; place-items: center; }'), 'icon-tile');
+  hasNot(css('.feature__icon { width: 44px; height: 44px; background: rgba(194, 65, 12, .12); }'), 'icon-tile');
+});
+
+test('glass-everywhere', () => {
+  has(css('.a { backdrop-filter: blur(8px); } .b { backdrop-filter: blur(8px); } .c { backdrop-filter: blur(8px); }'), 'glass-everywhere');
+  hasNot(css('.bar { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); } .sheet { backdrop-filter: blur(8px); }'), 'glass-everywhere');
+  hasNot(css('.a { backdrop-filter: none; } .b { backdrop-filter: none; } .c { backdrop-filter: none; }'), 'glass-everywhere');
+});
+
+test('vague-button', () => {
+  has(page('<button>Submit</button>'), 'vague-button');
+  has(page('<a href="/x/">Click here</a>'), 'vague-button');
+  has(page('<input type="submit">'), 'vague-button');
+  hasNot(page('<button>Book a table</button>'), 'vague-button');
+  hasNot(page('<input type="submit" value="Send the order">'), 'vague-button');
+});
+
 test('a deslop-ok comment keeps a finding on its own line or the next, for the rules it names only', () => {
   hasNot(css('h1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; } /* deslop-ok gradient-text: house fade */'), 'gradient-text');
   hasNot(css('/* deslop-ok gradient-text */\nh1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; }'), 'gradient-text');

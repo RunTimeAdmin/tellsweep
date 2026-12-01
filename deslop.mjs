@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // deslop: checks a static site's HTML and CSS for the look and wording of generated sites.
 // The rules come from David's de-slop and Text guidelines (global CLAUDE.md, sections 9 and Text) plus checks
-// adapted from OpenDesign's lint-artifact.ts (Apache-2.0, see LICENSES/). It is greppy on purpose: no dependencies,
+// adapted from OpenDesign's lint-artifact.ts (Apache-2.0) and unslop-anything's detect.js (MIT), both in LICENSES/. It is greppy on purpose: no dependencies,
 // quick, and every finding carries a snippet so a person can judge it. It reads .html, .htm and .css files only,
 // so copy that a script writes into the page is not checked.
 //
@@ -32,6 +32,23 @@ export const RULES = {
   'placeholder-image': ['P1', 'Image from a placeholder service (Unsplash, picsum and the like).', 'Use the real image, kept with the site.'],
   'few-weights': ['P2', 'Three font weights or fewer across the site.', 'Use a wider or more distinctive range of weights.'],
   'filler-words': ['P2', 'Filler or hedging (basically, essentially, of course).', 'Cut it.'],
+  // The rules below are adapted from unslop-anything's detect.js (MIT), for plain HTML and CSS.
+  'clickable-div': ['P1', 'Click handler on an element a keyboard cannot reach (a div, span, or an a with no href).', 'Use a <button> for actions and an <a href> for links.'],
+  'focus-removed': ['P1', 'Focus outline removed, and the site has no :focus-visible style anywhere.', 'Keep a visible :focus-visible outline or ring.'],
+  'img-no-alt': ['P1', 'Image with no alt attribute.', 'Describe what it shows, or alt="" for decoration.'],
+  'zoom-disabled': ['P1', 'Pinch zoom turned off in the viewport tag.', 'Remove maximum-scale and user-scalable.'],
+  'reduced-motion': ['P1', 'Animation on a site with no prefers-reduced-motion rule anywhere.', 'Add a @media (prefers-reduced-motion: reduce) fallback.'],
+  'nested-cards': ['P1', 'A card inside a card.', 'Keep one container level; group with spacing or a divider.'],
+  'oops-error': ['P1', '"Oops" or "Something went wrong": no cause, no next step.', 'Say what failed and what the reader can do.'],
+  'unverified-claim': ['P1', 'Social proof such as "Trusted by 10,000+ teams".', 'Use a real, sourced number, or cut it.'],
+  'transition-all': ['P2', 'Transition on every property (reported once a file).', 'Name the properties: transition: color .2s, transform .2s.'],
+  'hover-scale': ['P2', 'Something that is not a button grows or lifts on hover.', 'Show hover with a color or surface change.'],
+  'decorative-pulse': ['P2', 'Animation that loops forever on something that is not loading.', 'Animate only what is live or loading.'],
+  'glow-shadow': ['P2', 'Colored glow shadow.', 'Shadows carry depth, not color: use a soft neutral one, or none.'],
+  'status-dot': ['P2', 'Small colored dot, a stock decoration beside labels.', 'Keep it only for a real status, with words beside it.'],
+  'icon-tile': ['P2', 'Icon in a tinted rounded square, the stock feature-card icon.', 'Put the icon inline in the text color, or drop it.'],
+  'glass-everywhere': ['P2', 'Frosted glass (backdrop-filter) on three or more surfaces.', 'Keep blur for bars and sheets; make content opaque.'],
+  'vague-button': ['P2', 'Button or link that says Submit, Click here or Tap here.', 'Use a verb and an object: "Book a table".'],
 };
 
 // Colors and patterns below are adapted from OpenDesign's lint-artifact.ts (Apache-2.0).
@@ -55,6 +72,48 @@ const HEADLINE = /^h[12]\b|hero|display|headline|title/i;
 const isHeadline = (sel) => sel.split(',').some((part) => HEADLINE.test(part.trim().split(/[\s>+~]+/).pop() || ''));
 const GENERIC = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif', 'ui-sans-serif', 'ui-monospace', 'ui-rounded',
   '-apple-system', 'blinkmacsystemfont', 'inherit', 'initial', 'unset', 'revert', 'emoji', 'math', 'fangsong']);
+
+// From unslop-anything's detect.js (MIT).
+const OOPS = /\b(?:wh)?oops\b|something went wrong/gi;
+const CLAIM = /\b(?:trusted|loved|used) by (?:over |more than )?[\d,.]+\s*[kKM]?\+?\s*(?:[A-Za-z]+\s+)?(?:teams|companies|developers|users|customers|people|businesses)\b|\bjoin (?:over |more than )?[\d,.]+\s*[kKM]?\+?\s+(?:[A-Za-z]+\s+)?(?:teams|companies|developers|users|customers|people|businesses|others|creators)\b/gi;
+const TIMING = /^(?:ease(?:-in-out|-in|-out)?|linear(?:\([^)]*\))?|step-start|step-end|(?:cubic-bezier|steps)\([^)]*\)|normal|allow-discrete|-?\d*\.?\d+m?s)$/i;
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+const CARD = /^(?:[a-z0-9]+(?:-|__))*card$/i; // "card", "price-card", "lime__card"; not "card__body"
+const loops = (v) => /(?<![\w-])infinite(?![\w-])/i.test(v);
+/* a color as [hue, saturation, lightness, alpha] (0 to 1), from hex, rgb() or hsl(); null for anything else */
+function colorOf(c) {
+  c = c.trim().toLowerCase();
+  let r, g, b, a = 1;
+  const hex = /^#([0-9a-f]{3,8})$/.exec(c);
+  if (hex) {
+    let h = hex[1]; if (h.length <= 4) h = [...h].map((x) => x + x).join('');
+    if (h.length !== 6 && h.length !== 8) return null;
+    [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); if (h.length === 8) a = parseInt(h.slice(6), 16) / 255;
+  } else {
+    const fn = /^(rgba?|hsla?)\(([^)]*)\)$/.exec(c); if (!fn) return null;
+    const n = fn[2].split(/[\s,/]+/).filter(Boolean).map((x) => x.endsWith('%') ? parseFloat(x) / 100 : parseFloat(x));
+    if (n.length < 3 || n.some(Number.isNaN)) return null;
+    if (n.length > 3) a = n[3];
+    if (fn[1].startsWith('hsl')) return [n[0] / 360, n[1] > 1 ? n[1] / 100 : n[1], n[2] > 1 ? n[2] / 100 : n[2], a];
+    [r, g, b] = n.slice(0, 3).map((x, i) => fn[2].split(/[\s,/]+/).filter(Boolean)[i].endsWith('%') ? x : x / 255);
+  }
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  return [0, sat, l, a];
+}
+/* box-shadow and text-shadow layers: is any of them a colored glow (a blur of 8px or more, barely offset, in a strong color)? */
+function glows(v) {
+  for (const layer of v.split(/,(?![^(]*\))/)) {
+    const color = (/(#[0-9a-f]{3,8}\b|(?:rgba?|hsla?)\([^)]*\))/i.exec(layer) || [])[1]; if (!color) continue;
+    const lens = layer.replace(color, ' ').match(/-?\d*\.?\d+(?:px|rem|em)?(?=\s|$)/g) || [];
+    const px = lens.map((x) => toPx(/[a-z]$/i.test(x) ? x : x + 'px') ?? 0);
+    const [x = 0, y = 0, blur = 0] = px, k = colorOf(color);
+    if (k && k[1] >= 0.4 && k[2] > 0.2 && k[2] < 0.85 && k[3] >= 0.25 && blur >= 8 && Math.abs(x) <= blur / 2 && Math.abs(y) <= blur / 2) return true;
+  }
+  return false;
+}
+const lifts = (prop, v) => (prop === 'transform' && /\bscale(?:3d)?\(\s*(?:1\.(?:0[2-9]|[1-9])|[2-9])|\btranslatey\(\s*-\s*\d|\btranslate(?:3d)?\(\s*[^,()]+,\s*-\s*\d/i.test(v))
+  || (prop === 'scale' && /^(?:1\.(?:0[2-9]|[1-9])|[2-9])/.test(v.trim())) || (prop === 'translate' && /^\S+\s+-\s*\d/.test(v.trim()));
 
 const blank = (s) => s.replace(/[^\n]/g, ' ');
 const clip = (s) => { const t = String(s).replace(/\s+/g, ' ').trim(); return t.length > 90 ? t.slice(0, 87) + '...' : t; };
@@ -145,8 +204,23 @@ export function lintSite(files) {
     (m, n, fb) => tokens.has(n) ? resolve(tokens.get(n), depth + 1) : fb != null ? resolve(fb.trim(), depth + 1) : m);
   for (const r of rules) for (const d of r.decls) d.v = resolve(d.value);
 
+  /* the site as a whole, for the checks that one rule anywhere can answer */
+  const siteText = files.map((f) => f.text).join('\n');
+  const focusVisible = /:focus-visible/.test(siteText), calmMedia = /prefers-reduced-motion/.test(siteText);
+  const transitionSeen = new Set(), glass = [];
+  let motion = null;
+
   /* each declaration on its own: colors, gradients, placeholder images */
   for (const r of rules) for (const d of r.decls) {
+    const lv = d.v.toLowerCase().trim();
+    if ((d.prop === 'transition' || d.prop === 'transition-property') && !transitionSeen.has(r.file.path)) {
+      const first = lv.split(/,(?![^(]*\))/)[0].trim().split(/\s+/);
+      if (/(?<![\w-])all(?![\w-])/.test(lv) || (d.prop === 'transition' && first.length && first.every((t) => TIMING.test(t)))) { transitionSeen.add(r.file.path); add('transition-all', r.file, d.at, `${d.prop}: ${d.value}`); }
+    }
+    if ((d.prop === 'box-shadow' || d.prop === 'text-shadow') && glows(d.v)) add('glow-shadow', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
+    if (!focusVisible && ((d.prop === 'outline' && /^(?:none|0+(?:\.0*)?(?:px|rem|em)?)$/.test(lv)) || (d.prop === 'outline-style' && lv === 'none') || (d.prop === 'outline-width' && /^0+(?:px)?$/.test(lv)))) add('focus-removed', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
+    if ((d.prop === 'backdrop-filter' || d.prop === '-webkit-backdrop-filter') && lv !== 'none' && !glass.includes(r)) glass.push(r);
+    if (!motion && ((d.prop === 'animation' || d.prop === 'animation-name') && lv !== 'none' && !/^none\b/.test(lv))) motion = { file: r.file, at: d.at, snippet: `${r.sel} { ${d.prop}: ${d.value} }` };
     const low = d.v.toLowerCase(); let purple = false;
     for (const g of gradients(low)) {
       if (PURPLE.some((h) => g.includes(h)) || /\b(?:purple|violet|indigo)\b/.test(g)) { add('purple-gradient', r.file, d.at, `${d.prop}: ${d.value}`); purple = true; break; }
@@ -183,6 +257,22 @@ export function lintSite(files) {
     }
     const clipText = decls.find((d) => (d.prop === 'background-clip' || d.prop === '-webkit-background-clip') && /\btext\b/i.test(d.v));
     if (clipText && decls.some((d) => d.prop.startsWith('background') && /gradient\(/i.test(d.v))) add('gradient-text', clipText.file, clipText.at, `${sel} { ${clipText.prop}: text }`);
+    if (/:hover/.test(sel)) {
+      const hovered = sel.split(',').filter((part) => /:hover/.test(part) && !/btn|button/i.test(part));
+      const lift = decls.find((d) => lifts(d.prop, d.v.toLowerCase()));
+      if (hovered.length && lift) add('hover-scale', lift.file, lift.at, `${hovered[0].trim()} { ${lift.prop}: ${lift.value} }`);
+    }
+    const anim = last('animation', 'animation-iteration-count');
+    if (anim && loops(anim.v) && !/load|spin|skeleton|progress|busy/i.test(sel)) add('decorative-pulse', anim.file, anim.at, `${sel} { ${anim.prop}: ${anim.value} }`);
+    const w = last('width'), h = last('height'), rad = last('border-radius'), bg = last('background', 'background-color');
+    const wp = w ? toPx(w.v) : null, hp = h ? toPx(h.v) : null;
+    if (wp && wp === hp && rad && bg) {
+      const rv = rad.v.trim(), rp = toPx(rv), round = /%$/.test(rv) ? parseFloat(rv) >= 50 : rp != null && rp >= wp / 2;
+      if (wp >= 3 && wp <= 12 && round) add('status-dot', w.file, w.at, `${sel} { width: ${w.value}; border-radius: ${rad.value} }`);
+      const tint = colorOf((/(#[0-9a-f]{3,8}\b|(?:rgba|hsla)\([^)]*\))/i.exec(bg.v) || [])[1] || '');
+      const centred = decls.some((d) => (d.prop === 'align-items' || d.prop === 'place-items' || d.prop === 'justify-content') && /center/i.test(d.v)) && decls.some((d) => d.prop === 'display' && /flex|grid/i.test(d.v));
+      if (wp >= 32 && wp <= 64 && (rp || parseFloat(rv) > 0) && centred && (/color-mix\(/i.test(bg.v) || (tint && tint[3] < 0.35))) add('icon-tile', w.file, w.at, `${sel} { width: ${w.value}; background: ${bg.value} }`);
+    }
     const bl = last('border-left'), br = last('border-radius');
     if (bl && br && /solid/i.test(bl.v) && +((/(\d*\.?\d+)px/.exec(bl.v) || [])[1] || 0) >= 2 && parseFloat(br.v) > 0) add('left-accent-card', bl.file, bl.at, `${sel} { border-left: ${bl.value}; border-radius: ${br.value} }`);
 
@@ -209,6 +299,11 @@ export function lintSite(files) {
     if (STOCK_FONTS.includes(fam)) { const d = e.headline || e.base; add('stock-display-font', d.file, d.at, `${fam} on headlines`); }
   }
   if (families.size && weights.size <= 3) add('few-weights', null, null, `weights used: ${[...weights].sort((a, b) => a - b).join(', ')}`);
+  if (!calmMedia) {
+    if (!motion) for (const f of files) { const k = /@keyframes\b/.exec(f.text); if (k) { motion = { file: f, at: k.index, snippet: '@keyframes' }; break; } }
+    if (motion) add('reduced-motion', motion.file, motion.at, motion.snippet);
+  }
+  if (glass.length >= 3) add('glass-everywhere', glass[0].file, glass[0].at, `${glass.length} rules with backdrop-filter, first ${glass[0].sel}`);
 
   /* the page itself: icons, images and the words a reader sees */
   for (const f of files) {
@@ -223,6 +318,25 @@ export function lintSite(files) {
     const v = visibleText(f.text);
     const words = (re, id) => { for (const m of v.matchAll(re)) add(id, f, m.index, v.slice(Math.max(0, m.index - 35), m.index + m[0].length + 35)); };
     words(METRIC, 'invented-metric'); words(FILLER, 'filler-copy'); words(DASH, 'long-dash'); words(SLOP, 'slop-copy'); words(HEDGE, 'filler-words');
+    words(OOPS, 'oops-error'); words(CLAIM, 'unverified-claim');
+    const html = f.text.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi, blank);
+    for (const m of html.matchAll(/<img\b[^>]*>/gi)) if (!/\salt(?:\s*=|(?=[\s/>]))/i.test(m[0])) add('img-no-alt', f, m.index, m[0]);
+    for (const m of html.matchAll(/<meta\b[^>]*name\s*=\s*["']viewport["'][^>]*>/gi)) if (/user-scalable\s*=\s*(?:no|0)\b|maximum-scale\s*=\s*1(?:\.0+)?(?![\d.])/i.test(m[0])) add('zoom-disabled', f, m.index, m[0]);
+    for (const m of html.matchAll(/<(div|span|li|td|tr|img|a|article|section|h[1-6]|p|header|footer|figure|i|svg)\b[^>]*\sonclick\s*=[^>]*>/gi)) {
+      if (m[1].toLowerCase() === 'a' && /\shref\s*=/i.test(m[0])) continue;
+      if (/\srole\s*=\s*["']?(?:button|link|checkbox|menuitem|option|radio|switch|tab)\b/i.test(m[0]) && /\stabindex\s*=/i.test(m[0])) continue;
+      add('clickable-div', f, m.index, m[0]);
+    }
+    for (const m of html.matchAll(/<(button|a)\b[^>]*>\s*(submit|click here|tap here)\s*<\/\1\s*>/gi)) add('vague-button', f, m.index, m[0]);
+    for (const m of html.matchAll(/<input\b[^>]*\stype\s*=\s*["']?submit\b[^>]*>/gi)) if (!/\svalue\s*=/i.test(m[0]) || /\svalue\s*=\s*["']?submit["'\s>]/i.test(m[0])) add('vague-button', f, m.index, m[0]);
+    const open = []; /* elements still open, to find a card inside a card */
+    for (const m of html.matchAll(/<(\/?)([a-z][\w-]*)\b([^>]*)>/gi)) {
+      const name = m[2].toLowerCase();
+      if (m[1]) { const i = open.map((e) => e.name).lastIndexOf(name); if (i >= 0) open.length = i; continue; }
+      const cls = (/\sclass\s*=\s*["']([^"']*)["']/i.exec(m[3]) || [])[1] || '', card = cls.split(/\s+/).some((t) => CARD.test(t));
+      if (card && open.some((e) => e.card)) add('nested-cards', f, m.index, m[0]);
+      if (!VOID.has(name) && !/\/\s*$/.test(m[3])) open.push({ name, card });
+    }
   }
 
   /* kept on purpose: a comment holding "deslop-ok <rule> [<rule>...]" passes those rules on its own line and the next */

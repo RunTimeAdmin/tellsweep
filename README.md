@@ -1,7 +1,7 @@
 # deslop
 
 Checks a static site's HTML and CSS for the look and wording of generated sites, using the de-slop and Text rules
-in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter. No dependencies, Node 18 or later.
+in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter and unslop-anything's detector. No dependencies, Node 18 or later.
 
 ```
 node deslop.mjs <site folder or file>... [--json]
@@ -37,8 +37,24 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P1 | `long-dash` | Em-dash, or an en-dash with spaces round it, in visible copy, alt or title text |
 | P1 | `slop-copy` | seamless, unlock, elevate, streamline, delve, "it's not just X, it's Y"... |
 | P1 | `placeholder-image` | Unsplash, picsum, placehold.co and the like |
+| P1 | `clickable-div` | `onclick` on a div, span or other element a keyboard cannot reach, or an `<a>` with no href |
+| P1 | `focus-removed` | `outline: none` or `0` when the site has no `:focus-visible` style anywhere |
+| P1 | `img-no-alt` | `<img>` with no alt attribute (`alt=""` is fine for decoration) |
+| P1 | `zoom-disabled` | `user-scalable=no` or `maximum-scale=1` in the viewport tag |
+| P1 | `reduced-motion` | Any animation on a site with no `prefers-reduced-motion` rule (reported once) |
+| P1 | `nested-cards` | An element with a card class (`card`, `price-card`, `lime__card`) inside another |
+| P1 | `oops-error` | "Oops", "Something went wrong" |
+| P1 | `unverified-claim` | "Trusted by 10,000+ teams", "Join over 5k creators" |
 | P2 | `few-weights` | Three font weights or fewer across the site |
 | P2 | `filler-words` | basically, essentially, of course, it's worth noting |
+| P2 | `transition-all` | `transition: all`, or a shorthand that names no property (once a file) |
+| P2 | `hover-scale` | A hover that scales up or lifts something that is not a button |
+| P2 | `decorative-pulse` | An animation that loops forever on something that is not loading or spinning |
+| P2 | `glow-shadow` | A box-shadow or text-shadow that is a colored glow: strong color, 8px blur or more, barely offset |
+| P2 | `status-dot` | A round 3 to 12px colored dot |
+| P2 | `icon-tile` | A 32 to 64px rounded square, centered, with a faint tinted background: the feature-card icon tile |
+| P2 | `glass-everywhere` | `backdrop-filter` on three or more rules |
+| P2 | `vague-button` | A button or link that says Submit, Click here or Tap here |
 
 To keep something on purpose, put a comment holding `deslop-ok <rule>` (one or more rule names, then any reason)
 on the finding's line or the line above it: `/* deslop-ok gradient-text: the house neon fade */` in CSS,
@@ -54,3 +70,10 @@ are adapted from `apps/daemon/src/lint-artifact.ts` in [OpenDesign](https://gith
 (commit 6a74a15), licensed under the Apache License 2.0. A copy of that license is in `LICENSES/`. Changes: rewritten
 in plain JavaScript to read whole sites (separate CSS files, resolved custom properties, line numbers), with
 OpenDesign-specific rules dropped and the de-slop and Text rules added.
+
+The sixteen rules from `clickable-div` to `vague-button` are adapted from `skills/unslop-anything/scripts/detect.js`
+in [unslop-anything](https://github.com/erkamyaman/unslop-anything) by Erkam Yaman (commit 18a2c77, version 3.3.1),
+licensed under the MIT License. A copy of that license is in `LICENSES/`. Changes: rewritten for plain HTML and CSS
+(its Tailwind, JSX and native-app forms dropped), read across the whole site where one rule anywhere settles it
+(a `:focus-visible` style, a `prefers-reduced-motion` rule), and given deslop's severities and messages. The
+oops, social-proof and viewport patterns keep its wording.
