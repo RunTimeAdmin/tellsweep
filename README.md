@@ -1,7 +1,7 @@
 # deslop
 
 Checks a static site's HTML and CSS for the look and wording of generated sites, using the de-slop and Text rules
-in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter and unslop-anything's detector. No dependencies, Node 18 or later.
+in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter, unslop-anything's detector and ui-ux-pro-max's UX guidelines. No dependencies, Node 18 or later.
 
 ```
 node deslop.mjs <site folder or file>... [--json]
