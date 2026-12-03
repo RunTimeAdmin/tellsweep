@@ -83,6 +83,8 @@ export const RULES = {
   'font-display': ['P2', '@font-face with no font-display, so text can stay invisible while the font loads.', 'Add font-display: swap (or optional).'],
   'meta-refresh': ['P2', '<meta http-equiv="refresh"> redirect.', 'Use a server redirect (a 301 in .htaccess).'],
   'empty-heading': ['P2', 'Heading with no text.', 'Give it words, or remove it.'],
+  'mixed-content': ['P1', 'A script, style, image, frame, media file, icon or CSS url() loaded over http://. On an https page the browser blocks it or marks the page not secure.', 'Use https:// or a relative path.'],
+  'font-not-woff2': ['P2', '@font-face that downloads a font with no WOFF2 file in its src. TTF, OTF and WOFF are larger.', 'Convert the font to WOFF2 and list it first in src.'],
 };
 
 // Colors and patterns below are adapted from OpenDesign's lint-artifact.ts (Apache-2.0).
@@ -94,7 +96,8 @@ const CYAN = ['#06b6d4', '#0891b2', '#0e7490', '#155e75', '#164e63', '#22d3ee', 
 const EMOJI = ['✨', '🚀', '🎯', '⚡', '🔥', '💡', '📈', '🎨', '🛡', '🌟', '💪', '🎉', '👋', '🙌', '✅', '⭐', '🏆'];
 const METRIC = /\b\d+(?:×|x)\s+(?:faster|better|easier|cheaper|more\s+(?:productive|efficient))\b|\b99\.\d+%\s+uptime\b|\bzero[- ]downtime\b/gi;
 const FILLER = /\bfeature\s+(?:one|two|three|1|2|3)\b|\blorem\s+ipsum\b|\bdolor\s+sit\s+amet\b|\bplaceholder\s+text\b|\bsample\s+content\b/gi;
-const PLACEHOLDER_HOSTS = /(?:images\.)?unsplash\.com|placehold\.co|placeholder\.com|placekitten\.com|picsum\.photos/i;
+const INSECURE = /^http:\/\/(?!(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])(?:[:/?#]|$))/i;
+const PLACEHOLDER_HOSTS =/(?:images\.)?unsplash\.com|placehold\.co|placeholder\.com|placekitten\.com|picsum\.photos/i;
 
 // From the de-slop and Text guidelines.
 const STOCK_FONTS = ['inter', 'geist', 'space grotesk', 'plus jakarta sans', 'manrope', 'outfit', 'poppins', 'montserrat', 'satoshi', 'general sans', 'clash display'];
@@ -392,7 +395,13 @@ export function lintSite(files) {
     if (r.decls.some((d) => (d.prop === 'visibility' && /^hidden$/i.test(d.v.trim())) || (d.prop === 'display' && /^none$/i.test(d.v.trim())))) {
       for (const part of r.sel.split(',')) { const end = part.trim().split(/[\s>+~]+/).pop() || ''; if (/^[.#][\w-]+$/.test(end)) hiddenBy.add(end); }
     }
-    if (r.sel.startsWith('@font-face')) { if (!r.decls.some((d) => d.prop === 'font-display')) add('font-display', r.file, r.at, `@font-face { ${(r.decls.find((d) => d.prop === 'font-family') || { value: '' }).value} }`); continue; }
+    if (r.sel.startsWith('@font-face')) {
+      const family = (r.decls.find((d) => d.prop === 'font-family') || { value: '' }).value;
+      if (!r.decls.some((d) => d.prop === 'font-display')) add('font-display', r.file, r.at, `@font-face { ${family} }`);
+      const src = r.decls.filter((d) => d.prop === 'src').map((d) => d.v).join(', ');
+      if (/url\(/i.test(src) && !/woff2/i.test(src)) add('font-not-woff2', r.file, r.at, `@font-face { ${family}; src: ${src} }`); // local() alone downloads nothing
+      continue;
+    }
     const set = (p) => r.decls.some((d) => d.prop === p && !/^auto$/i.test(d.v.trim()));
     if (!(set('aspect-ratio') || (set('width') && set('height')))) continue;
     for (const part of r.sel.split(',')) {
@@ -408,6 +417,15 @@ export function lintSite(files) {
   const titles = new Map(), descriptions = new Map();
   const note = (map, key, entry) => { if (!map.has(key)) map.set(key, []); map.get(key).push(entry); };
   const norm = (s) => s.replace(/\s+/g, ' ').trim();
+
+  /* http:// in CSS url() and @import. Browsers treat localhost as secure, so it is left alone. */
+  const insecureCss = (f, text) => {
+    for (const m of text.matchAll(/(?:url\(\s*|@import\s+)["']?(http:\/\/[^"')\s;]+)/gi)) if (INSECURE.test(m[1])) add('mixed-content', f, m.index, m[0]);
+  };
+  for (const f of files) {
+    if (/\.css$/i.test(f.path)) insecureCss(f, f.text.replace(/\/\*[\s\S]*?\*\//g, blank));
+    else if (/\.html?$/i.test(f.path)) insecureCss(f, f.text.replace(/<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script\s*>|\/\*[\s\S]*?\*\//gi, blank));
+  }
 
   /* the page itself: icons, images and the words a reader sees */
   for (const f of files) {
@@ -479,6 +497,15 @@ export function lintSite(files) {
       try { JSON.parse(m[1]); } catch (e) { add('bad-json-ld', f, m.index, String(e.message)); }
     }
     for (const m of html.matchAll(/<meta\b[^>]*http-equiv\s*=\s*["']?refresh\b[^>]*>/gi)) add('meta-refresh', f, m.index, m[0]);
+    // what the page loads, not where it links: <a href> and rel="canonical" are fine over http
+    const loads = f.text.replace(/<!--[\s\S]*?-->/g, blank).replace(/(<(script|style)\b[^>]*>)([\s\S]*?)(?=<\/\2\s*>)/gi, (all, open, name, body) => open + blank(body));
+    for (const m of loads.matchAll(/<(img|script|iframe|source|video|audio|track|embed|object|input|link)\b[^>]*>/gi)) {
+      const tag = m[0], name = m[1].toLowerCase();
+      if (name === 'link' && !/(?:^|\s)(?:stylesheet|icon|apple-touch-icon|mask-icon|preload|modulepreload|manifest)(?:\s|$)/i.test(attr(tag, 'rel') || '')) continue;
+      const urls = name === 'link' ? [attr(tag, 'href')] : name === 'object' ? [attr(tag, 'data')]
+        : [attr(tag, 'src'), attr(tag, 'poster'), ...(attr(tag, 'srcset') || '').split(',').map((s) => s.trim().split(/\s+/)[0])];
+      if (urls.some((u) => u && INSECURE.test(u.trim()))) add('mixed-content', f, m.index, tag);
+    }
     for (const m of html.matchAll(/<iframe\b[^>]*>/gi)) if (!(attr(m[0], 'title') || '').trim() && !/\saria-hidden\s*=\s*["']?true/i.test(m[0])) add('iframe-no-title', f, m.index, m[0]);
     let firstImg = true;
     for (const m of html.matchAll(/<img\b[^>]*>/gi)) {

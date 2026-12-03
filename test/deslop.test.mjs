@@ -412,6 +412,30 @@ test('font-display', () => {
   has(css('@font-face { font-family: "A"; src: url(a.woff2); font-display: swap; } @font-face { font-family: "B"; src: url(b.woff2); }'), 'font-display'); // each face stands alone
 });
 
+test('font-not-woff2', () => {
+  has(css('@font-face { font-family: "A"; src: url(a.ttf) format("truetype"); font-display: swap; }'), 'font-not-woff2');
+  has(css('@font-face { font-family: "A"; src: url(a.woff) format("woff"); font-display: swap; }'), 'font-not-woff2');
+  hasNot(css('@font-face { font-family: "A"; src: url(a.woff2) format("woff2"), url(a.woff) format("woff"); font-display: swap; }'), 'font-not-woff2');
+  hasNot(css('@font-face { font-family: "A"; src: local("Arial"); font-display: swap; }'), 'font-not-woff2'); // nothing to download
+});
+
+test('mixed-content', () => {
+  has(page('<img src="http://cdn.example.com/a.png" alt="A">'), 'mixed-content');
+  has(page('<script src="http://cdn.example.com/a.js"></script>'), 'mixed-content');
+  has(page('<img src="a.png" srcset="a.png 1x, http://cdn.example.com/a2.png 2x" alt="A">'), 'mixed-content');
+  has(page('<video src="a.mp4" poster="http://cdn.example.com/p.jpg"></video>'), 'mixed-content');
+  has(page('<link rel="stylesheet" href="http://cdn.example.com/a.css">'), 'mixed-content');
+  has(page('<link rel="shortcut icon" href="http://example.com/favicon.ico">'), 'mixed-content');
+  has(page('<div style="background: url(http://cdn.example.com/a.png)"></div>'), 'mixed-content');
+  has(page('', '.hero { background: url("http://cdn.example.com/a.png"); }'), 'mixed-content');
+  has(css('@import url(http://cdn.example.com/b.css);'), 'mixed-content');
+  has(css('@import "http://cdn.example.com/b.css";'), 'mixed-content');
+  hasNot(page('<a href="http://example.com/">Old site</a><link rel="canonical" href="http://example.com/">'), 'mixed-content'); // links, not loads
+  hasNot(page('<img src="https://cdn.example.com/a.png" alt="A"><img src="/a.png" alt="B"><svg xmlns="http://www.w3.org/2000/svg"></svg>'), 'mixed-content');
+  hasNot(page('<script src="http://localhost:5173/@vite/client"></script><img src="http://127.0.0.1/a.png" alt="A">'), 'mixed-content'); // browsers trust localhost
+  hasNot(page('<!-- <img src="http://old.example.com/a.png"> --><script>const u = "<img src=\'http://x.example.com/a.png\'>";</script>'), 'mixed-content');
+});
+
 test('empty-heading', () => {
   has(full('<h2> </h2>'), 'empty-heading');
   has(full('<h2><span></span></h2>'), 'empty-heading');

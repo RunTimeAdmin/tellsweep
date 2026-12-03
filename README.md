@@ -1,7 +1,7 @@
 # deslop
 
 Checks a static site's HTML and CSS for the look and wording of generated sites, using the de-slop and Text rules
-in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter, unslop-anything's detector, ui-ux-pro-max's UX guidelines and the Front-End Checklist. No dependencies, Node 18 or later.
+in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter, unslop-anything's detector, ui-ux-pro-max's UX guidelines, the Front-End Checklist and the Front-End Performance Checklist. No dependencies, Node 18 or later.
 
 ```
 node deslop.mjs <site folder or file>... [--json]
@@ -58,6 +58,7 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P1 | `bad-json-ld` | A `<script type="application/ld+json">` block that does not parse |
 | P1 | `iframe-no-title` | An `<iframe>` with no `title` (unless it is `aria-hidden`) |
 | P1 | `aria-hidden-focusable` | A link, button, field or `tabindex` element inside (or on) `aria-hidden="true"`, unless it is `inert`, `hidden`, `tabindex="-1"`, or hidden by a plain `.class` or `#id` rule with `visibility: hidden` or `display: none` |
+| P1 | `mixed-content` | A script, stylesheet, image (`src`, `srcset`, `poster`), frame, media file, icon or preload, or a CSS `url()` or `@import`, loaded over `http://` (localhost aside; plain links are fine) |
 | P2 | `few-weights` | Three font weights or fewer across the site |
 | P2 | `filler-words` | basically, essentially, of course, it's worth noting |
 | P2 | `transition-all` | `transition: all`, or a shorthand that names no property (once a file) |
@@ -84,6 +85,7 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P2 | `duplicate-description` | The same meta description on two or more pages |
 | P2 | `canonical-mismatch` | A canonical link and `og:url` that name different addresses (a trailing slash aside) |
 | P2 | `font-display` | An `@font-face` with no `font-display` |
+| P2 | `font-not-woff2` | An `@font-face` that downloads a font with no WOFF2 file in its `src` |
 | P2 | `meta-refresh` | A `<meta http-equiv="refresh">` redirect |
 | P2 | `empty-heading` | A heading with no text, unless it has an `id`, a `data-` attribute or `aria-live` (a script fills those) |
 
@@ -123,3 +125,7 @@ by David Dias (commit e8d14d0) into static checks, licensed under the MIT Licens
 `LICENSES/`. The code is new. Site-wide rules (`duplicate-title`, `duplicate-description`) compare every page given
 in one run, so point deslop at the source folder only: a build copy next to it makes every page a duplicate.
 Elements a script fills (an image with no source yet, an empty heading with a `data-` hook) are skipped.
+
+`mixed-content` and `font-not-woff2` turn two items of the
+[Front-End Performance Checklist](https://github.com/thedaviddias/Front-End-Performance-Checklist) by David Dias
+(commit 20ea2ca, MIT License) into static checks. The code is new.
