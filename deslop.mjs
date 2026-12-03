@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // deslop: checks a static site's HTML and CSS for the look and wording of generated sites.
 // The rules come from David's de-slop and Text guidelines (global CLAUDE.md, sections 9 and Text) plus checks
-// adapted from OpenDesign's lint-artifact.ts (Apache-2.0) and unslop-anything's detect.js (MIT), both in LICENSES/. It is greppy on purpose: no dependencies,
+// adapted from OpenDesign's lint-artifact.ts (Apache-2.0), unslop-anything's detect.js (MIT) and ui-ux-pro-max's
+// ux-guidelines.csv (MIT), all in LICENSES/. It is greppy on purpose: no dependencies,
 // quick, and every finding carries a snippet so a person can judge it. It reads .html, .htm and .css files only,
 // so copy that a script writes into the page is not checked.
 //
@@ -49,6 +50,21 @@ export const RULES = {
   'icon-tile': ['P2', 'Icon in a tinted rounded square, the stock feature-card icon.', 'Put the icon inline in the text color, or drop it.'],
   'glass-everywhere': ['P2', 'Frosted glass (backdrop-filter) on three or more surfaces.', 'Keep blur for bars and sheets; make content opaque.'],
   'vague-button': ['P2', 'Button or link that says Submit, Click here or Tap here.', 'Use a verb and an object: "Book a table".'],
+  // from ui-ux-pro-max's ux-guidelines.csv (MIT)
+  'low-contrast': ['P1', 'Text and background in one rule fall under WCAG AA (4.5:1, or 3:1 for large text).', 'Darken the text or lighten the background until it passes.'],
+  'unnamed-control': ['P1', 'Button or link with no text and no aria-label, so a screen reader says only "button".', 'Add an aria-label, or visible text.'],
+  'input-no-label': ['P1', 'Form field with no label (a placeholder is not one).', 'Add a <label for>, wrap it in a <label>, or give it an aria-label.'],
+  'no-viewport': ['P1', 'Page with no viewport meta tag, so phones render it at desktop width.', 'Add <meta name="viewport" content="width=device-width, initial-scale=1">.'],
+  'paste-blocked': ['P1', 'Paste is blocked on a field, which breaks password managers.', 'Remove the onpaste handler.'],
+  'heading-skip': ['P2', 'Heading level skips one or more (an h1 followed by an h3).', 'Go down one level at a time; size headings with CSS.'],
+  'input-type': ['P2', 'Email or phone field typed as plain text, so phones show the wrong keyboard.', 'Use type="email" or type="tel".'],
+  'autocomplete-off': ['P2', 'autocomplete="off" on a form or a field browsers can fill.', 'Remove it, or set the right autocomplete token.'],
+  'layout-animation': ['P2', 'Transition or keyframes on top, left, width, height or margin, which forces layout every frame (once a file).', 'Animate transform and opacity instead.'],
+  'huge-z-index': ['P2', 'z-index of 9999 or more.', 'Use a small scale (10, 20, 30, 50) kept in one place.'],
+  'tiny-text': ['P2', 'Body text under 12px.', 'Use 16px for body text, 12px at the least for small print.'],
+  'tight-line-height': ['P2', 'Body text with line-height under 1.3.', 'Use 1.5 to 1.75 for body text.'],
+  'vh-height': ['P2', 'height or min-height of 100vh with no dvh or svh beside it, which hides content under phone browser bars.', 'Add a min-height: 100dvh line after it.'],
+  'small-target': ['P2', 'Button smaller than 24 by 24px with no padding.', 'Make it at least 24px, 44px for touch.'],
 };
 
 // Colors and patterns below are adapted from OpenDesign's lint-artifact.ts (Apache-2.0).
@@ -112,6 +128,30 @@ function glows(v) {
   }
   return false;
 }
+/* contrast: a solid color as [r, g, b, a] in 0..1, or null when it is not a plain hex, rgb() or black/white */
+function rgbOf(c) {
+  c = c.trim().toLowerCase(); if (c === 'white') return [1, 1, 1, 1]; if (c === 'black') return [0, 0, 0, 1];
+  const hex = /^#([0-9a-f]{3,8})$/.exec(c);
+  if (hex) {
+    let h = hex[1]; if (h.length <= 4) h = [...h].map((x) => x + x).join('');
+    return h.length === 6 || h.length === 8 ? [0, 2, 4, 6].map((i) => (i < h.length ? parseInt(h.slice(i, i + 2), 16) / 255 : 1)) : null;
+  }
+  const m = /^rgba?\(([^)]*)\)$/.exec(c); if (!m) return null;
+  const n = m[1].split(/[\s,/]+/).filter(Boolean); if (n.length < 3) return null;
+  const v = n.map((x, i) => (x.endsWith('%') ? parseFloat(x) / 100 : i < 3 ? parseFloat(x) / 255 : parseFloat(x)));
+  return v.some(Number.isNaN) ? null : [v[0], v[1], v[2], v[3] ?? 1];
+}
+const lum = (c) => c.slice(0, 3).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+const BODY_TEXT = /^(?:body|p|li|td|dd|blockquote)$/i;
+const isBodyText = (sel) => sel.split(',').some((part) => BODY_TEXT.test(part.trim().split(/[\s>+~]+/).pop() || ''));
+const LAYOUT = /^(?:top|left|right|bottom|width|height|margin(?:-(?:top|right|bottom|left))?)$/;
+const KEYFRAME = /^(?:from|to|[\d.]+%)(?:\s*,\s*(?:from|to|[\d.]+%))*$/i;
+const attr = (tag, name) => { const m = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag); return m ? (m[1] ?? m[2] ?? m[3]) : null; };
+// fields a browser fills from the person's details; a game handle or nickname is not one of them
+const FILLABLE = /(?:^|[\W_])(?:e-?mail|phone|tel|mobile|address|street|city|zip|postal|postcode|country|(?:first|last|full|given|family)[-_]?name)(?:$|[\W_])/i;
+const isButton = (part) => { const last = part.trim().split(/[\s>+~]+/).pop() || ''; return /^button\b/i.test(last) || [...last.matchAll(/\.([\w-]+)/g)].some((c) => /(?:^|-)(?:button|btn|close|toggle)(?:--[\w-]+)?$/i.test(c[1])); };
+
 const lifts = (prop, v) => (prop === 'transform' && /\bscale(?:3d)?\(\s*(?:1\.(?:0[2-9]|[1-9])|[2-9])|\btranslatey\(\s*-\s*\d|\btranslate(?:3d)?\(\s*[^,()]+,\s*-\s*\d/i.test(v))
   || (prop === 'scale' && /^(?:1\.(?:0[2-9]|[1-9])|[2-9])/.test(v.trim())) || (prop === 'translate' && /^\S+\s+-\s*\d/.test(v.trim()));
 
@@ -207,7 +247,7 @@ export function lintSite(files) {
   /* the site as a whole, for the checks that one rule anywhere can answer */
   const siteText = files.map((f) => f.text).join('\n');
   const focusVisible = /:focus-visible/.test(siteText), calmMedia = /prefers-reduced-motion/.test(siteText);
-  const transitionSeen = new Set(), glass = [];
+  const transitionSeen = new Set(), layoutSeen = new Set(), glass = [];
   let motion = null;
 
   /* each declaration on its own: colors, gradients, placeholder images */
@@ -217,6 +257,11 @@ export function lintSite(files) {
       const first = lv.split(/,(?![^(]*\))/)[0].trim().split(/\s+/);
       if (/(?<![\w-])all(?![\w-])/.test(lv) || (d.prop === 'transition' && first.length && first.every((t) => TIMING.test(t)))) { transitionSeen.add(r.file.path); add('transition-all', r.file, d.at, `${d.prop}: ${d.value}`); }
     }
+    if (!layoutSeen.has(r.file.path) && ((KEYFRAME.test(r.sel) && LAYOUT.test(d.prop))
+      || ((d.prop === 'transition' || d.prop === 'transition-property') && lv.split(/,(?![^(]*\))/).some((layer) => LAYOUT.test(layer.trim().split(/\s+/)[0]))))) {
+      layoutSeen.add(r.file.path); add('layout-animation', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
+    }
+    if (d.prop === 'z-index' && parseInt(lv, 10) >= 9999) add('huge-z-index', r.file, d.at, `${r.sel} { z-index: ${d.value} }`);
     if ((d.prop === 'box-shadow' || d.prop === 'text-shadow') && glows(d.v)) add('glow-shadow', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
     if (!focusVisible && ((d.prop === 'outline' && /^(?:none|0+(?:\.0*)?(?:px|rem|em)?)$/.test(lv)) || (d.prop === 'outline-style' && lv === 'none') || (d.prop === 'outline-width' && /^0+(?:px)?$/.test(lv)))) add('focus-removed', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
     if ((d.prop === 'backdrop-filter' || d.prop === '-webkit-backdrop-filter') && lv !== 'none' && !glass.includes(r)) glass.push(r);
@@ -276,6 +321,23 @@ export function lintSite(files) {
     const bl = last('border-left'), br = last('border-radius');
     if (bl && br && /solid/i.test(bl.v) && +((/(\d*\.?\d+)px/.exec(bl.v) || [])[1] || 0) >= 2 && parseFloat(br.v) > 0) add('left-accent-card', bl.file, bl.at, `${sel} { border-left: ${bl.value}; border-radius: ${br.value} }`);
 
+    const fg = last('color'), back = last('background-color', 'background');
+    const a = fg && rgbOf(fg.v), b = back && rgbOf(back.v);
+    if (a && b && a[3] === 1 && b[3] === 1) {
+      const fw = last('font-weight'), big = (fontPx || 0) >= 24 || ((fontPx || 0) >= 18.66 && fw && /bold|[6-9]00/.test(fw.v)), ratio = contrast(a, b);
+      if (ratio < (big ? 3 : 4.5)) add('low-contrast', fg.file, fg.at, `${sel} { color: ${fg.value}; ${back.prop}: ${back.value} } is ${ratio.toFixed(2)}:1`);
+    }
+    if (isBodyText(sel)) {
+      if (fsDecl && /(?:px|rem)$/i.test(fsDecl.v.trim()) && fontPx != null && fontPx < 12) add('tiny-text', fsDecl.file, fsDecl.at, `${sel} { font-size: ${fsDecl.value} }`);
+      const lh = last('line-height'), lt = lh && lh.v.trim();
+      const ratio = !lt ? null : /^\d*\.?\d+$/.test(lt) ? +lt : /px$/i.test(lt) && fontPx ? toPx(lt) / fontPx : /%$/.test(lt) ? parseFloat(lt) / 100 : null;
+      if (ratio != null && ratio > 0 && ratio < 1.3) add('tight-line-height', lh.file, lh.at, `${sel} { line-height: ${lh.value} }`);
+    }
+    const tall = decls.find((d) => (d.prop === 'height' || d.prop === 'min-height') && /(?<![\w.])100vh\b/i.test(d.v));
+    if (tall && !decls.some((d) => /\b\d+(?:\.\d+)?[dsl]vh\b/i.test(d.v))) add('vh-height', tall.file, tall.at, `${sel} { ${tall.prop}: ${tall.value} }`);
+    if (wp && hp && wp < 24 && hp < 24 && sel.split(',').some(isButton)
+      && !decls.some((d) => /^padding/.test(d.prop) && d.v.split(/\s+/).some((x) => (toPx(x) || 0) > 0))) add('small-target', w.file, w.at, `${sel} { width: ${w.value}; height: ${h.value} }`);
+
     for (const d of decls) {
       if (d.prop === 'font-family' || d.prop === 'font') {
         const fam = d.prop === 'font' ? shorthandFamily(d.v) : firstFamily(d.v);
@@ -329,6 +391,32 @@ export function lintSite(files) {
     }
     for (const m of html.matchAll(/<(button|a)\b[^>]*>\s*(submit|click here|tap here)\s*<\/\1\s*>/gi)) add('vague-button', f, m.index, m[0]);
     for (const m of html.matchAll(/<input\b[^>]*\stype\s*=\s*["']?submit\b[^>]*>/gi)) if (!/\svalue\s*=/i.test(m[0]) || /\svalue\s*=\s*["']?submit["'\s>]/i.test(m[0])) add('vague-button', f, m.index, m[0]);
+    const head = /<head\b/i.exec(html);
+    if (head && !/<meta\b[^>]*\sname\s*=\s*["']?viewport\b/i.test(html)) add('no-viewport', f, head.index, head[0]);
+    let level = 0;
+    for (const m of html.matchAll(/<h([1-6])\b[^>]*>/gi)) { if (level && +m[1] > level + 1) add('heading-skip', f, m.index, `h${level} then ${m[0]}`); level = +m[1]; }
+    for (const m of html.matchAll(/<[a-z][\w-]*\b[^>]*\sonpaste\s*=\s*(?:"[^"]*(?:return\s+false|preventDefault)[^"]*"|'[^']*(?:return\s+false|preventDefault)[^']*')[^>]*>/gi)) add('paste-blocked', f, m.index, m[0]);
+    for (const m of html.matchAll(/<(button|a)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi)) {
+      if (m[1].toLowerCase() === 'a' && attr(m[2], 'href') == null) continue;
+      if (['aria-label', 'aria-labelledby', 'title'].some((n) => (attr(m[2], n) || '').trim())) continue;
+      if (/<img\b[^>]*\salt\s*=\s*(?:"[^"]*\S[^"]*"|'[^']*\S[^']*')/i.test(m[3]) || /<title\b[^>]*>\s*\S/i.test(m[3]) || /\saria-label\s*=\s*["'][^"']*\S/i.test(m[3])) continue;
+      // an empty element is left for a script to fill; only an icon with no words is reported
+      if (/<[a-z]/i.test(m[3]) && !m[3].replace(/<[^>]*>/g, '').replace(/&nbsp;|&#160;|\s/g, '')) add('unnamed-control', f, m.index, m[0]);
+    }
+    const labelled = new Set([...html.matchAll(/<label\b[^>]*>/gi)].map((m) => attr(m[0], 'for')).filter(Boolean));
+    let inLabel = 0;
+    for (const m of html.matchAll(/<(\/?)(label|input|select|textarea|form)\b([^>]*)>/gi)) {
+      const name = m[2].toLowerCase(), tag = m[0];
+      if (name === 'label') { inLabel = Math.max(0, inLabel + (m[1] ? -1 : 1)); continue; }
+      if (m[1]) continue;
+      const type = (attr(tag, 'type') || (name === 'input' ? 'text' : name)).toLowerCase();
+      const fill = [attr(tag, 'name'), attr(tag, 'id'), attr(tag, 'autocomplete')].filter(Boolean).join(' ');
+      if (/^off$/i.test(attr(tag, 'autocomplete') || '') && (name === 'form' || /^(?:email|tel|password)$/.test(type) || FILLABLE.test(fill))) add('autocomplete-off', f, m.index, tag);
+      if (name === 'form' || /^(?:hidden|submit|button|reset|image)$/.test(type)) continue;
+      if (name === 'input' && type === 'text' && /(?:^|[\W_])(?:e-?mail|phone|tel|mobile)(?:$|[\W_])/i.test(fill)) add('input-type', f, m.index, tag);
+      const id = attr(tag, 'id');
+      if (!inLabel && !(id && labelled.has(id)) && !['aria-label', 'aria-labelledby', 'title'].some((n) => (attr(tag, n) || '').trim())) add('input-no-label', f, m.index, tag);
+    }
     const open = []; /* elements still open, to find a card inside a card */
     for (const m of html.matchAll(/<(\/?)([a-z][\w-]*)\b([^>]*)>/gi)) {
       const name = m[2].toLowerCase();

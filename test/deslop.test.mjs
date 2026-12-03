@@ -237,6 +237,105 @@ test('vague-button', () => {
   hasNot(page('<input type="submit" value="Send the order">'), 'vague-button');
 });
 
+test('low-contrast', () => {
+  has(css('.note { color: #999; background: #fff; }'), 'low-contrast');
+  has(css(':root { --dim: #777; } .note { color: var(--dim); background-color: #fff; }'), 'low-contrast');
+  hasNot(css('.note { color: #595959; background: #fff; }'), 'low-contrast'); // 7:1
+  hasNot(css('.big { color: #888; background: #fff; font-size: 32px; }'), 'low-contrast'); // 3.5:1 passes for large text
+  hasNot(css('.note { color: rgba(0,0,0,.4); background: #fff; }'), 'low-contrast'); // alpha: cannot tell
+  hasNot(css('.note { color: #999; }'), 'low-contrast');
+});
+
+test('unnamed-control', () => {
+  has(page('<button><svg viewBox="0 0 8 8"><path d="M0 0h8"/></svg></button>'), 'unnamed-control');
+  has(page('<a href="/menu/"><i class="icon-menu"></i></a>'), 'unnamed-control');
+  hasNot(page('<button aria-label="Close"><svg viewBox="0 0 8 8"></svg></button>'), 'unnamed-control');
+  hasNot(page('<a href="/"><img src="logo.png" alt="Tequi-La-La home"></a>'), 'unnamed-control');
+  hasNot(page('<button>Book a table</button>'), 'unnamed-control');
+  hasNot(page('<a id="top"></a>'), 'unnamed-control'); // an anchor, not a link
+  hasNot(page('<button type="button" data-go hidden></button>'), 'unnamed-control'); // empty: a script fills it
+});
+
+test('input-no-label', () => {
+  has(page('<input type="email" placeholder="Email">'), 'input-no-label');
+  has(page('<textarea></textarea>'), 'input-no-label');
+  hasNot(page('<label for="e">Email</label><input id="e" type="email">'), 'input-no-label');
+  hasNot(page('<label>Email <input type="email"></label>'), 'input-no-label');
+  hasNot(page('<input type="search" aria-label="Search the menu">'), 'input-no-label');
+  hasNot(page('<input type="hidden" name="t"><input type="submit" value="Send the order">'), 'input-no-label');
+});
+
+test('no-viewport', () => {
+  has(page('<p>Hi.</p>'), 'no-viewport'); // the test page has a head and no viewport tag
+  hasNot(ids([{ path: 'a.html', text: '<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body></body></html>' }]), 'no-viewport');
+  hasNot(ids([{ path: 'part.html', text: '<p>A fragment with no head.</p>' }]), 'no-viewport');
+});
+
+test('paste-blocked', () => {
+  has(page('<label>Password <input type="password" onpaste="return false"></label>'), 'paste-blocked');
+  has(page('<label>Code <input onpaste="event.preventDefault()"></label>'), 'paste-blocked');
+  hasNot(page('<label>Code <input onpaste="trim(this)"></label>'), 'paste-blocked');
+});
+
+test('heading-skip', () => {
+  has(page('<h1>Bar</h1><h3>Hours</h3>'), 'heading-skip');
+  hasNot(page('<h1>Bar</h1><h2>Hours</h2><h3>Kitchen</h3><h2>Menu</h2>'), 'heading-skip');
+  hasNot(page('<h2>A fragment can start lower</h2><h3>Fine</h3>'), 'heading-skip');
+});
+
+test('input-type', () => {
+  has(page('<label>Email <input type="text" name="email"></label>'), 'input-type');
+  has(page('<label>Phone <input name="phone-number"></label>'), 'input-type');
+  hasNot(page('<label>Email <input type="email" name="email"></label>'), 'input-type');
+  hasNot(page('<label>Name <input type="text" name="nickname"></label>'), 'input-type');
+});
+
+test('autocomplete-off', () => {
+  has(page('<form autocomplete="off"></form>'), 'autocomplete-off');
+  has(page('<label>Email <input type="email" autocomplete="off"></label>'), 'autocomplete-off');
+  has(page('<label>Name <input name="full-name" autocomplete="off"></label>'), 'autocomplete-off');
+  hasNot(page('<label>Code <input name="otp" autocomplete="off"></label>'), 'autocomplete-off');
+  hasNot(page('<label>Handle <input id="up-name" autocomplete="off"></label>'), 'autocomplete-off'); // a game handle
+  hasNot(page('<label>Email <input type="email" autocomplete="email"></label>'), 'autocomplete-off');
+});
+
+test('layout-animation', () => {
+  has(css('.drawer { transition: left .3s ease; }'), 'layout-animation');
+  has(css('@keyframes grow { from { width: 0; } to { width: 100%; } }'), 'layout-animation');
+  hasNot(css('.drawer { transition: transform .3s ease, opacity .3s; }'), 'layout-animation');
+  hasNot(css('@keyframes fade { from { opacity: 0; } to { opacity: 1; } }'), 'layout-animation');
+  assert.equal(lintSite([{ path: 'a.css', text: BASE + '.a { transition: top .2s; } .b { transition: left .2s; }' }]).filter((x) => x.id === 'layout-animation').length, 1);
+});
+
+test('huge-z-index', () => {
+  has(css('.modal { z-index: 99999; }'), 'huge-z-index');
+  hasNot(css('.modal { z-index: 50; }'), 'huge-z-index');
+});
+
+test('tiny-text and tight-line-height', () => {
+  has(css('p { font-size: 11px; }'), 'tiny-text');
+  has(css('.menu li { font-size: 0.7rem; }'), 'tiny-text');
+  hasNot(css('html { font-size: 62.5%; } small { font-size: 10px; }'), 'tiny-text');
+  has(css('body { line-height: 1.1; }'), 'tight-line-height');
+  has(css('p { font-size: 20px; line-height: 22px; }'), 'tight-line-height');
+  hasNot(css('p { line-height: 1.6; } h1 { line-height: 1; }'), 'tight-line-height');
+});
+
+test('vh-height', () => {
+  has(css('.hero { min-height: 100vh; }'), 'vh-height');
+  hasNot(css('.hero { min-height: 100vh; min-height: 100dvh; }'), 'vh-height');
+  hasNot(css('.hero { min-height: 60vh; }'), 'vh-height');
+});
+
+test('small-target', () => {
+  has(css('.close-btn { width: 16px; height: 16px; }'), 'small-target');
+  hasNot(css('.close-btn { width: 16px; height: 16px; padding: 8px; }'), 'small-target');
+  hasNot(css('.close-btn { width: 44px; height: 44px; }'), 'small-target');
+  has(css('button.x { width: 20px; height: 20px; }'), 'small-target');
+  hasNot(css('.dot { width: 8px; height: 8px; }'), 'small-target');
+  hasNot(css('.mbtn__dot { width: 14px; height: 14px; }'), 'small-target'); // a part of a button, not the button
+});
+
 test('a deslop-ok comment keeps a finding on its own line or the next, for the rules it names only', () => {
   hasNot(css('h1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; } /* deslop-ok gradient-text: house fade */'), 'gradient-text');
   hasNot(css('/* deslop-ok gradient-text */\nh1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; }'), 'gradient-text');

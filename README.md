@@ -45,6 +45,11 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P1 | `nested-cards` | An element with a card class (`card`, `price-card`, `lime__card`) inside another |
 | P1 | `oops-error` | "Oops", "Something went wrong" |
 | P1 | `unverified-claim` | "Trusted by 10,000+ teams", "Join over 5k creators" |
+| P1 | `low-contrast` | `color` and a solid `background` in one rule under 4.5:1 (3:1 for 24px, or bold 18.66px, and up) |
+| P1 | `unnamed-control` | A button or link holding only an icon, with no aria-label or title |
+| P1 | `input-no-label` | A form field with no `<label>`, wrapping label, aria-label or title |
+| P1 | `no-viewport` | A page with a `<head>` and no viewport meta tag |
+| P1 | `paste-blocked` | An `onpaste` that returns false or calls preventDefault |
 | P2 | `few-weights` | Three font weights or fewer across the site |
 | P2 | `filler-words` | basically, essentially, of course, it's worth noting |
 | P2 | `transition-all` | `transition: all`, or a shorthand that names no property (once a file) |
@@ -55,6 +60,15 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P2 | `icon-tile` | A 32 to 64px rounded square, centered, with a faint tinted background: the feature-card icon tile |
 | P2 | `glass-everywhere` | `backdrop-filter` on three or more rules |
 | P2 | `vague-button` | A button or link that says Submit, Click here or Tap here |
+| P2 | `heading-skip` | A heading more than one level below the one before it (h1 then h3) |
+| P2 | `input-type` | An email or phone field (by name or id) left as `type="text"` |
+| P2 | `autocomplete-off` | `autocomplete="off"` on a form, or on an email, phone, password, address or person's-name field |
+| P2 | `layout-animation` | A transition or keyframes on top, left, width, height or margin (once a file) |
+| P2 | `huge-z-index` | `z-index` of 9999 or more |
+| P2 | `tiny-text` | Body text (`body`, `p`, `li`, `td`, `dd`, `blockquote`) under 12px |
+| P2 | `tight-line-height` | Body text with line-height under 1.3 |
+| P2 | `vh-height` | `height` or `min-height: 100vh` with no `dvh` or `svh` in the same rule |
+| P2 | `small-target` | A button (`button`, `.btn`, `.close`, `.toggle`...) under 24 by 24px with no padding |
 
 To keep something on purpose, put a comment holding `deslop-ok <rule>` (one or more rule names, then any reason)
 on the finding's line or the line above it: `/* deslop-ok gradient-text: the house neon fade */` in CSS,
@@ -77,3 +91,11 @@ licensed under the MIT License. A copy of that license is in `LICENSES/`. Change
 (its Tailwind, JSX and native-app forms dropped), read across the whole site where one rule anywhere settles it
 (a `:focus-visible` style, a `prefers-reduced-motion` rule), and given deslop's severities and messages. The
 oops, social-proof and viewport patterns keep its wording.
+
+The fourteen rules from `low-contrast` to `small-target` turn guidelines from `src/ui-ux-pro-max/data/ux-guidelines.csv`
+in [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) by Next Level Builder (commit
+9ef93c0, version 2.15.0, rows 13, 15, 20, 36, 39, 40, 43, 54, 57, 58, 67, 68, 72, 76, 104, 107 and 137) into static
+checks, licensed under the MIT License. A copy of that license is in `LICENSES/`. The code is new; the thresholds and
+advice follow those rows, with WCAG 2.2 for contrast and target size. Two limits to know: `low-contrast` only compares
+a text color and a background set in the same rule, so text over a layered or inherited background can be reported
+wrongly or missed, and `unnamed-control` skips empty elements because a script usually fills them.
