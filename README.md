@@ -1,7 +1,7 @@
 # deslop
 
 Checks a static site's HTML and CSS for the look and wording of generated sites, using the de-slop and Text rules
-in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter, unslop-anything's detector and ui-ux-pro-max's UX guidelines. No dependencies, Node 18 or later.
+in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter, unslop-anything's detector, ui-ux-pro-max's UX guidelines and the Front-End Checklist. No dependencies, Node 18 or later.
 
 ```
 node deslop.mjs <site folder or file>... [--json]
@@ -50,6 +50,14 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P1 | `input-no-label` | A form field with no `<label>`, wrapping label, aria-label or title |
 | P1 | `no-viewport` | A page with a `<head>` and no viewport meta tag |
 | P1 | `paste-blocked` | An `onpaste` that returns false or calls preventDefault |
+| P1 | `no-doctype` | A page (one with `<html>` or `<head>`) that does not start with `<!doctype html>` |
+| P1 | `no-lang` | `<html>` with no `lang` |
+| P1 | `no-title` | A page with no `<title>`, or an empty one |
+| P1 | `duplicate-title` | The same `<title>` on two or more pages |
+| P1 | `duplicate-id` | Two elements on one page with the same `id` |
+| P1 | `bad-json-ld` | A `<script type="application/ld+json">` block that does not parse |
+| P1 | `iframe-no-title` | An `<iframe>` with no `title` (unless it is `aria-hidden`) |
+| P1 | `aria-hidden-focusable` | A link, button, field or `tabindex` element inside (or on) `aria-hidden="true"`, unless it is `inert`, `hidden`, `tabindex="-1"`, or hidden by a plain `.class` or `#id` rule with `visibility: hidden` or `display: none` |
 | P2 | `few-weights` | Three font weights or fewer across the site |
 | P2 | `filler-words` | basically, essentially, of course, it's worth noting |
 | P2 | `transition-all` | `transition: all`, or a shorthand that names no property (once a file) |
@@ -69,6 +77,15 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P2 | `tight-line-height` | Body text with line-height under 1.3 |
 | P2 | `vh-height` | `height` or `min-height: 100vh` with no `dvh` or `svh` in the same rule |
 | P2 | `small-target` | A button (`button`, `.btn`, `.close`, `.toggle`...) under 24 by 24px with no padding |
+| P2 | `charset-missing` | No `<meta charset>`, or one after the first 1024 bytes |
+| P2 | `img-no-size` | An `<img>` with a source but no `width` and `height`, no aspect-ratio, and no CSS rule sizing it (by its class, a bare `img` rule, or a `.parent img` rule it sits inside) |
+| P2 | `lazy-first-image` | The first `<img>` on a page with `loading="lazy"` |
+| P2 | `broken-idref` | `for`, `aria-labelledby`, `aria-describedby` or `aria-controls` naming an id not on the page |
+| P2 | `duplicate-description` | The same meta description on two or more pages |
+| P2 | `canonical-mismatch` | A canonical link and `og:url` that name different addresses (a trailing slash aside) |
+| P2 | `font-display` | An `@font-face` with no `font-display` |
+| P2 | `meta-refresh` | A `<meta http-equiv="refresh">` redirect |
+| P2 | `empty-heading` | A heading with no text, unless it has an `id`, a `data-` attribute or `aria-live` (a script fills those) |
 
 To keep something on purpose, put a comment holding `deslop-ok <rule>` (one or more rule names, then any reason)
 on the finding's line or the line above it: `/* deslop-ok gradient-text: the house neon fade */` in CSS,
@@ -99,3 +116,10 @@ checks, licensed under the MIT License. A copy of that license is in `LICENSES/`
 advice follow those rows, with WCAG 2.2 for contrast and target size. Two limits to know: `low-contrast` only compares
 a text color and a background set in the same rule, so text over a layered or inherited background can be reported
 wrongly or missed, and `unnamed-control` skips empty elements because a script usually fills them.
+
+The seventeen rules from `no-doctype` to `empty-heading` turn items from the rule files in
+`packages/content/rules/en/` of the [Front-End Checklist](https://github.com/thedaviddias/Front-End-Checklist)
+by David Dias (commit e8d14d0) into static checks, licensed under the MIT License. A copy of that license is in
+`LICENSES/`. The code is new. Site-wide rules (`duplicate-title`, `duplicate-description`) compare every page given
+in one run, so point deslop at the source folder only: a build copy next to it makes every page a duplicate.
+Elements a script fills (an image with no source yet, an empty heading with a `data-` hook) are skipped.

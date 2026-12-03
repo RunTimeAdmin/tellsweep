@@ -336,6 +336,90 @@ test('small-target', () => {
   hasNot(css('.mbtn__dot { width: 14px; height: 14px; }'), 'small-target'); // a part of a button, not the button
 });
 
+// a complete, well-formed page, so each case below trips only the rule it is about
+const FULL = (body, headExtra = '', title = 'Bar') => `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>${headExtra}<style>${BASE}</style></head><body>${body}</body></html>`;
+const full = (body, headExtra, title) => ids([{ path: 'index.html', text: FULL(body, headExtra, title) }]);
+
+test('the full page frame has no findings', () => assert.deepEqual([...full('<p>Fine.</p>')], []));
+
+test('no-doctype, no-lang, charset-missing, no-title', () => {
+  has(ids([{ path: 'a.html', text: FULL('').replace('<!doctype html>\n', '') }]), 'no-doctype');
+  has(ids([{ path: 'a.html', text: FULL('').replace(' lang="en"', '') }]), 'no-lang');
+  has(ids([{ path: 'a.html', text: FULL('').replace('<meta charset="utf-8">', '') }]), 'charset-missing');
+  has(ids([{ path: 'a.html', text: FULL('').replace('<meta charset="utf-8">', '<!--' + 'x'.repeat(1100) + '--><meta charset="utf-8">') }]), 'charset-missing');
+  has(full('', '', ' '), 'no-title');
+  for (const id of ['no-doctype', 'no-lang', 'charset-missing', 'no-title']) hasNot(ids([{ path: 'part.html', text: '<p>A fragment.</p>' }]), id);
+});
+
+test('duplicate-title and duplicate-description across pages', () => {
+  const d = '<meta name="description" content="Tequila and darts.">';
+  const two = (t2, d2) => ids([{ path: 'a/index.html', text: FULL('', d, 'Bar') }, { path: 'b/index.html', text: FULL('', d2, t2) }]);
+  has(two('Bar', d), 'duplicate-title'); has(two('Bar', d), 'duplicate-description');
+  hasNot(two('Darts', '<meta name="description" content="Darts at the bar.">'), 'duplicate-title');
+  hasNot(two('Darts', '<meta name="description" content="Darts at the bar.">'), 'duplicate-description');
+});
+
+test('canonical-mismatch', () => {
+  has(full('', '<link rel="canonical" href="https://a.fun/x/"><meta property="og:url" content="https://a.fun/y/">'), 'canonical-mismatch');
+  hasNot(full('', '<link rel="canonical" href="https://a.fun/x/"><meta property="og:url" content="https://a.fun/x">'), 'canonical-mismatch');
+});
+
+test('bad-json-ld and meta-refresh', () => {
+  has(full('', '<script type="application/ld+json">{"@type": "VideoGame",}</script>'), 'bad-json-ld');
+  hasNot(full('', '<script type="application/ld+json">{"@type": "VideoGame"}</script>'), 'bad-json-ld');
+  has(full('', '<meta http-equiv="refresh" content="0; url=/">'), 'meta-refresh');
+});
+
+test('duplicate-id and broken-idref', () => {
+  has(full('<p id="a">1</p><p id="a">2</p>'), 'duplicate-id');
+  hasNot(full('<p id="a">1</p><p id="b">2</p>'), 'duplicate-id');
+  has(full('<label for="nope">Name</label><input id="name">'), 'broken-idref');
+  has(full('<button aria-controls="menu">Menu</button>'), 'broken-idref');
+  hasNot(full('<label for="name">Name</label><input id="name"><p id="h">Hi</p><div aria-labelledby="h">x</div>'), 'broken-idref');
+});
+
+test('iframe-no-title', () => {
+  has(full('<iframe src="/game/"></iframe>'), 'iframe-no-title');
+  hasNot(full('<iframe src="/game/" title="The darts board"></iframe>'), 'iframe-no-title');
+});
+
+test('aria-hidden-focusable', () => {
+  has(full('<div aria-hidden="true"><a href="/">Home</a></div>'), 'aria-hidden-focusable');
+  has(full('<button aria-hidden="true">x</button>'), 'aria-hidden-focusable');
+  hasNot(full('<div aria-hidden="true"><a href="/" tabindex="-1">Home</a></div>'), 'aria-hidden-focusable');
+  hasNot(full('<div aria-hidden="true" inert><button>x</button></div>'), 'aria-hidden-focusable');
+  hasNot(full('<div aria-hidden="true"><span>decor</span></div><a href="/">Home</a>'), 'aria-hidden-focusable');
+  hasNot(full('<nav class="menu" aria-hidden="true"><a href="#a">A</a></nav>', '<style>.menu { visibility: hidden; } .menu.is-open { visibility: visible; }</style>'), 'aria-hidden-focusable');
+  has(full('<nav class="menu" aria-hidden="true"><a href="#a">A</a></nav>', '<style>.menu { transform: translateY(-100%); }</style>'), 'aria-hidden-focusable'); // moved off screen, still tabbable
+});
+
+test('img-no-size and lazy-first-image', () => {
+  has(full('<img src="a.webp" alt="A">'), 'img-no-size');
+  hasNot(full('<img src="a.webp" alt="A" width="400" height="300">'), 'img-no-size');
+  hasNot(full('<img class="hero" src="a.webp" alt="A">', '<style>.hero { aspect-ratio: 16 / 9; }</style>'), 'img-no-size');
+  hasNot(full('<div class="gallery"><img src="a.webp" alt="A"></div>', '<style>.gallery img { width: 200px; height: 200px; }</style>'), 'img-no-size');
+  has(full('<div class="other"><img src="a.webp" alt="A"></div>', '<style>.gallery img { width: 200px; height: 200px; }</style>'), 'img-no-size'); // only inside .gallery
+  hasNot(full('<img src="a.webp" alt="A">', '<style>img { width: 64px; height: 64px; }</style>'), 'img-no-size'); // a bare img rule sizes them all
+  hasNot(full('<img data-card-img alt="Share card">'), 'img-no-size'); // no source yet: a script fills it
+  has(full('<img src="a.webp" alt="A">', '<style>img { width: 100%; height: auto; }</style>'), 'img-no-size'); // the classic jump
+  has(full('<img src="a.webp" alt="A" width="4" height="3" loading="lazy">'), 'lazy-first-image');
+  hasNot(full('<img src="a.webp" alt="A" width="4" height="3"><img src="b.webp" alt="B" width="4" height="3" loading="lazy">'), 'lazy-first-image');
+});
+
+test('font-display', () => {
+  has(css('@font-face { font-family: "Archivo"; src: url(a.woff2); }'), 'font-display');
+  hasNot(css('@font-face { font-family: "Archivo"; src: url(a.woff2); font-display: swap; }'), 'font-display');
+  has(css('@font-face { font-family: "A"; src: url(a.woff2); font-display: swap; } @font-face { font-family: "B"; src: url(b.woff2); }'), 'font-display'); // each face stands alone
+});
+
+test('empty-heading', () => {
+  has(full('<h2> </h2>'), 'empty-heading');
+  has(full('<h2><span></span></h2>'), 'empty-heading');
+  hasNot(full('<h2 id="score"></h2>'), 'empty-heading'); // a script fills it
+  hasNot(full('<h2 data-l-title tabindex="-1"></h2><h1 class="t" data-stage-title></h1>'), 'empty-heading'); // a bare data- hook
+  hasNot(full('<h2><img src="logo.svg" alt="Tequi-La-La" width="1" height="1"></h2>'), 'empty-heading');
+});
+
 test('a deslop-ok comment keeps a finding on its own line or the next, for the rules it names only', () => {
   hasNot(css('h1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; } /* deslop-ok gradient-text: house fade */'), 'gradient-text');
   hasNot(css('/* deslop-ok gradient-text */\nh1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; }'), 'gradient-text');

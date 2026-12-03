@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // deslop: checks a static site's HTML and CSS for the look and wording of generated sites.
 // The rules come from David's de-slop and Text guidelines (global CLAUDE.md, sections 9 and Text) plus checks
-// adapted from OpenDesign's lint-artifact.ts (Apache-2.0), unslop-anything's detect.js (MIT) and ui-ux-pro-max's
-// ux-guidelines.csv (MIT), all in LICENSES/. It is greppy on purpose: no dependencies,
+// adapted from OpenDesign's lint-artifact.ts (Apache-2.0), unslop-anything's detect.js (MIT), ui-ux-pro-max's
+// ux-guidelines.csv (MIT) and the Front-End Checklist's rules (MIT), all in LICENSES/. It is greppy on purpose: no dependencies,
 // quick, and every finding carries a snippet so a person can judge it. It reads .html, .htm and .css files only,
 // so copy that a script writes into the page is not checked.
 //
@@ -65,6 +65,24 @@ export const RULES = {
   'tight-line-height': ['P2', 'Body text with line-height under 1.3.', 'Use 1.5 to 1.75 for body text.'],
   'vh-height': ['P2', 'height or min-height of 100vh with no dvh or svh beside it, which hides content under phone browser bars.', 'Add a min-height: 100dvh line after it.'],
   'small-target': ['P2', 'Button smaller than 24 by 24px with no padding.', 'Make it at least 24px, 44px for touch.'],
+  // from Front-End-Checklist's rules (MIT)
+  'no-doctype': ['P1', 'Page that does not start with <!doctype html>, so browsers render it in quirks mode.', 'Put <!doctype html> on the first line.'],
+  'no-lang': ['P1', '<html> with no lang attribute, so screen readers guess the language.', 'Add lang="en" (or the page\'s language).'],
+  'no-title': ['P1', 'Page with no <title>, or an empty one.', 'Give each page its own title.'],
+  'duplicate-title': ['P1', 'The same <title> on more than one page.', 'Give each page its own title.'],
+  'duplicate-id': ['P1', 'Two elements on one page share an id.', 'Make each id unique on the page.'],
+  'bad-json-ld': ['P1', 'A JSON-LD block that does not parse, so search engines ignore it.', 'Fix the JSON (trailing commas, quotes).'],
+  'iframe-no-title': ['P1', '<iframe> with no title.', 'Add a title that says what the frame holds.'],
+  'aria-hidden-focusable': ['P1', 'Something a keyboard can reach sits inside aria-hidden="true", so it is focusable but silent.', 'Remove aria-hidden, or make the inside unfocusable (inert, tabindex="-1").'],
+  'charset-missing': ['P2', 'No <meta charset>, or it comes after the first 1024 bytes.', 'Make <meta charset="utf-8"> the first thing in <head>.'],
+  'img-no-size': ['P2', 'Image with no width and height (or CSS aspect-ratio), so the page jumps as it loads.', 'Add width and height attributes matching the image, or an aspect-ratio in CSS.'],
+  'lazy-first-image': ['P2', 'The first image on the page is loading="lazy", which delays what the reader sees first.', 'Drop loading="lazy" on it; add fetchpriority="high" if it is the hero.'],
+  'broken-idref': ['P2', 'for, aria-labelledby, aria-describedby or aria-controls names an id that is not on the page (a script may add it).', 'Point it at an id that exists.'],
+  'duplicate-description': ['P2', 'The same meta description on more than one page.', 'Write a description for each page.'],
+  'canonical-mismatch': ['P2', 'The canonical link and og:url name different addresses.', 'Make them the same URL.'],
+  'font-display': ['P2', '@font-face with no font-display, so text can stay invisible while the font loads.', 'Add font-display: swap (or optional).'],
+  'meta-refresh': ['P2', '<meta http-equiv="refresh"> redirect.', 'Use a server redirect (a 301 in .htaccess).'],
+  'empty-heading': ['P2', 'Heading with no text.', 'Give it words, or remove it.'],
 };
 
 // Colors and patterns below are adapted from OpenDesign's lint-artifact.ts (Apache-2.0).
@@ -367,6 +385,30 @@ export function lintSite(files) {
   }
   if (glass.length >= 3) add('glass-everywhere', glass[0].file, glass[0].at, `${glass.length} rules with backdrop-filter, first ${glass[0].sel}`);
 
+  /* fonts and image sizes set in CSS, read rule by rule (each @font-face stands alone) */
+  const sizedClasses = new Set(), sizedParents = new Set(), hiddenBy = new Set(); let imgsSized = false;
+  for (const r of rules) {
+    // ".menu { visibility: hidden }": the element is out of the tab order until a script opens it
+    if (r.decls.some((d) => (d.prop === 'visibility' && /^hidden$/i.test(d.v.trim())) || (d.prop === 'display' && /^none$/i.test(d.v.trim())))) {
+      for (const part of r.sel.split(',')) { const end = part.trim().split(/[\s>+~]+/).pop() || ''; if (/^[.#][\w-]+$/.test(end)) hiddenBy.add(end); }
+    }
+    if (r.sel.startsWith('@font-face')) { if (!r.decls.some((d) => d.prop === 'font-display')) add('font-display', r.file, r.at, `@font-face { ${(r.decls.find((d) => d.prop === 'font-family') || { value: '' }).value} }`); continue; }
+    const set = (p) => r.decls.some((d) => d.prop === p && !/^auto$/i.test(d.v.trim()));
+    if (!(set('aspect-ratio') || (set('width') && set('height')))) continue;
+    for (const part of r.sel.split(',')) {
+      const steps = part.trim().split(/[\s>+~]+/), end = steps.pop() || '';
+      if (/^img\b/i.test(end) && !end.includes('.')) {
+        // "img" alone sizes every image; ".faces img" only the ones inside .faces
+        if (!steps.length) imgsSized = true;
+        for (const s of steps) for (const c of s.matchAll(/\.([\w-]+)/g)) sizedParents.add(c[1]);
+      }
+      for (const c of end.matchAll(/\.([\w-]+)/g)) sizedClasses.add(c[1]);
+    }
+  }
+  const titles = new Map(), descriptions = new Map();
+  const note = (map, key, entry) => { if (!map.has(key)) map.set(key, []); map.get(key).push(entry); };
+  const norm = (s) => s.replace(/\s+/g, ' ').trim();
+
   /* the page itself: icons, images and the words a reader sees */
   for (const f of files) {
     if (!/\.html?$/i.test(f.path)) continue;
@@ -417,14 +459,65 @@ export function lintSite(files) {
       const id = attr(tag, 'id');
       if (!inLabel && !(id && labelled.has(id)) && !['aria-label', 'aria-labelledby', 'title'].some((n) => (attr(tag, n) || '').trim())) add('input-no-label', f, m.index, tag);
     }
-    const open = []; /* elements still open, to find a card inside a card */
+    /* the page's frame: doctype, language, charset, title and description (full pages only, not fragments) */
+    if (head || /<html\b/i.test(html)) {
+      if (!/^﻿?\s*<!doctype html\b/i.test(html)) add('no-doctype', f, 0, html.slice(0, 60).trim() || '(empty)');
+      const root = /<html\b[^>]*>/i.exec(html);
+      if (root && !(attr(root[0], 'lang') || '').trim()) add('no-lang', f, root.index, root[0]);
+      const cs = /<meta\b[^>]*(?:\scharset\s*=|http-equiv\s*=\s*["']?content-type)/i.exec(html);
+      if (!cs || Buffer.byteLength(f.text.slice(0, cs.index)) > 1024) add('charset-missing', f, cs ? cs.index : head ? head.index : 0, cs ? 'meta charset after the first 1024 bytes' : 'no meta charset');
+      const t = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(html);
+      if (!t || !norm(t[1])) add('no-title', f, t ? t.index : head ? head.index : 0, 'no <title>');
+      else note(titles, norm(t[1]), { f, at: t.index });
+      const d = /<meta\b[^>]*\sname\s*=\s*["']?description["'\s][^>]*>/i.exec(html), dv = d && norm(attr(d[0], 'content') || '');
+      if (dv) note(descriptions, dv, { f, at: d.index });
+      const can = /<link\b[^>]*\srel\s*=\s*["']?canonical["'\s][^>]*>/i.exec(html), og = /<meta\b[^>]*\sproperty\s*=\s*["']?og:url["'\s][^>]*>/i.exec(html);
+      const cu = can && attr(can[0], 'href'), ou = og && attr(og[0], 'content'), bare = (u) => u.trim().replace(/\/+$/, '');
+      if (cu && ou && bare(cu) !== bare(ou)) add('canonical-mismatch', f, can.index, `canonical ${cu}, og:url ${ou}`);
+    }
+    for (const m of f.text.matchAll(/<script\b[^>]*\stype\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
+      try { JSON.parse(m[1]); } catch (e) { add('bad-json-ld', f, m.index, String(e.message)); }
+    }
+    for (const m of html.matchAll(/<meta\b[^>]*http-equiv\s*=\s*["']?refresh\b[^>]*>/gi)) add('meta-refresh', f, m.index, m[0]);
+    for (const m of html.matchAll(/<iframe\b[^>]*>/gi)) if (!(attr(m[0], 'title') || '').trim() && !/\saria-hidden\s*=\s*["']?true/i.test(m[0])) add('iframe-no-title', f, m.index, m[0]);
+    let firstImg = true;
+    for (const m of html.matchAll(/<img\b[^>]*>/gi)) {
+      if (firstImg && /^lazy$/i.test(attr(m[0], 'loading') || '')) add('lazy-first-image', f, m.index, m[0]);
+      firstImg = false;
+    }
+    for (const m of html.matchAll(/<(h[1-6])\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi)) {
+      // a heading a script fills (an id or data- hook, or aria-live) is left alone
+      if (/\s(?:id\s*=|aria-live\s*=|data-[\w-]+(?:\s*=|\s|\/|$))/i.test(m[2]) || /<img\b[^>]*\salt\s*=\s*["'][^"']*\S/i.test(m[3]) || /\saria-label\s*=\s*["'][^"']*\S/i.test(m[2])) continue;
+      if (!m[3].replace(/<[^>]*>/g, '').replace(/&nbsp;|&#160;|\s/g, '')) add('empty-heading', f, m.index, m[0]);
+    }
+    const ids = new Map(), refs = [];
+    const open = []; /* elements still open: a card inside a card, focusable things inside aria-hidden */
     for (const m of html.matchAll(/<(\/?)([a-z][\w-]*)\b([^>]*)>/gi)) {
       const name = m[2].toLowerCase();
       if (m[1]) { const i = open.map((e) => e.name).lastIndexOf(name); if (i >= 0) open.length = i; continue; }
-      const cls = (/\sclass\s*=\s*["']([^"']*)["']/i.exec(m[3]) || [])[1] || '', card = cls.split(/\s+/).some((t) => CARD.test(t));
+      const cls = (/\sclass\s*=\s*["']([^"']*)["']/i.exec(m[3]) || [])[1] || '', classes = cls.split(/\s+/).filter(Boolean), card = classes.some((t) => CARD.test(t));
       if (card && open.some((e) => e.card)) add('nested-cards', f, m.index, m[0]);
-      if (!VOID.has(name) && !/\/\s*$/.test(m[3])) open.push({ name, card });
+      if (name === 'img' && (attr(m[3], 'src') || attr(m[3], 'srcset'))) { // no source yet: a script fills and sizes it
+        const style = attr(m[3], 'style') || '';
+        const sized = (attr(m[3], 'width') && attr(m[3], 'height')) || /aspect-ratio/i.test(style) || (/(?:^|;)\s*width\s*:/i.test(style) && /(?:^|;)\s*height\s*:/i.test(style))
+          || imgsSized || classes.some((c) => sizedClasses.has(c)) || open.some((e) => e.classes.some((c) => sizedParents.has(c)));
+        if (!sized) add('img-no-size', f, m.index, m[0]);
+      }
+      const id = attr(m[3], 'id');
+      if (id) { if (ids.has(id)) add('duplicate-id', f, m.index, `id="${id}" again`); else ids.set(id, m.index); }
+      for (const a of ['for', 'aria-labelledby', 'aria-describedby', 'aria-controls']) for (const r of (attr(m[3], a) || '').split(/\s+/).filter(Boolean)) refs.push({ r, a, at: m.index, tag: m[0] });
+      const silenced = /\saria-hidden\s*=\s*["']?true/i.test(m[3]);
+      const gone = /\s(?:inert|hidden)(?:\s*=|[\s/>]|$)/i.test(m[3]) || classes.some((c) => hiddenBy.has('.' + c)) || (id != null && hiddenBy.has('#' + id));
+      const tab = attr(m[3], 'tabindex'), type = (attr(m[3], 'type') || '').toLowerCase();
+      const focusable = tab !== '-1' && (tab != null || (name === 'a' && attr(m[3], 'href') != null) || name === 'button' || name === 'select' || name === 'textarea'
+        || name === 'iframe' || (name === 'input' && type !== 'hidden') || /\scontenteditable(?:\s*=\s*["']?(?:true|["'\s>]))?/i.test(m[3]));
+      if (focusable && !gone && (silenced || open.some((e) => e.silenced)) && !open.some((e) => e.gone)) add('aria-hidden-focusable', f, m.index, m[0]);
+      if (!VOID.has(name) && !/\/\s*$/.test(m[3])) open.push({ name, card, classes, silenced, gone });
     }
+    for (const x of refs) if (!ids.has(x.r)) add('broken-idref', f, x.at, `${x.a}="${x.r}" but no id="${x.r}"`);
+  }
+  for (const [map, id] of [[titles, 'duplicate-title'], [descriptions, 'duplicate-description']]) {
+    for (const list of map.values()) for (const e of list.slice(1)) add(id, e.f, e.at, `same as ${list[0].f.path}`);
   }
 
   /* kept on purpose: a comment holding "deslop-ok <rule> [<rule>...]" passes those rules on its own line and the next */
