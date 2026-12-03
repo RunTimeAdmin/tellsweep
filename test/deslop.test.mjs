@@ -444,6 +444,47 @@ test('empty-heading', () => {
   hasNot(full('<h2><img src="logo.svg" alt="Tequi-La-La" width="1" height="1"></h2>'), 'empty-heading');
 });
 
+test('scale-from-zero', () => {
+  has(css('@keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }'), 'scale-from-zero');
+  has(css('.tip { transform: translateY(4px) scale(0, 0); transition: transform .2s ease-out; }'), 'scale-from-zero');
+  has(css('.dot { scale: 0; }'), 'scale-from-zero');
+  hasNot(css('.tip { transform: scale(0.95); opacity: 0; }'), 'scale-from-zero');
+  hasNot(css('.link::after { transform: scaleX(0); }'), 'scale-from-zero'); // an underline that draws in is fine
+  hasNot(css('.card { transform: scale(0.5); }'), 'scale-from-zero');
+});
+
+test('ease-in-transition', () => {
+  has(css('.menu { transition: transform .26s ease-in; }'), 'ease-in-transition');
+  has(css(':root { --e: ease-in; } .menu { transition-timing-function: var(--e); }'), 'ease-in-transition');
+  hasNot(css('.menu { transition: transform .26s ease-in-out; }'), 'ease-in-transition');
+  hasNot(css('.menu { transition: transform .2s ease-out; }'), 'ease-in-transition');
+  hasNot(css('.ufo { animation: fly .6s ease-in; }'), 'ease-in-transition'); // a keyframe exit may speed up
+});
+
+test('sticky-hover, reported once for the site', () => {
+  has(css('a:hover { color: #c2410c; }'), 'sticky-hover');
+  hasNot(css('@media (hover: hover) { a:hover { color: #c2410c; } }'), 'sticky-hover');
+  hasNot(css('@media (hover: hover) and (pointer: fine) { .btn:hover { background: #111; } }'), 'sticky-hover');
+  hasNot(css('@media (any-hover: hover) { a:hover { color: #c2410c; } }'), 'sticky-hover');
+  has(css('@media (hover: none) { a:hover { color: #c2410c; } }'), 'sticky-hover');
+  has(css('@media (hover: hover) { a:hover { color: red; } } .b:hover { color: blue; }'), 'sticky-hover');
+  const found = lintSite([{ path: 'a.css', text: BASE + '\na:hover { color: red; } .b:hover { color: blue; }' }]).filter((f) => f.id === 'sticky-hover');
+  assert.equal(found.length, 1);
+  assert.match(found[0].snippet, /^2 hover rules/);
+});
+
+test('slow-ui-motion', () => {
+  has(css('.btn { transition: background .4s ease; }'), 'slow-ui-motion');
+  has(css('.nav a { transition: color 350ms ease, opacity .1s; }'), 'slow-ui-motion');
+  has(css('.mobile-menu { transition: transform 600ms ease-out, visibility 600ms; }'), 'slow-ui-motion');
+  has(css('.tooltip { transition-duration: 0.4s; }'), 'slow-ui-motion');
+  hasNot(css('.btn { transition: background .2s ease; }'), 'slow-ui-motion');
+  hasNot(css('.drawer { transition: transform 450ms ease-out; }'), 'slow-ui-motion'); // panels may take 500ms
+  hasNot(css('.hero-image { transition: opacity 1.2s ease; }'), 'slow-ui-motion'); // not a control
+  hasNot(css('.btn { transition: transform .2s ease .5s; }'), 'slow-ui-motion'); // the delay is not the duration
+  hasNot(css('.tabular { transition: opacity .6s; }'), 'slow-ui-motion');
+});
+
 test('a deslop-ok comment keeps a finding on its own line or the next, for the rules it names only', () => {
   hasNot(css('h1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; } /* deslop-ok gradient-text: house fade */'), 'gradient-text');
   hasNot(css('/* deslop-ok gradient-text */\nh1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; }'), 'gradient-text');

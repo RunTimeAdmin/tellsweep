@@ -85,6 +85,10 @@ export const RULES = {
   'empty-heading': ['P2', 'Heading with no text.', 'Give it words, or remove it.'],
   'mixed-content': ['P1', 'A script, style, image, frame, media file, icon or CSS url() loaded over http://. On an https page the browser blocks it or marks the page not secure.', 'Use https:// or a relative path.'],
   'font-not-woff2': ['P2', '@font-face that downloads a font with no WOFF2 file in its src. TTF, OTF and WOFF are larger.', 'Convert the font to WOFF2 and list it first in src.'],
+  'scale-from-zero': ['P2', 'Something scales from or to scale(0), so it pops out of nothing.', 'Start at scale(0.9) to scale(0.97) with opacity 0.'],
+  'ease-in-transition': ['P2', 'Transition with ease-in, which starts slow at the moment the reader is watching.', 'Use ease-out for things that enter or leave, ease for hover and color.'],
+  'sticky-hover': ['P2', 'Hover styles outside @media (hover: hover), so a tap on a phone leaves them stuck on (reported once).', 'Wrap hover rules in @media (hover: hover) and (pointer: fine).'],
+  'slow-ui-motion': ['P2', 'Transition on a control over 300ms, or on a menu, drawer, modal or toast over 500ms.', 'Keep controls at 100 to 250ms and panels at 500ms or less.'],
 };
 
 // Colors and patterns below are adapted from OpenDesign's lint-artifact.ts (Apache-2.0).
@@ -117,6 +121,24 @@ const TIMING = /^(?:ease(?:-in-out|-in|-out)?|linear(?:\([^)]*\))?|step-start|st
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 const CARD = /^(?:[a-z0-9]+(?:-|__))*card$/i; // "card", "price-card", "lime__card"; not "card__body"
 const loops = (v) => /(?<![\w-])infinite(?![\w-])/i.test(v);
+
+// From review-animations/STANDARDS.md and mobile-native in Emil Kowalski's skills (MIT).
+const SCALE_ZERO = /(?<![\w-])scale\(\s*0(?:\.0+)?\s*(?:,\s*0(?:\.0+)?\s*)?\)|scale3d\(\s*0(?:\.0+)?\s*,\s*0(?:\.0+)?\s*,/i;
+const EASE_IN = /(?<![\w-])ease-in(?![\w-])/i;
+const CONTROL = /^(?:a|button|input|select|textarea)(?![\w-])|btn|button|link|tooltip|dropdown|popover|(?<![\w])tabs?(?![\w])|toggle|switch|chip/i;
+const PANEL = /menu|drawer|modal|dialog|sheet|toast|overlay/i;
+const msOf = (t) => { const m = /^(-?\d*\.?\d+)(ms|s)$/i.exec(t); return m ? (m[2].toLowerCase() === 's' ? +m[1] * 1000 : +m[1]) : null; };
+const layersOf = (v) => v.split(/,(?![^(]*\))/).map((l) => l.trim().split(/\s+(?![^(]*\))/));
+// the most a selector's targets allow: 500ms when any target is a panel, else 300ms for a control, else no limit
+const motionLimit = (sel) => {
+  let limit = null;
+  for (const part of sel.split(',')) {
+    const target = (part.trim().split(/[\s>+~]+/).pop() || '').replace(/::?[\w-]+(?:\([^)]*\))?/g, '');
+    if (PANEL.test(target)) return 500;
+    if (CONTROL.test(target)) limit = 300;
+  }
+  return limit;
+};
 /* a color as [hue, saturation, lightness, alpha] (0 to 1), from hex, rgb() or hsl(); null for anything else */
 function colorOf(c) {
   c = c.trim().toLowerCase();
@@ -203,9 +225,16 @@ function splitDecls(body, at) {
 }
 function collectCss(file, css, offset, list) {
   const text = css.replace(/\/\*[\s\S]*?\*\//g, blank);
+  const hoverOnly = []; // @media blocks that only apply where a pointer can hover
+  for (const m of text.matchAll(/@media[^{]*\((?:any-)?(?:hover\s*:\s*hover|pointer\s*:\s*fine)\)[^{]*\{/gi)) {
+    let depth = 1, i = m.index + m[0].length;
+    while (i < text.length && depth) { if (text[i] === '{') depth++; else if (text[i] === '}') depth--; i++; }
+    hoverOnly.push([m.index, i]);
+  }
   for (const m of text.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
     const lead = m[1].length - m[1].trimStart().length;
-    list.push({ file, sel: m[1].trim().replace(/\s+/g, ' '), at: offset + m.index + lead, decls: splitDecls(m[2], offset + m.index + m[1].length + 1) });
+    list.push({ file, sel: m[1].trim().replace(/\s+/g, ' '), at: offset + m.index + lead, decls: splitDecls(m[2], offset + m.index + m[1].length + 1),
+      hoverGated: hoverOnly.some(([a, b]) => m.index > a && m.index < b) });
   }
 }
 function gradients(v) {
@@ -281,6 +310,13 @@ export function lintSite(files) {
     if (!layoutSeen.has(r.file.path) && ((KEYFRAME.test(r.sel) && LAYOUT.test(d.prop))
       || ((d.prop === 'transition' || d.prop === 'transition-property') && lv.split(/,(?![^(]*\))/).some((layer) => LAYOUT.test(layer.trim().split(/\s+/)[0]))))) {
       layoutSeen.add(r.file.path); add('layout-animation', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
+    }
+    if (((d.prop === 'transform' && SCALE_ZERO.test(lv)) || (d.prop === 'scale' && /^0(?:\.0+)?(?:\s+0(?:\.0+)?)?$/.test(lv)))) add('scale-from-zero', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
+    if ((d.prop === 'transition' || d.prop === 'transition-timing-function') && EASE_IN.test(lv)) add('ease-in-transition', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
+    if ((d.prop === 'transition' || d.prop === 'transition-duration') && !KEYFRAME.test(r.sel)) {
+      const limit = motionLimit(r.sel);
+      const longest = Math.max(0, ...layersOf(lv).map((tokens) => d.prop === 'transition' ? (tokens.map(msOf).find((x) => x != null) ?? 0) : (msOf(tokens[0]) ?? 0)));
+      if (limit && longest > limit) add('slow-ui-motion', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
     }
     if (d.prop === 'z-index' && parseInt(lv, 10) >= 9999) add('huge-z-index', r.file, d.at, `${r.sel} { z-index: ${d.value} }`);
     if ((d.prop === 'box-shadow' || d.prop === 'text-shadow') && glows(d.v)) add('glow-shadow', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
@@ -387,6 +423,8 @@ export function lintSite(files) {
     if (motion) add('reduced-motion', motion.file, motion.at, motion.snippet);
   }
   if (glass.length >= 3) add('glass-everywhere', glass[0].file, glass[0].at, `${glass.length} rules with backdrop-filter, first ${glass[0].sel}`);
+  const sticky = rules.filter((r) => !r.inline && !r.hoverGated && /:hover/.test(r.sel) && r.decls.length);
+  if (sticky.length) add('sticky-hover', sticky[0].file, sticky[0].at, `${sticky.length} hover rule${sticky.length > 1 ? 's' : ''} outside @media (hover: hover), first ${sticky[0].sel}`);
 
   /* fonts and image sizes set in CSS, read rule by rule (each @font-face stands alone) */
   const sizedClasses = new Set(), sizedParents = new Set(), hiddenBy = new Set(); let imgsSized = false;

@@ -1,7 +1,7 @@
 # deslop
 
 Checks a static site's HTML and CSS for the look and wording of generated sites, using the de-slop and Text rules
-in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter, unslop-anything's detector, ui-ux-pro-max's UX guidelines, the Front-End Checklist and the Front-End Performance Checklist. No dependencies, Node 18 or later.
+in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter, unslop-anything's detector, ui-ux-pro-max's UX guidelines, the Front-End Checklist, the Front-End Performance Checklist and Emil Kowalski's animation skills. No dependencies, Node 18 or later.
 
 ```
 node deslop.mjs <site folder or file>... [--json]
@@ -88,6 +88,10 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P2 | `font-not-woff2` | An `@font-face` that downloads a font with no WOFF2 file in its `src` |
 | P2 | `meta-refresh` | A `<meta http-equiv="refresh">` redirect |
 | P2 | `empty-heading` | A heading with no text, unless it has an `id`, a `data-` attribute or `aria-live` (a script fills those) |
+| P2 | `scale-from-zero` | `scale(0)`, `scale(0, 0)`, `scale3d(0, 0, ...)` or `scale: 0` in a transform (`scaleX(0)` for a line that draws in is fine) |
+| P2 | `ease-in-transition` | A `transition` or `transition-timing-function` using `ease-in` (keyframe animations aside) |
+| P2 | `sticky-hover` | `:hover` rules outside `@media (hover: hover)`, `(any-hover: hover)` or `(pointer: fine)` (reported once, with the count) |
+| P2 | `slow-ui-motion` | A transition over 300ms on a control (link, button, field, tab, toggle, tooltip, dropdown), or over 500ms on a menu, drawer, modal, sheet or toast |
 
 To keep something on purpose, put a comment holding `deslop-ok <rule>` (one or more rule names, then any reason)
 on the finding's line or the line above it: `/* deslop-ok gradient-text: the house neon fade */` in CSS,
@@ -129,3 +133,8 @@ Elements a script fills (an image with no source yet, an empty heading with a `d
 `mixed-content` and `font-not-woff2` turn two items of the
 [Front-End Performance Checklist](https://github.com/thedaviddias/Front-End-Performance-Checklist) by David Dias
 (commit 20ea2ca, MIT License) into static checks. The code is new.
+
+`scale-from-zero`, `ease-in-transition`, `sticky-hover` and `slow-ui-motion` turn advice from
+`skills/review-animations/STANDARDS.md` and `skills/mobile-native/SKILL.md` in
+[Emil Kowalski's skills](https://github.com/emilkowalski/skills) (commit f2a50de, MIT License) into static checks.
+The code is new; the durations follow its table (controls under 300ms, menus, drawers and modals up to 500ms).
