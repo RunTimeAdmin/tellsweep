@@ -1,7 +1,7 @@
 # deslop
 
 Checks a static site's HTML and CSS for the look and wording of generated sites, using the de-slop and Text rules
-in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter, unslop-anything's detector, ui-ux-pro-max's UX guidelines, the Front-End Checklist, the Front-End Performance Checklist, Emil Kowalski's animation skills and seo-skills. No dependencies, Node 18 or later.
+in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter, unslop-anything's detector, ui-ux-pro-max's UX guidelines, the Front-End Checklist, the Front-End Performance Checklist, Emil Kowalski's animation skills, seo-skills and Hallmark. No dependencies, Node 18 or later.
 
 ```
 node deslop.mjs <site folder or file>... [--json]
@@ -60,6 +60,9 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P1 | `aria-hidden-focusable` | A link, button, field or `tabindex` element inside (or on) `aria-hidden="true"`, unless it is `inert`, `hidden`, `tabindex="-1"`, or hidden by a plain `.class` or `#id` rule with `visibility: hidden` or `display: none` |
 | P1 | `mixed-content` | A script, stylesheet, image (`src`, `srcset`, `poster`), frame, media file, icon or preload, or a CSS `url()` or `@import`, loaded over `http://` (localhost aside; plain links are fine) |
 | P1 | `noindex-left-on` | A robots, googlebot or bingbot meta tag with `noindex` or `none`, or a robots.txt group for `User-agent: *` holding `Disallow: /` (error pages such as `404.html` and redirect stubs with a meta refresh aside) |
+| P1 | `italic-word-heading` | An `<h1>` to `<h3>` with one word or a short phrase in `<em>`, `<i>` or an italic span, and two or more roman words beside it |
+| P1 | `autoplay-unmuted` | A `<video autoplay>` without `muted` |
+| P1 | `hidden-until-js` | A reveal class (reveal, fade-in, animate, aos, in-view, slide-in) set to `opacity: 0` or `visibility: hidden` with no `html.js`-style scoping, no animation of its own and no `@starting-style` on the site |
 | P2 | `few-weights` | Three font weights or fewer across the site |
 | P2 | `filler-words` | basically, essentially, of course, it's worth noting |
 | P2 | `transition-all` | `transition: all`, or a shorthand that names no property (once a file) |
@@ -100,6 +103,19 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P2 | `title-length` | A `<title>` under 30 or over 60 characters, an entity counting as one (error pages and redirect stubs aside) |
 | P2 | `generic-image-name` | An `<img>` file named image, img, photo, hero, banner, screenshot, untitled, download, DSC or file (with or without a number), only a number, or an ID |
 | P2 | `robots-sitemap` | A site folder with no `robots.txt` or no `sitemap*.xml` at its root, or a robots.txt with no `Sitemap:` line (checked only when deslop is pointed at a folder) |
+| P2 | `focus-fade` | A transition on a `:focus` rule, or any transition that names `outline` |
+| P2 | `pure-black-white` | `#000`, `#fff`, `black`, `white` or their `rgb()` as a color outside the `:root` or `html` color variables (once a file) |
+| P2 | `too-many-families` | More than three font families across the site (icon fonts aside) |
+| P2 | `caps-display-leading` | An uppercase headline (or text 32px or larger) with `line-height` under 1 |
+| P2 | `template-punctuation` | Two or more middle dots or bullets joining short meta strings, or an arrow glued after link or button text (`Learn more →`); a back link's leading `←` is fine |
+| P2 | `vw-width` | `width` or `min-width` of exactly `100vw` (`calc(100vw - 32px)` is fine) |
+| P2 | `double-sticky` | Two selectors in one file with `position: sticky; top: 0` (headers inside a dialog, menu or table aside) |
+| P2 | `bounce-easing` | A `transition` whose `cubic-bezier()` has a y value above 1 or below 0 (custom properties resolved) |
+| P2 | `svg-no-label` | An inline `<svg>` or `<canvas>` with no `aria-hidden`, `aria-label`, `<title>` or fallback text (sprites and hidden ones aside) |
+| P2 | `browser-chrome` | A class name for a drawn browser or window bar (`browser-bar`, `traffic-lights`, `window-dots`, `url-pill`) |
+| P2 | `eyebrow-label` | An element classed eyebrow, kicker, overline, pre-title or super-title right before a heading |
+| P2 | `straight-quotes` | Straight double quotes around a phrase in the copy (once a page) |
+| P2 | `three-dot-ellipsis` | `...` in the copy (once a page; a shortened hash or address such as `CA 6b7KQs...` aside) |
 
 To keep something on purpose, put a comment holding `deslop-ok <rule>` (one or more rule names, then any reason)
 on the finding's line or the line above it: `/* deslop-ok gradient-text: the house neon fade */` in CSS,
@@ -153,3 +169,10 @@ The code is new; the durations follow its table (controls under 300ms, menus, dr
 MIT License) into static checks. A copy of that license is in `LICENSES/`. The code is new apart from the
 generic file name list, which extends the one in `content/seo-blog-images/SKILL.md`. Its title range (40 to 55
 characters) is widened to 30 to 60, since search results show about 60 characters and a short brand title is fine.
+
+The sixteen rules from `italic-word-heading` to `three-dot-ellipsis` turn gates from `skills/hallmark/references/gates.md`
+in [Hallmark](https://github.com/Nutlope/hallmark) by Nutlope (commit 04977e1, version 2.0.0, gates 7a, 10, 12, 15, 27,
+28a, 33, 34, 37, 38i, 47a, 54, 55a, 56, 62, 63 and finish checks F1 and F2) into static checks, licensed under the MIT
+License. A copy of that license is in `LICENSES/`. The code is new. Two of its gates are left out because static
+HTML cannot settle them (an image grid on a bare `1fr` track, auto-rotating content with no pause), and gate 67
+(small caps labels tracked under 0.03em) is left out because it contradicts `caps-tracking`.

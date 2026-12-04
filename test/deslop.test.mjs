@@ -585,3 +585,104 @@ test('robots-sitemap and a robots.txt that blocks everything', () => {
   hasNot(site('User-agent: *\nDisallow:\nSitemap: https://a.fun/sitemap.xml\n'), 'noindex-left-on'); // an empty Disallow allows everything
   hasNot(ids([{ path: 'index.html', text: FULL('<h1>Tequi-La</h1>', SEO, GOOD_TITLE) }]), 'robots-sitemap'); // a single file has no root
 });
+
+// from Hallmark's gates (MIT)
+test('italic-word-heading', () => {
+  has(page('<h2>The science is not <em>the bit.</em></h2>'), 'italic-word-heading');
+  has(page('<h1>Trash <span class="italic">or</span> Treasure</h1>'), 'italic-word-heading');
+  hasNot(page('<h2><em>Through it.</em></h2>'), 'italic-word-heading'); // the whole heading set one way
+  hasNot(page('<p>Plain <em>emphasis</em> in a paragraph is fine.</p>'), 'italic-word-heading');
+});
+
+test('autoplay-unmuted', () => {
+  has(page('<video src="a.mp4" autoplay loop></video>'), 'autoplay-unmuted');
+  hasNot(page('<video src="a.mp4" autoplay muted loop playsinline></video>'), 'autoplay-unmuted');
+  hasNot(page('<video src="a.mp4" controls></video>'), 'autoplay-unmuted');
+});
+
+test('hidden-until-js', () => {
+  has(css('.reveal { opacity: 0; transform: translateY(12px); }'), 'hidden-until-js');
+  has(css('.fade-in-up { visibility: hidden; }'), 'hidden-until-js');
+  hasNot(css('html.js .reveal { opacity: 0; }'), 'hidden-until-js');
+  hasNot(css('.reveal { opacity: 0; animation: rise .6s ease-out forwards; }'), 'hidden-until-js');
+  hasNot(css('.tooltip { opacity: 0; }'), 'hidden-until-js'); // not a reveal class
+});
+
+test('focus-fade', () => {
+  has(css('a:focus-visible { outline: 2px solid #c2410c; transition: outline-color .2s; }'), 'focus-fade');
+  has(css('.btn { transition: outline .2s ease-out, color .2s; }'), 'focus-fade');
+  hasNot(css('.btn { transition: color .2s ease-out; } .btn:focus-visible { outline: 2px solid #c2410c; }'), 'focus-fade');
+});
+
+test('pure-black-white', () => {
+  has(css('a:hover { color: #fff; }'), 'pure-black-white');
+  has(css('.panel { background: black; }'), 'pure-black-white');
+  hasNot(css(':root { --paper: #fff; } .panel { background: var(--paper); }'), 'pure-black-white');
+  hasNot(css('.panel { background: #fbf8f1; color: #1d1a16; white-space: nowrap; }'), 'pure-black-white');
+});
+
+test('too-many-families', () => {
+  has(css('h1 { font-family: "Bungee"; } p { font-family: "VT323"; } code { font-family: "Courier New"; } .a { font-family: "Special Elite"; }'), 'too-many-families');
+  hasNot(css('code { font-family: "JetBrains Mono", monospace; }'), 'too-many-families'); // the base pair plus one
+});
+
+test('caps-display-leading', () => {
+  has(css('.hero-title { text-transform: uppercase; line-height: .9; }'), 'caps-display-leading');
+  hasNot(css('.hero-title { text-transform: uppercase; line-height: 1.04; letter-spacing: .06em; }'), 'caps-display-leading');
+  hasNot(css('.hero-title { line-height: .9; }'), 'caps-display-leading'); // not caps
+});
+
+test('template-punctuation', () => {
+  has(page('<p class="meta">Jan 4 · 6 min read · Design</p>'), 'template-punctuation');
+  has(page('<a href="/docs/">Learn more →</a>'), 'template-punctuation');
+  hasNot(page('<a href="/">← Back to the bar</a>'), 'template-punctuation');
+  hasNot(page('<p>Tequila · darts</p>'), 'template-punctuation'); // one separator is not a meta string
+});
+
+test('vw-width', () => {
+  has(css('.band { width: 100vw; }'), 'vw-width');
+  hasNot(css('dialog { width: min(640px, calc(100vw - 32px)); }'), 'vw-width');
+  hasNot(css('.band { width: 100%; }'), 'vw-width');
+});
+
+test('double-sticky', () => {
+  has(css('.site-head { position: sticky; top: 0; } .section-head { position: sticky; top: 0; }'), 'double-sticky');
+  hasNot(css('.site-head { position: sticky; top: 0; } .dlg-head { position: sticky; top: 0; }'), 'double-sticky'); // inside a dialog
+  hasNot(css('.site-head { position: sticky; top: 0; } .section-head { position: sticky; top: 64px; }'), 'double-sticky');
+});
+
+test('bounce-easing', () => {
+  has(css('.knob { transition: rotate .35s cubic-bezier(.3, 1.6, .5, 1); }'), 'bounce-easing');
+  has(css(':root { --e-back: cubic-bezier(.34, 1.56, .64, 1); } .btn { transition: transform .2s var(--e-back); }'), 'bounce-easing');
+  hasNot(css('.btn { transition: transform .2s cubic-bezier(.2, .8, .2, 1); }'), 'bounce-easing');
+});
+
+test('svg-no-label', () => {
+  has(page('<svg viewBox="0 0 10 10"><path d="M0 0h10"/></svg>'), 'svg-no-label');
+  has(page('<canvas id="scene"></canvas>'), 'svg-no-label');
+  hasNot(page('<svg aria-hidden="true" viewBox="0 0 10 10"><path d="M0 0h10"/></svg>'), 'svg-no-label');
+  hasNot(page('<svg role="img" aria-label="Bar map" viewBox="0 0 10 10"></svg>'), 'svg-no-label');
+  hasNot(page('<svg viewBox="0 0 10 10"><title>Bar map</title></svg>'), 'svg-no-label');
+  hasNot(page('<svg style="display:none"><symbol id="i"></symbol></svg>'), 'svg-no-label');
+  hasNot(page('<canvas id="scene">A 3D view of the bar.</canvas>'), 'svg-no-label');
+});
+
+test('browser-chrome', () => {
+  has(page('<div class="shot"><div class="browser-bar"><span></span></div><img src="tequila-bar.png" alt="The bar" width="1" height="1"></div>'), 'browser-chrome');
+  has(page('<div class="mock__traffic-lights"></div>'), 'browser-chrome');
+  hasNot(page('<figure><img src="tequila-bar.png" alt="The bar" width="1" height="1"></figure>'), 'browser-chrome');
+});
+
+test('eyebrow-label', () => {
+  has(page('<p class="eyebrow">Biological computing</p><h1>3DMIND</h1>'), 'eyebrow-label');
+  has(page('<span class="hero__kicker">New</span>\n<h2>Darts night</h2>'), 'eyebrow-label');
+  hasNot(page('<h1>3DMIND</h1><p class="eyebrow">Not before a heading</p>'), 'eyebrow-label');
+});
+
+test('straight-quotes and three-dot-ellipsis', () => {
+  has(page('<p>She said "is it out on PC yet?" twice.</p>'), 'straight-quotes');
+  hasNot(page('<p>She said “is it out on PC yet?” twice.</p>'), 'straight-quotes');
+  has(page('<p>Price ... on request.</p>'), 'three-dot-ellipsis');
+  hasNot(page('<p>Price … on request.</p>'), 'three-dot-ellipsis');
+  hasNot(page('<p>CA 6b7KQs... and https://web.archive.org/web/...</p>'), 'three-dot-ellipsis'); // truncated hash and address
+});

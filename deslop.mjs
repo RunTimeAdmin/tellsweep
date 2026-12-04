@@ -2,7 +2,7 @@
 // deslop: checks a static site's HTML and CSS for the look and wording of generated sites.
 // The rules come from David's de-slop and Text guidelines (global CLAUDE.md, sections 9 and Text) plus checks
 // adapted from OpenDesign's lint-artifact.ts (Apache-2.0), unslop-anything's detect.js (MIT), ui-ux-pro-max's
-// ux-guidelines.csv (MIT), the Front-End Checklist's rules (MIT) and seo-skills (MIT), all in LICENSES/. It is greppy on purpose: no dependencies,
+// ux-guidelines.csv (MIT), the Front-End Checklist's rules (MIT), seo-skills (MIT) and Hallmark's gates (MIT), all in LICENSES/. It is greppy on purpose: no dependencies,
 // quick, and every finding carries a snippet so a person can judge it. It reads .html, .htm and .css files only,
 // so copy that a script writes into the page is not checked.
 //
@@ -98,6 +98,23 @@ export const RULES = {
   'title-length': ['P2', 'Title under 30 or over 60 characters: too short to say much, or cut off in search results.', 'Aim for 30 to 60 characters, the main words first.'],
   'generic-image-name': ['P2', 'Image file named image1, hero, screenshot, untitled, a number or an ID, which tells search engines nothing.', 'Name it for what it shows: tequila-bar-counter.webp.'],
   'robots-sitemap': ['P2', 'The site has no robots.txt or sitemap.xml, or robots.txt has no Sitemap: line (reported once each).', 'Add both at the site root and point robots.txt at the sitemap.'],
+  // from Hallmark's gates (MIT): references/gates.md
+  'italic-word-heading': ['P1', 'One word or a short phrase set in italics inside an otherwise roman heading.', 'Set the whole heading one way, or break the line.'],
+  'autoplay-unmuted': ['P1', '<video autoplay> without muted, so browsers refuse to play it or it plays sound unasked.', 'Add muted and playsinline, or drop autoplay.'],
+  'hidden-until-js': ['P1', 'A reveal class hides content (opacity: 0 or visibility: hidden) until a script shows it, so the page is blank before the script runs or if it fails.', 'Scope the hidden state to a class a script sets (html.js .reveal), or use a CSS animation that runs on its own.'],
+  'focus-fade': ['P2', 'A focus style that fades in with a transition.', 'Show focus rings at once: no transition on outline or box-shadow for :focus.'],
+  'pure-black-white': ['P2', 'Pure #000 or #fff (black, white) as a color outside the color variables (reported once a file).', 'Tint it toward the brand hue, or keep the absolute in one custom property.'],
+  'too-many-families': ['P2', 'More than three font families across the site.', 'Keep a display face, a body face and at most one more.'],
+  'caps-display-leading': ['P2', 'An all-caps headline with line-height under 1, so lines collide when it wraps.', 'Use 1.0 at least; 1.02 to 1.08 reads best.'],
+  'template-punctuation': ['P2', 'Meta strings joined by middle dots (A \u00b7 B \u00b7 C), or an arrow glued to link or button text (Learn more \u2192).', 'Use real structure (separate lines, a list) and plain link text.'],
+  'vw-width': ['P2', 'width or min-width of 100vw, which overflows sideways wherever a scrollbar takes space.', 'Use width: 100%.'],
+  'double-sticky': ['P2', 'Two elements stuck at top: 0 in one file, so one slides under the other.', 'Offset the second by the first one\'s height.'],
+  'bounce-easing': ['P2', 'A transition with cubic-bezier easing that overshoots (a y value above 1 or below 0).', 'Use an ease-out curve that settles without bouncing.'],
+  'svg-no-label': ['P2', 'Inline <svg> or <canvas> with no aria-hidden and no name, so a screen reader meets an unnamed graphic.', 'Add aria-hidden="true" to decoration, or role="img" with an aria-label.'],
+  'browser-chrome': ['P2', 'A hand-drawn browser or window bar (traffic-light dots, a fake address pill), found by its class name.', 'Show a real screenshot in a <figure>, or no frame at all.'],
+  'eyebrow-label': ['P2', 'A small label (eyebrow, kicker, overline) set just before a heading to announce it.', 'Let the heading say it; drop the label or make it real content.'],
+  'straight-quotes': ['P2', 'Straight double quotes around words in the copy (reported once a page).', 'Use curly quotes: \u201c and \u201d.'],
+  'three-dot-ellipsis': ['P2', 'Three periods (...) where an ellipsis belongs (reported once a page).', 'Use the ellipsis character: \u2026'],
 };
 
 // Colors and patterns below are adapted from OpenDesign's lint-artifact.ts (Apache-2.0).
@@ -112,6 +129,12 @@ const FILLER = /\bfeature\s+(?:one|two|three|1|2|3)\b|\blorem\s+ipsum\b|\bdolor\
 const INSECURE = /^http:\/\/(?!(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])(?:[:/?#]|$))/i;
 const ERROR_PAGE = /(?:^|\/)(?:[45]\d\d|error)\.html?$/i; // noindex is right on an error page, and it needs no canonical
 const GENERIC_IMAGE = /^(?:(?:image|img|photo|pic|picture|hero|banner|screenshot|screen[-_]?shot|untitled|download|dsc|file)[-_. ]?\d*|\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]+)$/i;
+// from Hallmark's gates (MIT)
+const ABSOLUTE = /(?<![\w#-])(?:#000(?:000)?|#fff(?:fff)?|black|white|rgb\(\s*0[\s,]+0[\s,]+0\s*\)|rgb\(\s*255[\s,]+255[\s,]+255\s*\))(?![\w-])/i;
+const COLOR_PROP = /^(?:color|background(?:-color)?|border(?:-(?:top|right|bottom|left))?(?:-color)?|outline(?:-color)?|fill|stroke|text-decoration-color|caret-color|accent-color)$/;
+const REVEAL = /^(?:[\w-]*[-_])?(?:reveal|fade(?:-?in|-?up)?|animate[ds]?|aos|appear|in-?view|scroll-?(?:in|reveal)|slide-?in|will-?animate)(?:[-_][\w-]*)?$/i;
+const CHROME_CLASS = /^(?:[\w-]*[-_])?(?:traffic-?lights?|window-?(?:controls|dots|buttons|bar|chrome)|browser-?(?:bar|chrome|header|frame|top|dots)|mac-?(?:dots|buttons|window)|fake-?(?:browser|window)|url-?(?:bar|pill))$/i;
+const EYEBROW = /<(\w+)\b[^>]*\sclass\s*=\s*["'][^"']*(?<![\w-])(?:[\w-]*__)?(?:eyebrow|kicker|overline|pre-?title|pre-?heading|super-?title)(?:--[\w-]+)?(?![\w-])[^"']*["'][^>]*>[\s\S]{0,240}?<\/\1\s*>\s*<h[1-6]\b/gi;
 const PLACEHOLDER_HOSTS =/(?:images\.)?unsplash\.com|placehold\.co|placeholder\.com|placekitten\.com|picsum\.photos/i;
 
 // From the de-slop and Text guidelines.
@@ -309,7 +332,8 @@ export function lintSite(files, { root } = {}) {
   /* the site as a whole, for the checks that one rule anywhere can answer */
   const siteText = files.map((f) => f.text).join('\n');
   const focusVisible = /:focus-visible/.test(siteText), calmMedia = /prefers-reduced-motion/.test(siteText);
-  const transitionSeen = new Set(), layoutSeen = new Set(), glass = [];
+  const transitionSeen = new Set(), layoutSeen = new Set(), absoluteSeen = new Set(), glass = [];
+  const isTokenRule = (sel) => /^(?:html|:root)(?:\[[^\]]*\]|:not\([^)]*\))*(?:\s*,\s*(?:html|:root)(?:\[[^\]]*\]|:not\([^)]*\))*)*$/i.test(sel.trim());
   let motion = null;
 
   /* each declaration on its own: colors, gradients, placeholder images */
@@ -332,6 +356,18 @@ export function lintSite(files, { root } = {}) {
     }
     if (d.prop === 'z-index' && parseInt(lv, 10) >= 9999) add('huge-z-index', r.file, d.at, `${r.sel} { z-index: ${d.value} }`);
     if ((d.prop === 'box-shadow' || d.prop === 'text-shadow') && glows(d.v)) add('glow-shadow', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
+    if ((d.prop === 'width' || d.prop === 'min-width') && /^100vw(?:\s*!important)?$/.test(lv)) add('vw-width', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
+    if ((d.prop === 'transition' || d.prop === 'transition-timing-function') && !KEYFRAME.test(r.sel)) {
+      for (const m of lv.matchAll(/cubic-bezier\(([^)]*)\)/g)) {
+        const n = m[1].split(',').map((x) => parseFloat(x));
+        if (n.length === 4 && [n[1], n[3]].some((y) => y > 1 || y < 0)) { add('bounce-easing', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`); break; }
+      }
+    }
+    if ((d.prop === 'transition' || d.prop === 'transition-property') && !/^none\b/.test(lv)
+      && (/(?<![\w-])outline(?:-[\w-]+)?(?![\w-])/.test(lv) || /:focus/.test(r.sel))) add('focus-fade', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
+    if (COLOR_PROP.test(d.prop) && !isTokenRule(r.sel) && !absoluteSeen.has(r.file.path) && ABSOLUTE.test(d.value.replace(/url\([^)]*\)/gi, ''))) {
+      absoluteSeen.add(r.file.path); add('pure-black-white', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
+    }
     if (!focusVisible && ((d.prop === 'outline' && /^(?:none|0+(?:\.0*)?(?:px|rem|em)?)$/.test(lv)) || (d.prop === 'outline-style' && lv === 'none') || (d.prop === 'outline-width' && /^0+(?:px)?$/.test(lv)))) add('focus-removed', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
     if ((d.prop === 'backdrop-filter' || d.prop === '-webkit-backdrop-filter') && lv !== 'none' && !glass.includes(r)) glass.push(r);
     if (!motion && ((d.prop === 'animation' || d.prop === 'animation-name') && lv !== 'none' && !/^none\b/.test(lv))) motion = { file: r.file, at: d.at, snippet: `${r.sel} { ${d.prop}: ${d.value} }` };
@@ -364,6 +400,11 @@ export function lintSite(files, { root } = {}) {
     if (tt && /uppercase/i.test(tt.v)) {
       const ratio = ls ? toEm(ls.v, fontPx) : 0;
       if (ratio !== null && ratio < 0.06 - 1e-9) add('caps-tracking', tt.file, tt.at, `${sel} { text-transform: uppercase; letter-spacing: ${ls ? ls.value : 'none'} }`);
+    }
+    if (tt && /uppercase/i.test(tt.v) && (isHeadline(sel) || (fontPx || 0) >= 32)) {
+      const lh = last('line-height'), lt = lh && lh.v.trim();
+      const lead = !lt ? null : /^\d*\.?\d+$/.test(lt) ? +lt : /px$/i.test(lt) && fontPx ? toPx(lt) / fontPx : /%$/.test(lt) ? parseFloat(lt) / 100 : null;
+      if (lead != null && lead > 0 && lead < 1 - 1e-9) add('caps-display-leading', lh.file, lh.at, `${sel} { text-transform: uppercase; line-height: ${lh.value} }`);
     }
     if (ls) {
       const ratio = toEm(ls.v, fontPx);
@@ -430,6 +471,22 @@ export function lintSite(files, { root } = {}) {
     if (STOCK_FONTS.includes(fam)) { const d = e.headline || e.base; add('stock-display-font', d.file, d.at, `${fam} on headlines`); }
   }
   if (families.size && weights.size <= 3) add('few-weights', null, null, `weights used: ${[...weights].sort((a, b) => a - b).join(', ')}`);
+  const faces = [...families.keys()].filter((f) => !/icon|awesome|symbols|glyph/i.test(f));
+  if (faces.length > 3) { const d = families.get(faces[3]).any; add('too-many-families', d.file, d.at, `${faces.length} families: ${faces.join(', ')}`); }
+  const stuck = new Map(), startingStyle = /@starting-style\b/.test(siteText);
+  for (const r of rules) {
+    if (r.inline || KEYFRAME.test(r.sel)) continue;
+    const has = (prop, re) => r.decls.some((d) => d.prop === prop && re.test(d.v.trim()));
+    // a header inside a dialog, menu or table sticks within its own scroll box, not the page's
+    if (has('position', /^(?:-webkit-)?sticky$/i) && has('top', /^0(?:px|rem|em)?$/i) && !/dialog|dlg|modal|drawer|sheet|menu|popover|table|thead|(?<![\w-])th(?![\w-])/i.test(r.sel)) {
+      const list = stuck.get(r.file.path) || []; if (!list.some((x) => x.sel === r.sel)) list.push(r); stuck.set(r.file.path, list);
+    }
+    if (startingStyle || /(?:^|[\s>+~(])(?:html)?\.(?:js|has-js|js-enabled)\b|\[data-js|\.no-js\b/i.test(r.sel)) continue;
+    if (!(has('opacity', /^0(?:\.0+)?$/) || has('visibility', /^hidden$/i)) || r.decls.some((d) => /^animation/.test(d.prop))) continue;
+    const targets = r.sel.split(',').map((part) => (part.trim().split(/[\s>+~]+/).pop() || '').replace(/::?[\w-]+(?:\([^)]*\))?/g, ''));
+    if (targets.some((t) => [...t.matchAll(/\.([\w-]+)/g)].some((c) => REVEAL.test(c[1])))) add('hidden-until-js', r.file, r.at, `${r.sel} { opacity: 0 }`);
+  }
+  for (const list of stuck.values()) if (list.length > 1) add('double-sticky', list[1].file, list[1].at, `${list[0].sel} and ${list[1].sel} both stick at top: 0`);
   if (!calmMedia) {
     if (!motion) for (const f of files) { const k = /@keyframes\b/.exec(f.text); if (k) { motion = { file: f, at: k.index, snippet: '@keyframes' }; break; } }
     if (motion) add('reduced-motion', motion.file, motion.at, motion.snippet);
@@ -491,8 +548,33 @@ export function lintSite(files, { root } = {}) {
     const words = (re, id) => { for (const m of v.matchAll(re)) add(id, f, m.index, v.slice(Math.max(0, m.index - 35), m.index + m[0].length + 35)); };
     words(METRIC, 'invented-metric'); words(FILLER, 'filler-copy'); words(DASH, 'long-dash'); words(SLOP, 'slop-copy'); words(HEDGE, 'filler-words');
     words(OOPS, 'oops-error'); words(CLAIM, 'unverified-claim');
+    const dots = /[^\s\u00b7\u2022][^\u00b7\u2022\n]{0,40}?\s[\u00b7\u2022]\s[^\u00b7\u2022\n]{1,40}?\s[\u00b7\u2022]\s/.exec(v);
+    if (dots) add('template-punctuation', f, dots.index, dots[0]);
+    const quoted = [...v.matchAll(/"[A-Za-z][^"\n]{0,80}?[A-Za-z0-9.,!?]"/g)];
+    if (quoted.length) add('straight-quotes', f, quoted[0].index, `${quoted.length} straight-quoted phrase${quoted.length > 1 ? 's' : ''}, first ${quoted[0][0]}`);
+    // a shortened address or hash ("CA 6b7KQs...", ".../web/...") is a truncation mark, not prose
+    const ellipses = [...v.matchAll(/(?<![./])\.\.\.(?!\.)/g)].filter((m) => !/(?:^|\s)(?=\S*\d)[A-Za-z0-9]{5,}$/.test(v.slice(Math.max(0, m.index - 40), m.index)));
+    if (ellipses.length) add('three-dot-ellipsis', f, ellipses[0].index, `${ellipses.length} time${ellipses.length > 1 ? 's' : ''}: ${v.slice(Math.max(0, ellipses[0].index - 30), ellipses[0].index + 3)}`);
     const html = f.text.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi, blank);
     for (const m of html.matchAll(/<img\b[^>]*>/gi)) if (!/\salt(?:\s*=|(?=[\s/>]))/i.test(m[0])) add('img-no-alt', f, m.index, m[0]);
+    for (const m of html.matchAll(/<(h[1-3])\b[^>]*>([\s\S]*?)<\/\1\s*>/gi)) {
+      const it = /<(em|i)\b[^>]*>([^<]{1,40})<\/\1\s*>|<span\b[^>]*(?:\sclass\s*=\s*["'][^"']*(?<![\w-])(?:italic|ital|it)(?![\w-])[^"']*["']|\sstyle\s*=\s*["'][^"']*font-style\s*:\s*italic)[^>]*>([^<]{1,40})<\/span\s*>/i.exec(m[2]);
+      if (!it) continue;
+      const rest = m[2].replace(it[0], ' ').replace(/<[^>]*>/g, ' ').trim().split(/\s+/).filter((w) => /\w/.test(w));
+      if (rest.length >= 2) add('italic-word-heading', f, m.index, m[0]);
+    }
+    for (const m of html.matchAll(/<video\b[^>]*>/gi)) if (/\sautoplay(?:[\s=/>]|$)/i.test(m[0]) && !/\smuted(?:[\s=/>]|$)/i.test(m[0])) add('autoplay-unmuted', f, m.index, m[0]);
+    for (const m of html.matchAll(/<(svg|canvas)\b([^>]*)>([\s\S]{0,400})/gi)) {
+      const a = m[2];
+      if (/\saria-hidden\s*=\s*["']?true|\saria-label(?:ledby)?\s*=\s*["'][^"']*\S|\srole\s*=\s*["']?(?:presentation|none)|\shidden(?:[\s=/>]|$)|display\s*:\s*none/i.test(a)) continue;
+      if (m[1].toLowerCase() === 'svg' && (/^\s*<title\b/i.test(m[3]) || /^\s*(?:<defs\b|<symbol\b)/i.test(m[3]) || /\swidth\s*=\s*["']?0\b/i.test(a))) continue;
+      if (m[1].toLowerCase() === 'canvas' && /^[^<]*\w[\s\S]*?<\/canvas/i.test(m[3])) continue; // fallback text inside names it
+      add('svg-no-label', f, m.index, `<${m[1]}${a}>`);
+    }
+    const chrome = [...html.matchAll(/\sclass\s*=\s*["']([^"']*)["']/gi)].find((m) => m[1].split(/\s+/).some((c) => CHROME_CLASS.test(c)));
+    if (chrome) add('browser-chrome', f, chrome.index, chrome[0]);
+    for (const m of html.matchAll(EYEBROW)) add('eyebrow-label', f, m.index, m[0].slice(0, m[0].search(/<h[1-6]\b/i)));
+    for (const m of html.matchAll(/<(a|button)\b[^>]*>([^<]*[A-Za-z][^<]*?)\s*(?:\u2192|-&gt;|->|&rarr;|\u203a|\u00bb|\u2197)\s*<\/\1\s*>/gi)) add('template-punctuation', f, m.index, m[0]); // a back link's leading arrow is navigation, not a tell
     for (const m of html.matchAll(/<meta\b[^>]*name\s*=\s*["']viewport["'][^>]*>/gi)) if (/user-scalable\s*=\s*(?:no|0)\b|maximum-scale\s*=\s*1(?:\.0+)?(?![\d.])/i.test(m[0])) add('zoom-disabled', f, m.index, m[0]);
     for (const m of html.matchAll(/<(div|span|li|td|tr|img|a|article|section|h[1-6]|p|header|footer|figure|i|svg)\b[^>]*\sonclick\s*=[^>]*>/gi)) {
       if (m[1].toLowerCase() === 'a' && /\shref\s*=/i.test(m[0])) continue;
