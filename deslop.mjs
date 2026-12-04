@@ -2,7 +2,8 @@
 // deslop: checks a static site's HTML and CSS for the look and wording of generated sites.
 // The rules come from David's de-slop and Text guidelines (global CLAUDE.md, sections 9 and Text) plus checks
 // adapted from OpenDesign's lint-artifact.ts (Apache-2.0), unslop-anything's detect.js (MIT), ui-ux-pro-max's
-// ux-guidelines.csv (MIT), the Front-End Checklist's rules (MIT), seo-skills (MIT) and Hallmark's gates (MIT), all in LICENSES/. It is greppy on purpose: no dependencies,
+// ux-guidelines.csv (MIT), the Front-End Checklist's rules (MIT), seo-skills (MIT), Hallmark's gates (MIT), Checka11y.css (MIT),
+// A11Y.css (MIT) and stylelint-a11y (MIT), all in LICENSES/. It is greppy on purpose: no dependencies,
 // quick, and every finding carries a snippet so a person can judge it. It reads .html, .htm and .css files only,
 // so copy that a script writes into the page is not checked.
 //
@@ -114,6 +115,25 @@ export const RULES = {
   'browser-chrome': ['P2', 'A hand-drawn browser or window bar (traffic-light dots, a fake address pill), found by its class name.', 'Show a real screenshot in a <figure>, or no frame at all.'],
   'eyebrow-label': ['P2', 'A small label (eyebrow, kicker, overline) set just before a heading to announce it.', 'Let the heading say it; drop the label or make it real content.'],
   'straight-quotes': ['P2', 'Straight double quotes around words in the copy (reported once a page).', 'Use curly quotes: \u201c and \u201d.'],
+  // from Checka11y.css (MIT), A11Y.css (MIT) and stylelint-a11y (MIT)
+  'nested-interactive': ['P1', 'A link, button, field, <details>, <label> or frame inside a link or button, which screen readers and keyboards cannot untangle.', 'Keep one interactive element; move the other beside it.'],
+  'list-markup': ['P1', 'A <ul> or <ol> child that is not <li>, or a <dl> child that is not <dt>, <dd> or <div>, so the list is read wrongly.', 'Wrap the item in <li> (or <dt>/<dd>).'],
+  'positive-tabindex': ['P1', 'tabindex greater than 0, which reorders the keyboard path away from the page order.', 'Use tabindex="0" or none, and order the markup instead.'],
+  'bad-dir': ['P1', 'dir attribute with a value other than ltr, rtl or auto.', 'Use dir="ltr", "rtl" or "auto".'],
+  'role-img-no-name': ['P1', 'An element with role="img" and no aria-label or aria-labelledby, so it is announced as an unnamed image.', 'Add an aria-label, or aria-hidden="true" if it is decoration.'],
+  'tabindex-removed': ['P2', 'tabindex="-1" on a link, button, field or frame that is not hidden, which takes it off the keyboard path.', 'Remove it, unless a script moves focus inside a widget (tabs, menus).'],
+  'link-as-button': ['P2', 'A link with href="#", an empty href or javascript:, which is a button pretending to be a link.', 'Use a <button> for actions and a real address for links.'],
+  'button-no-type': ['P2', 'A <button> in a form with no type, so it submits the form when pressed.', 'Add type="button", or type="submit" when it should submit.'],
+  'unlabelled-navs': ['P2', 'More than one <nav> on a page and at least one has no aria-label or aria-labelledby, so screen readers list them all as "navigation".', 'Name each one: aria-label="Main", aria-label="Footer".'],
+  'accesskey': ['P2', 'accesskey attribute, which clashes with screen reader and browser shortcuts.', 'Remove it.'],
+  'generic-alt': ['P2', 'Alt text that says what the thing is instead of what it shows (image, logo, photo of, a file name).', 'Describe what the image shows, or alt="" for decoration.'],
+  'new-tab-unannounced': ['P2', 'Links that open a new tab or window without saying so (reported once a page).', 'Say "(opens in a new tab)" in the text or label, or drop target="_blank".'],
+  'doc-link-unannounced': ['P2', 'A link to a PDF, Word, Excel or PowerPoint file whose text does not say so.', 'Name the format and size in the link: "Menu (PDF, 2 MB)".'],
+  'underline-element': ['P2', 'A <u> element, which reads as a link.', 'Use <em> or <strong>, or style a span.'],
+  'section-no-heading': ['P2', 'A <section> with no heading and no aria-label, so it gives screen reader users nothing to jump to.', 'Give it a heading, or use a <div>.'],
+  'obsolete-element': ['P2', 'An obsolete element (center, font, marquee, blink, big, tt, strike, frame and the like).', 'Use CSS and current elements instead.'],
+  'fake-disabled': ['P2', 'A button or link styled as disabled by a class but with no disabled or aria-disabled attribute, so it still works and is announced as active.', 'Add disabled (buttons) or aria-disabled="true".'],
+  'text-justify': ['P2', 'text-align: justify, which leaves uneven gaps that make text harder to read for people with dyslexia.', 'Use text-align: start.'],
   'three-dot-ellipsis': ['P2', 'Three periods (...) where an ellipsis belongs (reported once a page).', 'Use the ellipsis character: \u2026'],
 };
 
@@ -135,6 +155,10 @@ const COLOR_PROP = /^(?:color|background(?:-color)?|border(?:-(?:top|right|botto
 const REVEAL = /^(?:[\w-]*[-_])?(?:reveal|fade(?:-?in|-?up)?|animate[ds]?|aos|appear|in-?view|scroll-?(?:in|reveal)|slide-?in|will-?animate)(?:[-_][\w-]*)?$/i;
 const CHROME_CLASS = /^(?:[\w-]*[-_])?(?:traffic-?lights?|window-?(?:controls|dots|buttons|bar|chrome)|browser-?(?:bar|chrome|header|frame|top|dots)|mac-?(?:dots|buttons|window)|fake-?(?:browser|window)|url-?(?:bar|pill))$/i;
 const EYEBROW = /<(\w+)\b[^>]*\sclass\s*=\s*["'][^"']*(?<![\w-])(?:[\w-]*__)?(?:eyebrow|kicker|overline|pre-?title|pre-?heading|super-?title)(?:--[\w-]+)?(?![\w-])[^"']*["'][^>]*>[\s\S]{0,240}?<\/\1\s*>\s*<h[1-6]\b/gi;
+// from Checka11y.css (MIT), A11Y.css (MIT) and stylelint-a11y (MIT)
+const GENERIC_ALT = /^(?:image|img|graphic|photo|photograph|picture|pic|drawing|painting|artwork|logo|icon|bullet|button|arrow|more|spacer|blank|chart|table|diagram|graph|screenshot|placeholder|untitled)(?:\s*\d+)?$|\.(?:png|gif|jpe?g|svg|bmp|webp|avif)$|(?:^|\s)(?:image|graphic|logo)$|^(?:graphic of|image of|picture of|photo of|logo of|logo for|bullet)\b/i;
+const OBSOLETE = /^(?:applet|acronym|bgsound|dir|frame|frameset|noframes|isindex|listing|nextid|noembed|plaintext|rb|rtc|strike|xmp|basefont|big|blink|center|font|marquee|multicol|nobr|spacer|tt|keygen|menuitem)$/;
+const WIDGET_ROLE = /^(?:tab|menuitem|menuitemcheckbox|menuitemradio|option|radio|gridcell|treeitem|row|cell)$/i;
 const PLACEHOLDER_HOSTS =/(?:images\.)?unsplash\.com|placehold\.co|placeholder\.com|placekitten\.com|picsum\.photos/i;
 
 // From the de-slop and Text guidelines.
@@ -356,6 +380,7 @@ export function lintSite(files, { root } = {}) {
     }
     if (d.prop === 'z-index' && parseInt(lv, 10) >= 9999) add('huge-z-index', r.file, d.at, `${r.sel} { z-index: ${d.value} }`);
     if ((d.prop === 'box-shadow' || d.prop === 'text-shadow') && glows(d.v)) add('glow-shadow', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
+    if (d.prop === 'text-align' && /^justify\b/.test(lv)) add('text-justify', r.file, d.at, `${r.sel} { text-align: ${d.value} }`);
     if ((d.prop === 'width' || d.prop === 'min-width') && /^100vw(?:\s*!important)?$/.test(lv)) add('vw-width', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
     if ((d.prop === 'transition' || d.prop === 'transition-timing-function') && !KEYFRAME.test(r.sel)) {
       for (const m of lv.matchAll(/cubic-bezier\(([^)]*)\)/g)) {
@@ -364,7 +389,7 @@ export function lintSite(files, { root } = {}) {
       }
     }
     if ((d.prop === 'transition' || d.prop === 'transition-property') && !/^none\b/.test(lv)
-      && (/(?<![\w-])outline(?:-[\w-]+)?(?![\w-])/.test(lv) || /:focus/.test(r.sel))) add('focus-fade', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
+      && (/(?<![\w-])outline(?:-(?:width|offset|style))?(?![\w-])/.test(lv) || /:focus/.test(r.sel))) add('focus-fade', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
     if (COLOR_PROP.test(d.prop) && !isTokenRule(r.sel) && !absoluteSeen.has(r.file.path) && ABSOLUTE.test(d.value.replace(/url\([^)]*\)/gi, ''))) {
       absoluteSeen.add(r.file.path); add('pure-black-white', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
     }
@@ -668,10 +693,49 @@ export function lintSite(files, { root } = {}) {
       if (!m[3].replace(/<[^>]*>/g, '').replace(/&nbsp;|&#160;|\s/g, '')) add('empty-heading', f, m.index, m[0]);
     }
     const ids = new Map(), refs = [];
-    const open = []; /* elements still open: a card inside a card, focusable things inside aria-hidden */
+    const open = []; /* elements still open: a card inside a card, focusable things inside aria-hidden, a link inside a button */
+    let navs = 0, unnamedNav = null, newTabs = 0, firstNewTab = null;
     for (const m of html.matchAll(/<(\/?)([a-z][\w-]*)\b([^>]*)>/gi)) {
       const name = m[2].toLowerCase();
-      if (m[1]) { const i = open.map((e) => e.name).lastIndexOf(name); if (i >= 0) open.length = i; continue; }
+      if (m[1]) {
+        const i = open.map((e) => e.name).lastIndexOf(name);
+        if (i >= 0) { if (name === 'section' && !open[i].named) add('section-no-heading', f, open[i].at, open[i].tag); open.length = i; }
+        continue;
+      }
+      // an <li>, <dt> or <dd> closes the one before it when its end tag is left out
+      if (/^(?:li|dt|dd)$/.test(name) && open.length && /^(?:li|dt|dd)$/.test(open[open.length - 1].name)) open.pop();
+      const parent = open[open.length - 1];
+      if (parent && ((/^[ou]l$/.test(parent.name) && !/^(?:li|script|template)$/.test(name)) || (parent.name === 'dl' && !/^(?:dt|dd|div|script|template)$/.test(name)))) add('list-markup', f, m.index, `<${parent.name}> holds ${m[0]}`);
+      const href = name === 'a' ? attr(m[3], 'href') : null, role = (attr(m[3], 'role') || '').trim();
+      const interactive = (name === 'a' && href != null) || /^(?:button|select|textarea|details|label|iframe|embed)$/.test(name)
+        || (name === 'input' && !/^hidden$/i.test(attr(m[3], 'type') || '')) || (/^(?:audio|video)$/.test(name) && /\scontrols(?:[\s=/>]|$)/i.test(m[3]));
+      const host = open.find((e) => e.host);
+      if (interactive && host) add('nested-interactive', f, m.index, `${m[0]} inside <${host.name}>`);
+      const tabv = attr(m[3], 'tabindex');
+      if (tabv != null && /^\s*[1-9]\d*\s*$/.test(tabv)) add('positive-tabindex', f, m.index, m[0]);
+      const dir = attr(m[3], 'dir');
+      if (dir != null && !/^(?:ltr|rtl|auto)$/i.test(dir.trim())) add('bad-dir', f, m.index, m[0]);
+      if (/\saccesskey\s*=/i.test(m[3])) add('accesskey', f, m.index, m[0]);
+      if (/^img$/i.test(role) && !/\saria-label(?:ledby)?\s*=\s*["'][^"']*\S|\saria-hidden\s*=\s*["']?true/i.test(m[3]) && name !== 'svg' && name !== 'img') add('role-img-no-name', f, m.index, m[0]);
+      if (OBSOLETE.test(name)) add('obsolete-element', f, m.index, m[0]);
+      if (name === 'u') add('underline-element', f, m.index, m[0]);
+      if (name === 'a' && href != null && /^\s*(?:#|javascript:[^"']*)?\s*$/i.test(href) && !/\sdownload(?:\s*=|[\s/>]|$)/i.test(m[3])) add('link-as-button', f, m.index, m[0]); // a download link gets its address from a script
+      if (name === 'button' && attr(m[3], 'type') == null && open.some((e) => e.name === 'form')) add('button-no-type', f, m.index, m[0]);
+      if (/^(?:button|a|input)$/.test(name) && /(?:^|[\s_-])(?:is-)?disabled(?:$|[\s_-])/i.test((/\sclass\s*=\s*["']([^"']*)["']/i.exec(m[3]) || [])[1] || '')
+        && !/\s(?:disabled|aria-disabled)(?:\s*=|[\s/>]|$)/i.test(m[3])) add('fake-disabled', f, m.index, m[0]);
+      if (name === 'nav') { navs++; if (!unnamedNav && !/\saria-label(?:ledby)?\s*=\s*["'][^"']*\S/i.test(m[3])) unnamedNav = m; }
+      if (name === 'img' || (name === 'input' && /^image$/i.test(attr(m[3], 'type') || ''))) {
+        const alt = attr(m[3], 'alt');
+        if (name === 'input' && alt == null) add('img-no-alt', f, m.index, m[0]);
+        if (alt != null && alt.trim() && GENERIC_ALT.test(alt.trim()) && !/\saria-hidden\s*=\s*["']?true/i.test(m[3])) add('generic-alt', f, m.index, m[0]);
+      }
+      if (name === 'a' && href != null) {
+        // the link's own words: its text up to </a>, plus any label or title
+        const end = html.indexOf('</a', m.index), words = (html.slice(m.index + m[0].length, end < 0 ? undefined : end).replace(/<[^>]*>/g, ' ') + ' ' + (attr(m[3], 'aria-label') || '') + ' ' + (attr(m[3], 'title') || '')).toLowerCase();
+        if (/^_blank$/i.test(attr(m[3], 'target') || '') && !/new (?:tab|window)|opens in|external/.test(words)) { newTabs++; firstNewTab ??= m; }
+        const doc = /\.(pdf|docx?|xlsx?|pptx?)(?:[?#]|$)/i.exec(href.trim());
+        if (doc && !new RegExp(`${doc[1].slice(0, 3)}|word|excel|powerpoint|download`, 'i').test(words)) add('doc-link-unannounced', f, m.index, m[0]);
+      }
       const cls = (/\sclass\s*=\s*["']([^"']*)["']/i.exec(m[3]) || [])[1] || '', classes = cls.split(/\s+/).filter(Boolean), card = classes.some((t) => CARD.test(t));
       if (card && open.some((e) => e.card)) add('nested-cards', f, m.index, m[0]);
       if (name === 'img' && (attr(m[3], 'src') || attr(m[3], 'srcset'))) { // no source yet: a script fills and sizes it
@@ -689,8 +753,15 @@ export function lintSite(files, { root } = {}) {
       const focusable = tab !== '-1' && (tab != null || (name === 'a' && attr(m[3], 'href') != null) || name === 'button' || name === 'select' || name === 'textarea'
         || name === 'iframe' || (name === 'input' && type !== 'hidden') || /\scontenteditable(?:\s*=\s*["']?(?:true|["'\s>]))?/i.test(m[3]));
       if (focusable && !gone && (silenced || open.some((e) => e.silenced)) && !open.some((e) => e.gone)) add('aria-hidden-focusable', f, m.index, m[0]);
-      if (!VOID.has(name) && !/\/\s*$/.test(m[3])) open.push({ name, card, classes, silenced, gone });
+      const hiddenHere = gone || silenced || open.some((e) => e.gone || e.silenced);
+      if (tab === '-1' && !hiddenHere && !WIDGET_ROLE.test(role) && ((name === 'a' && href != null) || name === 'iframe'
+        || (/^(?:button|select|textarea|input)$/.test(name) && !/\sdisabled(?:\s*=|[\s/>]|$)/i.test(m[3]) && !/^hidden$/i.test(type)))) add('tabindex-removed', f, m.index, m[0]);
+      if (/^h[1-6]$/.test(name) || /^heading$/i.test(role)) { const sec = [...open].reverse().find((e) => e.name === 'section'); if (sec) sec.named = true; }
+      if (!VOID.has(name) && !/\/\s*$/.test(m[3])) open.push({ name, card, classes, silenced, gone, at: m.index, tag: m[0],
+        host: name === 'button' || (name === 'a' && href != null), named: /\saria-label(?:ledby)?\s*=\s*["'][^"']*\S/i.test(m[3]) });
     }
+    if (navs > 1 && unnamedNav) add('unlabelled-navs', f, unnamedNav.index, `${navs} <nav> elements, first unnamed ${unnamedNav[0]}`);
+    if (newTabs) add('new-tab-unannounced', f, firstNewTab.index, `${newTabs} link${newTabs > 1 ? 's' : ''}, first ${firstNewTab[0]}`);
     for (const x of refs) if (!ids.has(x.r)) add('broken-idref', f, x.at, `${x.a}="${x.r}" but no id="${x.r}"`);
   }
   for (const [map, id] of [[titles, 'duplicate-title'], [descriptions, 'duplicate-description']]) {

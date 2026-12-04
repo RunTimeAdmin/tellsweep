@@ -686,3 +686,84 @@ test('straight-quotes and three-dot-ellipsis', () => {
   hasNot(page('<p>Price … on request.</p>'), 'three-dot-ellipsis');
   hasNot(page('<p>CA 6b7KQs... and https://web.archive.org/web/...</p>'), 'three-dot-ellipsis'); // truncated hash and address
 });
+
+// from Checka11y.css, A11Y.css and stylelint-a11y (MIT)
+test('nested-interactive', () => {
+  has(page('<a href="/menu/"><button type="button">Open</button></a>'), 'nested-interactive');
+  has(page('<button type="button">Buy <a href="/terms/">terms</a></button>'), 'nested-interactive');
+  hasNot(page('<a href="/menu/">Menu</a> <button type="button">Open</button>'), 'nested-interactive');
+  hasNot(page('<a name="top"><button type="button">Top</button></a>'), 'nested-interactive'); // an <a> with no href is not interactive
+});
+
+test('list-markup', () => {
+  has(page('<ul><div>Tequila</div></ul>'), 'list-markup');
+  has(page('<dl><span>Term</span></dl>'), 'list-markup');
+  hasNot(page('<ul><li>Tequila</li><li>Darts</li></ul>'), 'list-markup');
+  hasNot(page('<ul><li>Tequila<li>Darts</ul>'), 'list-markup'); // end tags left out
+  hasNot(page('<dl><div><dt>Term</dt><dd>Meaning</dd></div></dl>'), 'list-markup');
+});
+
+test('positive-tabindex, tabindex-removed, accesskey, bad-dir', () => {
+  has(page('<a href="/" tabindex="3">Home</a>'), 'positive-tabindex');
+  hasNot(page('<div tabindex="0" role="button" onclick="go()">Go</div>'), 'positive-tabindex');
+  has(page('<a href="/menu/" tabindex="-1">Menu</a>'), 'tabindex-removed');
+  hasNot(page('<button type="button" role="tab" tabindex="-1">Darts</button>'), 'tabindex-removed'); // roving tabindex in a widget
+  hasNot(page('<div aria-hidden="true"><a href="/" tabindex="-1">Home</a></div>'), 'tabindex-removed');
+  hasNot(page('<h2 id="menu" tabindex="-1">Menu</h2>'), 'tabindex-removed'); // a focus target, not a control
+  has(page('<a href="/" accesskey="h">Home</a>'), 'accesskey');
+  has(page('<p dir="left">Text</p>'), 'bad-dir');
+  hasNot(page('<p dir="rtl">Text</p>'), 'bad-dir');
+});
+
+test('role-img-no-name and input image alt', () => {
+  has(page('<div role="img" class="logo"></div>'), 'role-img-no-name');
+  hasNot(page('<div role="img" aria-label="The bar at night"></div>'), 'role-img-no-name');
+  has(page('<input type="image" src="go.png">'), 'img-no-alt');
+  hasNot(page('<input type="image" src="go.png" alt="Search">'), 'img-no-alt');
+});
+
+test('link-as-button, button-no-type, fake-disabled', () => {
+  has(page('<a href="#" onclick="open()">Open</a>'), 'link-as-button');
+  has(page('<a href="javascript:void(0)">Open</a>'), 'link-as-button');
+  hasNot(page('<a href="#menu">Menu</a>'), 'link-as-button');
+  hasNot(page('<a href="#" download class="btn">Save the card</a>'), 'link-as-button'); // a script fills the address
+  has(page('<form><input aria-label="Name"><button>Cancel</button></form>'), 'button-no-type');
+  hasNot(page('<form><button type="submit">Send</button></form>'), 'button-no-type');
+  hasNot(page('<button>Open</button>'), 'button-no-type'); // outside a form it submits nothing
+  has(page('<button type="button" class="btn btn--disabled">Buy</button>'), 'fake-disabled');
+  hasNot(page('<button type="button" class="btn btn--disabled" disabled>Buy</button>'), 'fake-disabled');
+});
+
+test('unlabelled-navs, section-no-heading', () => {
+  has(page('<nav><a href="/">Home</a></nav><nav><a href="/terms/">Terms</a></nav>'), 'unlabelled-navs');
+  hasNot(page('<nav aria-label="Main"><a href="/">Home</a></nav><nav aria-label="Footer"><a href="/terms/">Terms</a></nav>'), 'unlabelled-navs');
+  hasNot(page('<nav><a href="/">Home</a></nav>'), 'unlabelled-navs');
+  has(page('<section><p>No heading here.</p></section>'), 'section-no-heading');
+  hasNot(page('<section><h2>Darts</h2><p>Board.</p></section>'), 'section-no-heading');
+  hasNot(page('<section aria-label="Darts"><p>Board.</p></section>'), 'section-no-heading');
+  has(page('<section><h2>Outer</h2><section><p>Inner has none.</p></section></section>'), 'section-no-heading');
+});
+
+test('generic-alt', () => {
+  for (const alt of ['image', 'Logo', 'photo of the bar', 'IMG_0042.jpg', 'company logo']) has(page(`<img src="a.webp" alt="${alt}" width="1" height="1">`), 'generic-alt');
+  hasNot(page('<img src="logo.webp" alt="The bar logo" aria-hidden="true" width="1" height="1">'), 'generic-alt');
+  for (const alt of ['', 'Two glasses of tequila on the bar', 'Tequi-La']) hasNot(page(`<img src="a.webp" alt="${alt}" width="1" height="1">`), 'generic-alt');
+});
+
+test('new-tab-unannounced, doc-link-unannounced', () => {
+  has(page('<a href="https://x.com/bar" target="_blank" rel="noopener">X</a>'), 'new-tab-unannounced');
+  hasNot(page('<a href="https://x.com/bar" target="_blank" rel="noopener">X (opens in a new tab)</a>'), 'new-tab-unannounced');
+  hasNot(page('<a href="https://x.com/bar" target="_blank" aria-label="X, opens in a new tab">X</a>'), 'new-tab-unannounced');
+  has(page('<a href="/menu.pdf">Our menu</a>'), 'doc-link-unannounced');
+  hasNot(page('<a href="/menu.pdf">Our menu (PDF, 2 MB)</a>'), 'doc-link-unannounced');
+});
+
+test('underline-element, obsolete-element, text-justify', () => {
+  has(page('<p>Read <u>this</u>.</p>'), 'underline-element');
+  has(page('<center>Old</center>'), 'obsolete-element');
+  has(page('<marquee>Old</marquee>'), 'obsolete-element');
+  hasNot(page('<menu><li><button type="button">Copy</button></li></menu>'), 'obsolete-element'); // <menu> is current HTML again
+  hasNot(page('<hgroup><h1>Bar</h1><p>Tequila</p></hgroup>'), 'obsolete-element');
+  has(css('p { text-align: justify; }'), 'text-justify');
+  hasNot(css('p { text-align: start; }'), 'text-justify');
+});

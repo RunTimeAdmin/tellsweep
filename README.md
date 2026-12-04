@@ -1,7 +1,7 @@
 # deslop
 
 Checks a static site's HTML and CSS for the look and wording of generated sites, using the de-slop and Text rules
-in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter, unslop-anything's detector, ui-ux-pro-max's UX guidelines, the Front-End Checklist, the Front-End Performance Checklist, Emil Kowalski's animation skills, seo-skills and Hallmark. No dependencies, Node 18 or later.
+in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter, unslop-anything's detector, ui-ux-pro-max's UX guidelines, the Front-End Checklist, the Front-End Performance Checklist, Emil Kowalski's animation skills, seo-skills, Hallmark, Checka11y.css, A11Y.css and stylelint-a11y. No dependencies, Node 18 or later.
 
 ```
 node deslop.mjs <site folder or file>... [--json]
@@ -63,6 +63,11 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P1 | `italic-word-heading` | An `<h1>` to `<h3>` with one word or a short phrase in `<em>`, `<i>` or an italic span, and two or more roman words beside it |
 | P1 | `autoplay-unmuted` | A `<video autoplay>` without `muted` |
 | P1 | `hidden-until-js` | A reveal class (reveal, fade-in, animate, aos, in-view, slide-in) set to `opacity: 0` or `visibility: hidden` with no `html.js`-style scoping, no animation of its own and no `@starting-style` on the site |
+| P1 | `nested-interactive` | A link, button, field, `<details>`, `<label>`, frame or media with controls inside an `<a href>` or a `<button>` |
+| P1 | `list-markup` | A `<ul>` or `<ol>` child other than `<li>`, `<script>` or `<template>`; a `<dl>` child other than `<dt>`, `<dd>` or `<div>` (left-out end tags understood) |
+| P1 | `positive-tabindex` | `tabindex` greater than 0 |
+| P1 | `bad-dir` | A `dir` value other than `ltr`, `rtl` or `auto` |
+| P1 | `role-img-no-name` | An element other than `<img>` or `<svg>` with `role="img"` and no `aria-label`, `aria-labelledby` or `aria-hidden` |
 | P2 | `few-weights` | Three font weights or fewer across the site |
 | P2 | `filler-words` | basically, essentially, of course, it's worth noting |
 | P2 | `transition-all` | `transition: all`, or a shorthand that names no property (once a file) |
@@ -103,7 +108,7 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P2 | `title-length` | A `<title>` under 30 or over 60 characters, an entity counting as one (error pages and redirect stubs aside) |
 | P2 | `generic-image-name` | An `<img>` file named image, img, photo, hero, banner, screenshot, untitled, download, DSC or file (with or without a number), only a number, or an ID |
 | P2 | `robots-sitemap` | A site folder with no `robots.txt` or no `sitemap*.xml` at its root, or a robots.txt with no `Sitemap:` line (checked only when deslop is pointed at a folder) |
-| P2 | `focus-fade` | A transition on a `:focus` rule, or any transition that names `outline` |
+| P2 | `focus-fade` | A transition on a `:focus` rule, or any transition that names `outline`, `outline-width`, `outline-offset` or `outline-style` (a utility that only lists `outline-color` among other colors is fine) |
 | P2 | `pure-black-white` | `#000`, `#fff`, `black`, `white` or their `rgb()` as a color outside the `:root` or `html` color variables (once a file) |
 | P2 | `too-many-families` | More than three font families across the site (icon fonts aside) |
 | P2 | `caps-display-leading` | An uppercase headline (or text 32px or larger) with `line-height` under 1 |
@@ -116,6 +121,19 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P2 | `eyebrow-label` | An element classed eyebrow, kicker, overline, pre-title or super-title right before a heading |
 | P2 | `straight-quotes` | Straight double quotes around a phrase in the copy (once a page) |
 | P2 | `three-dot-ellipsis` | `...` in the copy (once a page; a shortened hash or address such as `CA 6b7KQs...` aside) |
+| P2 | `tabindex-removed` | `tabindex="-1"` on a link, frame, or enabled button or field that is not hidden (widget roles such as tab, menuitem and option aside) |
+| P2 | `link-as-button` | An `<a>` whose `href` is `#`, empty or `javascript:` (a `download` link a script fills is fine) |
+| P2 | `button-no-type` | A `<button>` with no `type` inside a `<form>` |
+| P2 | `unlabelled-navs` | More than one `<nav>` on a page with at least one unnamed |
+| P2 | `accesskey` | Any `accesskey` attribute |
+| P2 | `generic-alt` | Alt text that is only a type word (image, logo, photo, icon...), starts with "image of" or similar, ends in image, graphic or logo, or is a file name (images hidden with `aria-hidden` aside) |
+| P2 | `new-tab-unannounced` | `target="_blank"` links whose text, label or title does not mention a new tab or window (once a page) |
+| P2 | `doc-link-unannounced` | A link to a `.pdf`, `.doc(x)`, `.xls(x)` or `.ppt(x)` file whose words do not name the format |
+| P2 | `underline-element` | A `<u>` element |
+| P2 | `section-no-heading` | A `<section>` with no heading inside and no `aria-label` or `aria-labelledby` |
+| P2 | `obsolete-element` | center, font, marquee, blink, big, tt, strike, acronym, frame and the other obsolete elements (`<menu>` and `<hgroup>`, current again, aside) |
+| P2 | `fake-disabled` | A button, link or input with a `disabled` class but no `disabled` or `aria-disabled` attribute |
+| P2 | `text-justify` | `text-align: justify` |
 
 To keep something on purpose, put a comment holding `deslop-ok <rule>` (one or more rule names, then any reason)
 on the finding's line or the line above it: `/* deslop-ok gradient-text: the house neon fade */` in CSS,
@@ -176,3 +194,13 @@ in [Hallmark](https://github.com/Nutlope/hallmark) by Nutlope (commit 04977e1, v
 License. A copy of that license is in `LICENSES/`. The code is new. Two of its gates are left out because static
 HTML cannot settle them (an image grid on a bare `1fr` track, auto-rotating content with no pause), and gate 67
 (small caps labels tracked under 0.03em) is left out because it contradicts `caps-tracking`.
+
+The eighteen rules from `nested-interactive` to `text-justify`, and the `<input type="image">` case of `img-no-alt`, turn
+checks from three CSS and Stylelint tools into static checks, all licensed under the MIT License, with copies in
+`LICENSES/`: [Checka11y.css](https://github.com/jackdomleo7/Checka11y.css) by Jack Domleo (commit 69e13fb; errors
+E0000, E0002, E0009, E0011 to E0014, warnings W0000, W0003, W0006, W0007, W0011 to W0013; its generic alt words are
+reused), [A11Y.css](https://github.com/ffoodd/a11y.css) by Gaël Poupard (commit 71f7be0; positive tabindex, empty
+links, `role="img"` names, `<input type="image">` alt, button type, disabled classes) and
+[stylelint-a11y](https://github.com/YozhikM/stylelint-a11y) (copyright Stanislav and contributors, commit daf4a9a;
+`no-text-align-justify` and its obsolete-element list, less `<menu>` and `<hgroup>`, which HTML has made current
+again). The code is new.
