@@ -2,7 +2,7 @@
 // deslop: checks a static site's HTML and CSS for the look and wording of generated sites.
 // The rules come from David's de-slop and Text guidelines (global CLAUDE.md, sections 9 and Text) plus checks
 // adapted from OpenDesign's lint-artifact.ts (Apache-2.0), unslop-anything's detect.js (MIT), ui-ux-pro-max's
-// ux-guidelines.csv (MIT) and the Front-End Checklist's rules (MIT), all in LICENSES/. It is greppy on purpose: no dependencies,
+// ux-guidelines.csv (MIT), the Front-End Checklist's rules (MIT) and seo-skills (MIT), all in LICENSES/. It is greppy on purpose: no dependencies,
 // quick, and every finding carries a snippet so a person can judge it. It reads .html, .htm and .css files only,
 // so copy that a script writes into the page is not checked.
 //
@@ -89,6 +89,15 @@ export const RULES = {
   'ease-in-transition': ['P2', 'Transition with ease-in, which starts slow at the moment the reader is watching.', 'Use ease-out for things that enter or leave, ease for hover and color.'],
   'sticky-hover': ['P2', 'Hover styles outside @media (hover: hover), so a tap on a phone leaves them stuck on (reported once).', 'Wrap hover rules in @media (hover: hover) and (pointer: fine).'],
   'slow-ui-motion': ['P2', 'Transition on a control over 300ms, or on a menu, drawer, modal or toast over 500ms.', 'Keep controls at 100 to 250ms and panels at 500ms or less.'],
+  // ideas from Illyism/seo-skills (MIT): on-page, seo-roast and seo-blog-images
+  'noindex-left-on': ['P1', 'A robots meta tag says noindex, or robots.txt disallows / for every crawler, so search engines drop the page or the site.', 'Remove it before launch; keep noindex for error and private pages only.'],
+  'no-description': ['P2', 'Page with no meta description, so search results show whatever text they pick.', 'Write a description of one or two sentences for each page.'],
+  'no-canonical': ['P2', 'Page with no canonical link.', 'Add <link rel="canonical" href="..."> with the page\'s full https address.'],
+  'no-og-image': ['P2', 'Page with no og:image, so a shared link shows no picture.', 'Add <meta property="og:image"> pointing at a 1200x630 image.'],
+  'h1-count': ['P2', 'Page with no <h1>, or more than one.', 'Give each page exactly one <h1> that says what the page is.'],
+  'title-length': ['P2', 'Title under 30 or over 60 characters: too short to say much, or cut off in search results.', 'Aim for 30 to 60 characters, the main words first.'],
+  'generic-image-name': ['P2', 'Image file named image1, hero, screenshot, untitled, a number or an ID, which tells search engines nothing.', 'Name it for what it shows: tequila-bar-counter.webp.'],
+  'robots-sitemap': ['P2', 'The site has no robots.txt or sitemap.xml, or robots.txt has no Sitemap: line (reported once each).', 'Add both at the site root and point robots.txt at the sitemap.'],
 };
 
 // Colors and patterns below are adapted from OpenDesign's lint-artifact.ts (Apache-2.0).
@@ -101,6 +110,8 @@ const EMOJI = ['✨', '🚀', '🎯', '⚡', '🔥', '💡', '📈', '🎨', '�
 const METRIC = /\b\d+(?:×|x)\s+(?:faster|better|easier|cheaper|more\s+(?:productive|efficient))\b|\b99\.\d+%\s+uptime\b|\bzero[- ]downtime\b/gi;
 const FILLER = /\bfeature\s+(?:one|two|three|1|2|3)\b|\blorem\s+ipsum\b|\bdolor\s+sit\s+amet\b|\bplaceholder\s+text\b|\bsample\s+content\b/gi;
 const INSECURE = /^http:\/\/(?!(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])(?:[:/?#]|$))/i;
+const ERROR_PAGE = /(?:^|\/)(?:[45]\d\d|error)\.html?$/i; // noindex is right on an error page, and it needs no canonical
+const GENERIC_IMAGE = /^(?:(?:image|img|photo|pic|picture|hero|banner|screenshot|screen[-_]?shot|untitled|download|dsc|file)[-_. ]?\d*|\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]+)$/i;
 const PLACEHOLDER_HOSTS =/(?:images\.)?unsplash\.com|placehold\.co|placeholder\.com|placekitten\.com|picsum\.photos/i;
 
 // From the de-slop and Text guidelines.
@@ -274,7 +285,8 @@ function visibleText(html) {
   });
 }
 
-export function lintSite(files) {
+// root (folder targets only): { robots: text of robots.txt or null, sitemap: whether a sitemap*.xml sits at the root }
+export function lintSite(files, { root } = {}) {
   const out = [], rules = [];
   const add = (id, file, at, snippet) => out.push({ severity: RULES[id][0], id, file: file ? file.path : null, line: file && at != null ? lineOf(file, at) : null, snippet: clip(snippet) });
 
@@ -530,6 +542,22 @@ export function lintSite(files) {
       const can = /<link\b[^>]*\srel\s*=\s*["']?canonical["'\s][^>]*>/i.exec(html), og = /<meta\b[^>]*\sproperty\s*=\s*["']?og:url["'\s][^>]*>/i.exec(html);
       const cu = can && attr(can[0], 'href'), ou = og && attr(og[0], 'content'), bare = (u) => u.trim().replace(/\/+$/, '');
       if (cu && ou && bare(cu) !== bare(ou)) add('canonical-mismatch', f, can.index, `canonical ${cu}, og:url ${ou}`);
+      // a redirect stub (meta refresh) is not a page for search, and an error page is not indexed
+      const redirect = /<meta\b[^>]*http-equiv\s*=\s*["']?refresh\b/i.test(html), errorPage = ERROR_PAGE.test(f.path);
+      if (t && norm(t[1]) && !redirect && !errorPage) {
+        const n = norm(t[1]).replace(/&(?:#\d+|#x[\da-f]+|\w+);/gi, '_').length;
+        if (n < 30 || n > 60) add('title-length', f, t.index, `${n} characters: ${norm(t[1])}`);
+      }
+      const h1s = [...html.matchAll(/<h1\b/gi)];
+      if (h1s.length !== 1 && !redirect) add('h1-count', f, h1s.length ? h1s[1].index : head ? head.index : 0, h1s.length ? `${h1s.length} <h1> elements` : 'no <h1>');
+      if (!redirect && !errorPage) {
+        if (!dv) add('no-description', f, head ? head.index : 0, 'no meta description');
+        if (!can) add('no-canonical', f, head ? head.index : 0, 'no rel="canonical"');
+        if (!/<meta\b[^>]*\sproperty\s*=\s*["']?og:image["'\s][^>]*>/i.test(html)) add('no-og-image', f, head ? head.index : 0, 'no og:image');
+        for (const m of html.matchAll(/<meta\b[^>]*\sname\s*=\s*["']?(?:robots|googlebot|bingbot)["'\s][^>]*>/gi)) {
+          if (/\bnoindex\b|\bnone\b/i.test(attr(m[0], 'content') || '')) add('noindex-left-on', f, m.index, m[0]);
+        }
+      }
     }
     for (const m of f.text.matchAll(/<script\b[^>]*\stype\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
       try { JSON.parse(m[1]); } catch (e) { add('bad-json-ld', f, m.index, String(e.message)); }
@@ -547,6 +575,8 @@ export function lintSite(files) {
     for (const m of html.matchAll(/<iframe\b[^>]*>/gi)) if (!(attr(m[0], 'title') || '').trim() && !/\saria-hidden\s*=\s*["']?true/i.test(m[0])) add('iframe-no-title', f, m.index, m[0]);
     let firstImg = true;
     for (const m of html.matchAll(/<img\b[^>]*>/gi)) {
+      const src = (attr(m[0], 'src') || '').split(/[?#]/)[0], name = src.split('/').pop().replace(/\.[a-z0-9]+$/i, '');
+      if (src && !/^data:/i.test(src) && GENERIC_IMAGE.test(name)) add('generic-image-name', f, m.index, m[0]);
       if (firstImg && /^lazy$/i.test(attr(m[0], 'loading') || '')) add('lazy-first-image', f, m.index, m[0]);
       firstImg = false;
     }
@@ -585,6 +615,24 @@ export function lintSite(files) {
     for (const list of map.values()) for (const e of list.slice(1)) add(id, e.f, e.at, `same as ${list[0].f.path}`);
   }
 
+  /* the site root: robots.txt and the sitemap */
+  if (root) {
+    const robots = root.robots != null ? { path: 'robots.txt', text: root.robots } : null;
+    if (!robots) add('robots-sitemap', null, null, 'no robots.txt');
+    else {
+      if (!/^\s*sitemap\s*:/im.test(robots.text)) add('robots-sitemap', robots, 0, 'robots.txt has no Sitemap: line');
+      // a "User-agent: *" group (with any agents listed beside it) holding "Disallow: /"
+      let star = false, inAgents = false;
+      for (const m of robots.text.matchAll(/^[ \t]*([\w-]+)[ \t]*:[ \t]*([^#\r\n]*)/gm)) {
+        const key = m[1].toLowerCase(), value = m[2].trim();
+        if (key === 'user-agent') { star = inAgents ? star || value === '*' : value === '*'; inAgents = true; continue; }
+        inAgents = false;
+        if (star && key === 'disallow' && value === '/') add('noindex-left-on', robots, m.index, m[0].trim());
+      }
+    }
+    if (!root.sitemap) add('robots-sitemap', null, null, 'no sitemap.xml');
+  }
+
   /* kept on purpose: a comment holding "deslop-ok <rule> [<rule>...]" passes those rules on its own line and the next */
   const kept = new Map();
   for (const f of files) for (const m of f.text.matchAll(/deslop-ok((?:[\s,]+[a-z]+(?:-[a-z]+)+)+)/g)) {
@@ -610,6 +658,14 @@ function siteFiles(target) {
   return list.map((p) => ({ path: relative(root, p).split('\\').join('/') || basename(p), text: readFileSync(p, 'utf8') }));
 }
 
+/* what a folder target keeps at its root for crawlers; a single file has no root */
+function siteRoot(target) {
+  if (!statSync(target).isDirectory()) return undefined;
+  const names = readdirSync(target);
+  const robots = names.find((n) => n.toLowerCase() === 'robots.txt');
+  return { robots: robots ? readFileSync(join(target, robots), 'utf8') : null, sitemap: names.some((n) => /^sitemap.*\.xml$/i.test(n)) };
+}
+
 function report(target, files, findings) {
   const nHtml = files.filter((f) => /\.html?$/i.test(f.path)).length;
   console.log(`\n${target}  (${nHtml} HTML, ${files.length - nHtml} CSS)`);
@@ -630,7 +686,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!targets.length) { console.log('node deslop.mjs <site folder or file>... [--json]'); process.exit(2); }
   const all = [];
   for (const t of targets) {
-    const files = siteFiles(t), findings = lintSite(files);
+    const files = siteFiles(t), findings = lintSite(files, { root: siteRoot(t) });
     all.push({ target: t, files: files.length, findings });
     if (!json) report(t, files, findings);
   }

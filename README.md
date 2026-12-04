@@ -1,7 +1,7 @@
 # deslop
 
 Checks a static site's HTML and CSS for the look and wording of generated sites, using the de-slop and Text rules
-in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter, unslop-anything's detector, ui-ux-pro-max's UX guidelines, the Front-End Checklist, the Front-End Performance Checklist and Emil Kowalski's animation skills. No dependencies, Node 18 or later.
+in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter, unslop-anything's detector, ui-ux-pro-max's UX guidelines, the Front-End Checklist, the Front-End Performance Checklist, Emil Kowalski's animation skills and seo-skills. No dependencies, Node 18 or later.
 
 ```
 node deslop.mjs <site folder or file>... [--json]
@@ -59,6 +59,7 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P1 | `iframe-no-title` | An `<iframe>` with no `title` (unless it is `aria-hidden`) |
 | P1 | `aria-hidden-focusable` | A link, button, field or `tabindex` element inside (or on) `aria-hidden="true"`, unless it is `inert`, `hidden`, `tabindex="-1"`, or hidden by a plain `.class` or `#id` rule with `visibility: hidden` or `display: none` |
 | P1 | `mixed-content` | A script, stylesheet, image (`src`, `srcset`, `poster`), frame, media file, icon or preload, or a CSS `url()` or `@import`, loaded over `http://` (localhost aside; plain links are fine) |
+| P1 | `noindex-left-on` | A robots, googlebot or bingbot meta tag with `noindex` or `none`, or a robots.txt group for `User-agent: *` holding `Disallow: /` (error pages such as `404.html` and redirect stubs with a meta refresh aside) |
 | P2 | `few-weights` | Three font weights or fewer across the site |
 | P2 | `filler-words` | basically, essentially, of course, it's worth noting |
 | P2 | `transition-all` | `transition: all`, or a shorthand that names no property (once a file) |
@@ -92,6 +93,13 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P2 | `ease-in-transition` | A `transition` or `transition-timing-function` using `ease-in` (keyframe animations aside) |
 | P2 | `sticky-hover` | `:hover` rules outside `@media (hover: hover)`, `(any-hover: hover)` or `(pointer: fine)` (reported once, with the count) |
 | P2 | `slow-ui-motion` | A transition over 300ms on a control (link, button, field, tab, toggle, tooltip, dropdown), or over 500ms on a menu, drawer, modal, sheet or toast |
+| P2 | `no-description` | A full page with no meta description (error pages and redirect stubs aside) |
+| P2 | `no-canonical` | A full page with no `rel="canonical"` link (error pages and redirect stubs aside) |
+| P2 | `no-og-image` | A full page with no `og:image` (error pages and redirect stubs aside) |
+| P2 | `h1-count` | A full page with no `<h1>`, or more than one (redirect stubs aside) |
+| P2 | `title-length` | A `<title>` under 30 or over 60 characters, an entity counting as one (error pages and redirect stubs aside) |
+| P2 | `generic-image-name` | An `<img>` file named image, img, photo, hero, banner, screenshot, untitled, download, DSC or file (with or without a number), only a number, or an ID |
+| P2 | `robots-sitemap` | A site folder with no `robots.txt` or no `sitemap*.xml` at its root, or a robots.txt with no `Sitemap:` line (checked only when deslop is pointed at a folder) |
 
 To keep something on purpose, put a comment holding `deslop-ok <rule>` (one or more rule names, then any reason)
 on the finding's line or the line above it: `/* deslop-ok gradient-text: the house neon fade */` in CSS,
@@ -138,3 +146,10 @@ Elements a script fills (an image with no source yet, an empty heading with a `d
 `skills/review-animations/STANDARDS.md` and `skills/mobile-native/SKILL.md` in
 [Emil Kowalski's skills](https://github.com/emilkowalski/skills) (commit f2a50de, MIT License) into static checks.
 The code is new; the durations follow its table (controls under 300ms, menus, drawers and modals up to 500ms).
+
+`noindex-left-on`, `no-description`, `no-canonical`, `no-og-image`, `h1-count`, `title-length`,
+`generic-image-name` and `robots-sitemap` turn advice from `seo/on-page`, `seo/seo-roast` and
+`content/seo-blog-images` in [seo-skills](https://github.com/Illyism/seo-skills) by Ilias Ism (commit 8611e46,
+MIT License) into static checks. A copy of that license is in `LICENSES/`. The code is new apart from the
+generic file name list, which extends the one in `content/seo-blog-images/SKILL.md`. Its title range (40 to 55
+characters) is widened to 30 to 60, since search results show about 60 characters and a short brand title is fine.

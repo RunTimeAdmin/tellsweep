@@ -340,7 +340,12 @@ test('small-target', () => {
 const FULL = (body, headExtra = '', title = 'Bar') => `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>${headExtra}<style>${BASE}</style></head><body>${body}</body></html>`;
 const full = (body, headExtra, title) => ids([{ path: 'index.html', text: FULL(body, headExtra, title) }]);
 
-test('the full page frame has no findings', () => assert.deepEqual([...full('<p>Fine.</p>')], []));
+// what a page needs for search and sharing, and a title of a good length
+const SEO = '<meta name="description" content="Tequila, darts and pool in a walk-in bar."><link rel="canonical" href="https://a.fun/"><meta property="og:image" content="https://a.fun/og.png">';
+const GOOD_TITLE = 'Tequi-La: tequila, darts and pool in a walk-in bar';
+const seo = (body, headExtra = '', title = GOOD_TITLE, path = 'index.html') => ids([{ path, text: FULL(body, SEO + headExtra, title) }]);
+
+test('the full page frame has no findings', () => assert.deepEqual([...seo('<h1>Tequi-La</h1><p>Fine.</p>')], []));
 
 test('no-doctype, no-lang, charset-missing, no-title', () => {
   has(ids([{ path: 'a.html', text: FULL('').replace('<!doctype html>\n', '') }]), 'no-doctype');
@@ -511,9 +516,72 @@ test('command line: exit 1 with a must-fix finding, 0 without', () => {
     writeFileSync(join(dir, 'site.css'), BASE);
     writeFileSync(join(dir, 'index.html'), '<p>Fine.</p>');
     let r = spawnSync(process.execPath, [cli, dir], { encoding: 'utf8' });
+    assert.match(r.stdout, /no robots\.txt/); assert.match(r.stdout, /no sitemap\.xml/);
+    writeFileSync(join(dir, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: https://a.fun/sitemap.xml\n');
+    writeFileSync(join(dir, 'sitemap.xml'), '<urlset></urlset>');
+    r = spawnSync(process.execPath, [cli, dir], { encoding: 'utf8' });
     assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /clean/);
     writeFileSync(join(dir, 'index.html'), '<h3>🚀 Fast</h3>');
     r = spawnSync(process.execPath, [cli, dir, '--json'], { encoding: 'utf8' });
     assert.equal(r.status, 1); assert.equal(JSON.parse(r.stdout)[0].findings[0].id, 'emoji-icon');
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// ideas from Illyism/seo-skills (MIT)
+test('no-description, no-canonical, no-og-image', () => {
+  const bare = full('<h1>Tequi-La</h1>', '', GOOD_TITLE);
+  for (const id of ['no-description', 'no-canonical', 'no-og-image']) { has(bare, id); hasNot(seo('<h1>Tequi-La</h1>'), id); }
+  for (const id of ['no-description', 'no-canonical', 'no-og-image']) hasNot(ids([{ path: '404.html', text: FULL('<h1>Not found</h1>', '', GOOD_TITLE) }]), id);
+  for (const id of ['no-description', 'no-canonical', 'no-og-image']) hasNot(ids([{ path: 'part.html', text: '<p>A fragment.</p>' }]), id);
+});
+
+test('noindex-left-on', () => {
+  has(seo('<h1>Tequi-La</h1>', '<meta name="robots" content="noindex, nofollow">'), 'noindex-left-on');
+  has(seo('<h1>Tequi-La</h1>', '<meta name="googlebot" content="none">'), 'noindex-left-on');
+  hasNot(seo('<h1>Tequi-La</h1>', '<meta name="robots" content="index, follow, max-image-preview:large">'), 'noindex-left-on');
+  hasNot(ids([{ path: 'errors/404.html', text: FULL('<h1>Not found</h1>', SEO + '<meta name="robots" content="noindex">', GOOD_TITLE) }]), 'noindex-left-on');
+});
+
+test('h1-count', () => {
+  has(seo('<p>No heading.</p>'), 'h1-count');
+  has(seo('<h1>One</h1><h1>Two</h1>'), 'h1-count');
+  hasNot(seo('<h1>One</h1><h2>Two</h2>'), 'h1-count');
+  hasNot(seo('<h1>One</h1><!-- <h1>old</h1> --><script>const t = "<h1>x</h1>";</script>'), 'h1-count');
+});
+
+test('title-length', () => {
+  has(seo('<h1>Bar</h1>', '', 'Bar'), 'title-length');
+  has(seo('<h1>Bar</h1>', '', 'Tequi-La: tequila, darts, pool, karaoke and a gator in a walk-in bar'), 'title-length');
+  hasNot(seo('<h1>Bar</h1>'), 'title-length');
+  hasNot(seo('<h1>Bar</h1>', '', 'Tequi-La &amp; friends: darts and pool tonight'), 'title-length'); // an entity counts as one character
+  hasNot(seo('<h1>Not found</h1>', '', 'Not found', '404.html'), 'title-length');
+});
+
+test('a redirect stub is not checked for search', () => {
+  const stub = ids([{ path: 'log/index.html', text: FULL('<p><a href="/#log">The log is on the homepage.</a></p>', '<meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=/#log">', 'The log') }]);
+  for (const id of ['noindex-left-on', 'no-description', 'no-canonical', 'no-og-image', 'h1-count', 'title-length']) hasNot(stub, id);
+  has(stub, 'meta-refresh');
+});
+
+test('generic-image-name', () => {
+  for (const src of ['img/image1.png', 'hero.webp', '/a/Screenshot_2.png', 'untitled.jpg', '12.jpg', 'IMG_0042.JPG', 'b1946ac9-2c3d-4e5f-9a8b-123456789abc.webp']) {
+    has(page(`<img src="${src}" alt="A" width="1" height="1">`), 'generic-image-name');
+  }
+  for (const src of ['img/tequila-bar-counter.webp', 'hero-gator.webp', 'og.png?v=2', 'data:image/png;base64,AAAA']) {
+    hasNot(page(`<img src="${src}" alt="A" width="1" height="1">`), 'generic-image-name');
+  }
+});
+
+test('robots-sitemap and a robots.txt that blocks everything', () => {
+  const site = (robots, sitemap = true) => ids_(robots, sitemap);
+  const ids_ = (robots, sitemap) => new Set(lintSite([{ path: 'index.html', text: FULL('<h1>Tequi-La</h1>', SEO, GOOD_TITLE) }], { root: { robots, sitemap } }).map((f) => f.id));
+  has(site(null), 'robots-sitemap');
+  has(site('User-agent: *\nAllow: /\n', true), 'robots-sitemap'); // no Sitemap: line
+  has(site('User-agent: *\nAllow: /\nSitemap: https://a.fun/sitemap.xml\n', false), 'robots-sitemap'); // no sitemap file
+  hasNot(site('User-agent: *\nAllow: /\nSitemap: https://a.fun/sitemap.xml\n'), 'robots-sitemap');
+  has(site('User-agent: *\nDisallow: /\nSitemap: https://a.fun/sitemap.xml\n'), 'noindex-left-on');
+  has(site('User-agent: Googlebot\nUser-agent: *\nDisallow: /\n'), 'noindex-left-on');
+  hasNot(site('User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nDisallow: /admin/\nSitemap: https://a.fun/sitemap.xml\n'), 'noindex-left-on');
+  hasNot(site('User-agent: *\nDisallow:\nSitemap: https://a.fun/sitemap.xml\n'), 'noindex-left-on'); // an empty Disallow allows everything
+  hasNot(ids([{ path: 'index.html', text: FULL('<h1>Tequi-La</h1>', SEO, GOOD_TITLE) }]), 'robots-sitemap'); // a single file has no root
 });
