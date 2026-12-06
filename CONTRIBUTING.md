@@ -1,6 +1,6 @@
 # Contributing
 
-deslop gets better one tell at a time. If you have seen something that gives away AI-made work, a phrase, a
+tellsweep gets better one tell at a time. If you have seen something that gives away AI-made work, a phrase, a
 layout habit or a file a tool left behind, it belongs here.
 
 ## Propose a tell
@@ -67,12 +67,12 @@ Then:
 
 - Report what you saw, with a snippet. A person should be able to judge each finding without opening the file.
 - Prefer missing a tell to flagging human work.
-- No dependencies. deslop runs on plain Node 18 or later and should stay that way.
+- No dependencies. tellsweep runs on plain Node 18 or later and should stay that way.
 - If the rule adapts someone else's list or code, say so in the README's Credit section and put their license in
   `LICENSES/`.
 
 ## Removing debris
 
 Some findings are pure leftovers, like a pasted chat preamble or a tool's scratch file. A rule may offer a
-`remove(file)` function that returns the cleaned text. deslop only ever removes debris. It never rewrites copy
+`remove(file)` function that returns the cleaned text. tellsweep only ever removes debris. It never rewrites copy
 or design, because those calls belong to a person.

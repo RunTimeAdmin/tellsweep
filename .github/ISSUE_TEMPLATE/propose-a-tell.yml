@@ -50,8 +50,8 @@ body:
   - type: dropdown
     id: debris
     attributes:
-      label: Could deslop safely delete it?
-      description: deslop only deletes debris (leftovers with no purpose). It never rewrites copy or design.
+      label: Could tellsweep safely delete it?
+      description: tellsweep only deletes debris (leftovers with no purpose). It never rewrites copy or design.
       options:
         - "Yes, it is pure debris"
         - "No, a person should decide"

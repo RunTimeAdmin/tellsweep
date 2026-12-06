@@ -2,7 +2,9 @@
   "private": true,
   "type": "module",
   "description": "Finds the tells that a site, a repo or a document was made with AI, and the debris AI tools leave behind",
-  "bin": { "deslop": "deslop.mjs" },
+  "name": "tellsweep",
+  "version": "0.1.0",
+  "bin": { "tellsweep": "tellsweep.mjs" },
   "engines": { "node": ">=18" },
   "scripts": { "test": "node --test" }
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// deslop: finds the tells that a site, a repo or a document was made with AI, and the debris the tools leave behind.
+// tellsweep: finds the tells that a site, a repo or a document was made with AI, and the debris the tools leave behind.
 //
-//   node deslop.mjs <folder or file>... [--json]
+//   node tellsweep.mjs <folder or file>... [--json]
 //
 // Exit code 1 when anything must be fixed (P0), 0 otherwise. The checks live in src/: site.mjs holds the HTML and
 // CSS checks, src/rules/ holds the ones that read one file at a time. CONTRIBUTING.md says how to add one.
@@ -54,7 +54,7 @@ function report(target, files, findings) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2), json = args.includes('--json'), targets = args.filter((a) => a !== '--json');
-  if (!targets.length) { console.log('node deslop.mjs <folder or file>... [--json]'); process.exit(2); }
+  if (!targets.length) { console.log('node tellsweep.mjs <folder or file>... [--json]'); process.exit(2); }
   const all = [];
   for (const t of targets) {
     const files = targetFiles(t), findings = lint(files, { root: siteRoot(t) });

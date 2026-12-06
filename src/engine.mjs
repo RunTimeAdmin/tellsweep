@@ -27,7 +27,7 @@ export function catalog(rules = fileRules) {
 }
 export const RULES = catalog();
 
-/* findings from the one-file-at-a-time rules, with the same shape and deslop-ok handling as lintSite */
+/* findings from the one-file-at-a-time rules, with the same shape and tellsweep-ok handling as lintSite */
 export function lintFiles(files, { rules = fileRules } = {}) {
   const out = [];
   for (const rule of rules) for (const file of files) {
@@ -37,7 +37,7 @@ export function lintFiles(files, { rules = fileRules } = {}) {
     }
   }
   const ids = new Set(rules.map((r) => r.id)), kept = new Set();
-  for (const f of files) for (const m of f.text.matchAll(/deslop-ok((?:[\s,]+[a-z0-9]+(?:-[a-z0-9]+)+)+)/g)) {
+  for (const f of files) for (const m of f.text.matchAll(/(?:tellsweep|deslop)-ok((?:[\s,]+[a-z0-9]+(?:-[a-z0-9]+)+)+)/g)) {
     const line = lineOf(f, m.index);
     for (const id of m[1].split(/[\s,]+/).filter((x) => ids.has(x))) kept.add(`${f.path}|${id}|${line}`).add(`${f.path}|${id}|${line + 1}`);
   }

@@ -781,9 +781,9 @@ export function lintSite(files, { root } = {}) {
     if (!root.sitemap) add('robots-sitemap', null, null, 'no sitemap.xml');
   }
 
-  /* kept on purpose: a comment holding "deslop-ok <rule> [<rule>...]" passes those rules on its own line and the next */
+  /* kept on purpose: a comment holding "tellsweep-ok <rule> [<rule>...]" (or the older "deslop-ok") passes those rules on its own line and the next */
   const kept = new Map();
-  for (const f of files) for (const m of f.text.matchAll(/deslop-ok((?:[\s,]+[a-z]+(?:-[a-z]+)+)+)/g)) {
+  for (const f of files) for (const m of f.text.matchAll(/(?:tellsweep|deslop)-ok((?:[\s,]+[a-z]+(?:-[a-z]+)+)+)/g)) {
     const line = lineOf(f, m.index);
     for (const id of m[1].split(/[\s,]+/).filter((x) => SITE_RULES[x])) kept.set(`${f.path}|${id}|${line}`, true).set(`${f.path}|${id}|${line + 1}`, true);
   }

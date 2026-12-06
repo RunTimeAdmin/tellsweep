@@ -52,6 +52,8 @@ test('lintFiles runs a rule on the files it asks for, with line numbers', () => 
 test('deslop-ok keeps a finding from a rule in src/rules/ as well', () => {
   const files = [{ path: 'a.md', text: '<!-- deslop-ok test-shout: a real heading -->\nTHIS IS LOUD\nTHIS TOO IS LOUD\n' }];
   assert.deepEqual(lintFiles(files, { rules: [shout] }).map((f) => f.line), [3]);
+  const now = [{ path: 'a.md', text: 'THIS IS LOUD <!-- tellsweep-ok test-shout -->\nTHIS TOO IS LOUD\n\nLOUD AGAIN HERE\n' }];
+  assert.deepEqual(lintFiles(now, { rules: [shout] }).map((f) => f.line), [4]);
 });
 
 test('lint sends only HTML and CSS to the site checks, and sorts P0 first', () => {
