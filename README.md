@@ -245,3 +245,7 @@ links, `role="img"` names, `<input type="image">` alt, button type, disabled cla
 [stylelint-a11y](https://github.com/YozhikM/stylelint-a11y) (copyright Stanislav and contributors, commit daf4a9a;
 `no-text-align-justify` and its obsolete-element list, less `<menu>` and `<hgroup>`, which HTML has made current
 again). The code is new.
+
+## License
+
+MIT, in `LICENSE`. Code adapted from other projects keeps its own license, listed under Credit with copies in `LICENSES/`.
