@@ -89,8 +89,8 @@ function report(target, files, findings) {
 const USAGE = `tellsweep <folder or file>... [options]
 
   --fix            remove debris: chat preambles and sign-off lines, ChatGPT citation markers, comments
-                   written to the chat, box-drawing banners, and committed AI-tool and .env files
-                   (untracked and added to .gitignore, never deleted). Copy and design are left alone.
+                   written to the chat, box-drawing banners, and committed AI-tool, backup and .env
+                   files (untracked and added to .gitignore, never deleted). Copy and design are left alone.
   --dry-run        with --fix, say what would change and change nothing
   --fail-on <P>    exit 1 when there is a finding at this level or worse: P0 (default), P1, P2 or none
   --format <f>     text (default), json, or github (annotations on a pull request)
@@ -101,7 +101,7 @@ const USAGE = `tellsweep <folder or file>... [options]
                    (tellsweep-ok emoji-log: the emoji are the brand); one that doesn't is a P1 finding
                    of its own (waiver-no-reason). For strict CI.`;
 
-const UNTRACK = new Set(['ai-tool-file', 'committed-env-file']);
+const UNTRACK = new Set(['ai-tool-file', 'committed-env-file', 'backup-file']);
 
 /* --changed: the lines each file gained since ref (its merge base with HEAD), counting uncommitted work, keyed by
    path relative to the target. A new file maps to null: every line counts. Returns null when git can't answer. */
@@ -146,7 +146,7 @@ function applyFixes(target, files, findings, dryRun, requireReason) {
       notes.push(`${dryRun ? 'would untrack' : 'untracked'} ${t} (the file stays on disk${env ? '; rotate any secret in it, git history still has it' : ''})`);
       if (!dryRun) spawnSync('git', ['-C', root, 'rm', '--cached', '-q', '--', t]);
     }
-    if (add.length && !dryRun) writeFileSync(ignore, had + (had && !had.endsWith('\n') ? '\n' : '') + '# AI tool and .env files (tellsweep --fix)\n' + add.map((t) => '/' + t).join('\n') + '\n');
+    if (add.length && !dryRun) writeFileSync(ignore, had + (had && !had.endsWith('\n') ? '\n' : '') + '# AI tool, backup and .env files (tellsweep --fix)\n' + add.map((t) => '/' + t).join('\n') + '\n');
   }
   return notes;
 }

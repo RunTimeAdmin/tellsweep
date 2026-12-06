@@ -31,11 +31,12 @@ function repo(files) {
   return dir;
 }
 
-test('--fix removes debris, keeps copy, and untracks tool and .env files without deleting them', { skip: !hasGit }, () => {
+test('--fix removes debris, keeps copy, and untracks tool, backup and .env files without deleting them', { skip: !hasGit }, () => {
   const dir = repo({
     'README.md': 'Certainly! Here is the README you asked for.\n\n# Tool\n\nIt ships fast.\n\nI hope this helps!\n',
     'app.js': '// ── Routes ──────────\napp.get("/", h);\n// added per your request\nconst retries = 3;\n',
     '.claude/settings.local.json': '{}',
+    'app.js.bak': 'app.get("/", old);\n',
     '.env': 'STRIPE_SECRET_KEY=sk_' + 'q'.repeat(10) + '7Hd9Kx2mPz\n',
   });
   try {
@@ -49,7 +50,8 @@ test('--fix removes debris, keeps copy, and untracks tool and .env files without
     assert.equal(readFileSync(join(dir, 'app.js'), 'utf8'), '// Routes\napp.get("/", h);\nconst retries = 3;\n');
     assert.ok(existsSync(join(dir, '.env')) && existsSync(join(dir, '.claude/settings.local.json')), 'files stay on disk');
     const tracked = git(dir, 'ls-files').stdout;
-    assert.ok(!tracked.includes('.env') && !tracked.includes('settings.local.json'), tracked);
+    assert.ok(!tracked.includes('.env') && !tracked.includes('settings.local.json') && !tracked.includes('app.js.bak'), tracked);
+    assert.ok(existsSync(join(dir, 'app.js.bak')), 'the backup stays on disk');
     assert.match(readFileSync(join(dir, '.gitignore'), 'utf8'), /^\/\.env$/m);
     assert.match(r.stdout, /clean/); // nothing left to report
   } finally { rmSync(dir, { recursive: true, force: true }); }

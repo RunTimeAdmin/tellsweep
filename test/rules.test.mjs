@@ -261,3 +261,87 @@ test('local-path-leak', () => {
   hasNot('README.md', 'See https://example.com/home/dana/code/ for more.\n', 'local-path-leak'); // part of a URL
   hasNot('tests/test_paths.py', 'ROOT = "/Users/dana/Projects/x"\n', 'local-path-leak'); // tests aside
 });
+
+test('backup-file', () => {
+  has('src/server.py.bak', '', 'backup-file');
+  has('package.json.backup', '', 'backup-file');
+  has('.env.backup', '', 'backup-file');
+  has('src/app.ts.orig', '', 'backup-file');
+  has('src/pages/Home.backup.tsx', '', 'backup-file');
+  has('backend/server.py.bak.fixfreeze', '', 'backup-file');
+  hasNot('scripts/redis-backup.js', 'run();\n', 'backup-file'); // a script that makes backups
+  hasNot('src/backup/index.js', 'run();\n', 'backup-file');
+  hasNot('tests/fixtures/conflict.orig', '', 'backup-file'); // fixtures aside
+});
+
+test('ai-report-doc', () => {
+  has('IMPLEMENTATION_SUMMARY.md', '# Summary\n', 'ai-report-doc');
+  has('docs/BUG_FIXES_APPLIED.md', '# Fixes\n', 'ai-report-doc');
+  has('CHRONOS2_INTEGRATION_COMPLETE.md', '# Done\n', 'ai-report-doc');
+  has('VERCEL_FIX.md', '# Fix\n', 'ai-report-doc');
+  has('CRYPTO_SESSION_SUMMARY.md', '# Session\n', 'ai-report-doc');
+  hasNot('CHANGES.md', '# Changes\n', 'ai-report-doc');
+  hasNot('RELEASE_NOTES.md', '# Notes\n', 'ai-report-doc');
+  hasNot('docs/MIGRATION_GUIDE.md', '# Guide\n', 'ai-report-doc');
+  hasNot('CODE_OF_CONDUCT.md', '# Conduct\n', 'ai-report-doc');
+  hasNot('docs/implementation_summary.md', '# Summary\n', 'ai-report-doc'); // lowercase: a person's naming
+});
+
+test('builder-readme', () => {
+  has('README.md', '# Welcome to your Lovable project\n\n**URL**: https://lovable.dev/projects/537e6634-867d\n', 'builder-readme');
+  has('README.md', 'Continue building your app on:\n\n**[https://v0.dev/chat/projects/NfuHNrZSNnz](https://v0.dev/chat/projects/NfuHNrZSNnz)**\n', 'builder-readme');
+  hasNot('README.md', '# Moto Hub\n\nA booking app for our club. Prototyped in Lovable, now maintained by hand.\n', 'builder-readme');
+  hasNot('docs/notes.md', 'Welcome to your Lovable project\n', 'builder-readme'); // READMEs only
+});
+
+test('stand-in-comment', () => {
+  has('src/services/loans.ts', '// In a real application, this would be an API call to submit the application\nreturn ok;\n', 'stand-in-comment');
+  has('functions/extract.ts', '// This is a simplified version - in production, you\'d want more robust parsing\n', 'stand-in-comment');
+  has('app/auth.py', '# In production you would verify the token signature here\n', 'stand-in-comment');
+  has('src/x.rs', '// In a real implementation, we\'d add methods to TagRegistry\n', 'stand-in-comment');
+  hasNot('settings.py', '# SECURITY WARNING: don\'t run with debug turned on in production!\n', 'stand-in-comment');
+  hasNot('settings.py', '# In production, set this to your domain.\n', 'stand-in-comment'); // advice, not a stand-in
+  hasNot('examples/with-session/api/user.js', '// in a real world application you would read the user id from the session\n', 'stand-in-comment'); // examples aside
+  hasNot('src/a.js', 'const s = "in a real app this would call the API";\n', 'stand-in-comment'); // a string
+});
+
+test('fake-latency', () => {
+  has('src/pages/Contact.tsx', '  // Simulate API call\n  await new Promise((resolve) => setTimeout(resolve, 1000));\n', 'fake-latency');
+  has('app/agent.py', 'await asyncio.sleep(1.5)  # simulate processing time\n', 'fake-latency');
+  has('src/login.ts', '// Simulate API call delay\n\nawait new Promise(r => setTimeout(r, 800));\n', 'fake-latency');
+  hasNot('src/pages/Contact.tsx', '// Simulate API call\nconst res = await fetch("/api/contact");\n', 'fake-latency'); // no delay
+  hasNot('src/retry.ts', '// back off before the next request\nawait new Promise((r) => setTimeout(r, 1000));\n', 'fake-latency');
+  hasNot('src/mocks/handlers.ts', '// Simulate network latency\nawait new Promise((r) => setTimeout(r, 300));\n', 'fake-latency'); // mocks aside
+  hasNot('src/Card.stories.tsx', '// simulate loading\nsetTimeout(done, 500);\n', 'fake-latency'); // stories aside
+});
+
+test('change-label-comment', () => {
+  has('src/Header.tsx', '{/* NEW: Borrower Portal Link */}\n', 'change-label-comment');
+  has('flow/validator.py', '# CRITICAL FIX: Get actual sub-nodes from the sub-workflow structure\n', 'change-label-comment');
+  has('src/server.rs', '// FIXED: Use the new add_axum_route method\n', 'change-label-comment');
+  has('src/Focus.tsx', '{/* FIX: Removed the bottom status Card entirely from here */}\n', 'change-label-comment');
+  hasNot('src/path.go', '// FIX: breaks on Windows when the path has spaces\n', 'change-label-comment'); // a to-do
+  hasNot('src/a.js', '// FIXME: handle the empty case\n', 'change-label-comment');
+  hasNot('src/a.js', '// Fixed-size favicon slot for a referrer row.\n', 'change-label-comment');
+  hasNot('src/a.js', '// New: returns null when the key is missing\n', 'change-label-comment'); // capital labels only
+});
+
+test('emdash-comment', () => {
+  const three = '// cache miss — fetch it\nget();\n// keep the order—newest first\nsort();\n// rows recycled — scroll and retry\nretry();\n';
+  has('src/list.ts', three, 'emdash-comment');
+  hasNot('src/list.ts', '// cache miss — fetch it\n// rows recycled — scroll and retry\n', 'emdash-comment'); // two is not a habit
+  hasNot('src/list.ts', 'const a = "x — y"; const b = "x — y"; const c = "x — y";\n', 'emdash-comment'); // strings
+  hasNot('src/zh.js', '// 起 mock——起 cline\n// 采样——出记录\n// 一——二\n', 'emdash-comment'); // Chinese dashes
+  hasNot('README.md', 'a — b\nc — d\ne — f\n', 'emdash-comment'); // code comments only
+});
+
+test('done-heading', () => {
+  has('docs/PLAN.md', '### 2. Configuration Applied ✅\n', 'done-heading');
+  has('NOTES.md', '## Implementation Complete\n', 'done-heading');
+  has('NOTES.md', '## Phase 2 COMPLETE!\n', 'done-heading');
+  has('docs/status.md', '**Status:** ✅ Complete\n', 'done-heading');
+  hasNot('docs/agile.md', '## Definition of Done\n', 'done-heading');
+  hasNot('README.md', '## Autocomplete\n', 'done-heading');
+  hasNot('README.md', '- ✅ Fast\n', 'done-heading');
+  hasNot('README.md', '```\n## Implementation Complete\n```\n', 'done-heading'); // code block
+});
