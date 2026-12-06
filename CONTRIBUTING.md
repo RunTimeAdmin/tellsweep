@@ -85,5 +85,12 @@ Then:
 ## Removing debris
 
 Some findings are pure leftovers, like a pasted chat preamble or a tool's scratch file. A rule may offer a
-`remove(file)` function that returns the cleaned text. tellsweep only ever removes debris. It never rewrites copy
-or design, because those calls belong to a person.
+`remove(file, keep)` method that returns `{ text, count }`: the cleaned text and how many things it removed.
+`keep(offset)` is true where a `tellsweep-ok` comment protects that spot, so skip those. `src/text.mjs` has
+`dropLines(text, offsets)` (removes whole lines) and `onlyCommentLine(text, offset)` (true when a comment has the
+line to itself, so dropping the line can't touch code). See `prompt-echo-comment.mjs` for a short one.
+
+tellsweep only ever removes debris. It never rewrites copy or design, because those calls belong to a person.
+That's why `emoji-log` and `md-emoji-heading` have no `remove()`: taking an emoji out changes what people read.
+Committed files are never deleted either: `--fix` untracks `ai-tool-file` and `committed-env-file` hits and adds
+them to `.gitignore`. Every `remove()` needs a test that shows what it removes and what it leaves alone.

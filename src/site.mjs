@@ -161,7 +161,7 @@ const PLACEHOLDER_HOSTS =/(?:images\.)?unsplash\.com|placehold\.co|placeholder\.
 
 // From the de-slop and Text guidelines.
 const STOCK_FONTS = ['inter', 'geist', 'space grotesk', 'plus jakarta sans', 'manrope', 'outfit', 'poppins', 'montserrat', 'satoshi', 'general sans', 'clash display'];
-export const SLOP = /\b(?:seamless(?:ly)?|empower(?:s|ed|ing|ment)?|unlock(?:s|ed|ing)?|leverag(?:es|ed|ing)|leverage\s+(?:the|your|our|their|its|this|these|ai|data)|elevat(?:e|es|ed|ing)|streamlin(?:e|es|ed|ing)|cutting[- ]edge|game[- ]chang(?:er|ers|ing)|transformative|harness(?:es|ed|ing)?|unleash(?:es|ed|ing)?|revolutioni[sz](?:e|es|ed|ing)|delv(?:e|es|ed|ing)|a new era of|pivotal moment|say goodbye to|we['’]?ve got you covered|everything you need to|all in one place)\b|\bit['’]?s not just\b[^.!?<]{1,80}?,\s*it['’]?s\b/gi;
+export const SLOP = /\b(?:seamless(?:ly)?|empower(?:s|ed|ing|ment)?|unlock(?:s|ed|ing)?|leverag(?:es|ed|ing)|leverage\s+(?:the|your|our|their|its|this|these|ai|data)|elevat(?:e|es|ed|ing)|streamlin(?:e|es|ed|ing)|cutting[- ]edge|game[- ]chang(?:er|ers|ing)|transformative|harness(?:es|ed|ing)?|unleash(?:es|ed|ing)?|revolutioni[sz](?:e|es|ed|ing)|delv(?:e|es|ed|ing)|a new era of|pivotal moment|say goodbye to|we['’]?ve got you covered|everything you need to|all in one place|whether you['’]?re an? (?:\w+ )?(?:beginner|developer|founder|startup|freelancer|creator|team|business|small business|seasoned|professional|student|marketer|designer|enterprise|solo))\b|\bit['’]?s not just\b[^.!?<]{1,80}?,\s*it['’]?s\b/gi;
 const HEDGE = /\b(?:basically|essentially|it['’]?s worth noting|of course)\b/gi;
 const DASH = /—|―|&mdash;|&#8212;|&#x2014;|&horbar;|(?<=\s)(?:–|&ndash;|&#8211;)(?=\s)/gi;
 const HEADLINE = /^h[12]\b|hero|display|headline|title/i;

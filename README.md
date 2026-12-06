@@ -12,10 +12,41 @@ A11Y.css and stylelint-a11y. No dependencies, Node 18 or later.
 It is built to grow: each new tell is one small rule file, and you can propose one without writing code. See
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Run it
+
 ```
-node tellsweep.mjs <folder or file>... [--json]
-node --test
+npx github:RunTimeAdmin/tellsweep .          # no install; or `npx tellsweep .` once it is on npm
+node tellsweep.mjs <folder or file>...        # from a clone
 ```
+
+| Option | What it does |
+|---|---|
+| `--fix` | Removes debris: chat preambles and sign-off lines, ChatGPT citation markers, comments written to the chat, box-drawing banners (the section name stays). Committed AI-tool and `.env` files are untracked and added to `.gitignore`, never deleted. Copy and design are never touched |
+| `--dry-run` | With `--fix`: say what would change, change nothing |
+| `--fail-on P0\|P1\|P2\|none` | Exit 1 on a finding at this level or worse. Default `P0` |
+| `--format text\|json\|github` | `github` prints annotations that show on a pull request's lines. `--json` is short for `--format json` |
+| `--changed <ref>` | Report only lines changed since a branch, tag or commit (from where it forked off), plus uncommitted work and new files. The way to adopt tellsweep on an old repository without a wall of findings |
+
+Exit code 1 when a finding reaches the `--fail-on` level, 2 for a usage mistake, 0 otherwise, so it can gate a
+deploy or a CI step. Run the tests with `node --test`.
+
+### In GitHub Actions
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0      # changed-only compares the pull request with its base branch
+- uses: RunTimeAdmin/tellsweep@v0.1.0
+  with:
+    path: .
+    fail-on: P0         # P1 or P2 to be stricter, none to only annotate
+    changed-only: true  # on pull requests, only the lines they change
+```
+
+Findings show as annotations on the pull request. A full workflow is in
+[examples/tellsweep.yml](examples/tellsweep.yml).
+
+### What it reads
 
 It reads every `.html`, `.htm` and `.css` file under the folder (skipping dot folders, `node_modules` and
 `*.min.css`), including `<style>` blocks and `style=""` attributes. CSS custom properties are resolved, so
@@ -27,10 +58,14 @@ Point it at the source folder, not a build output next to it, or each finding sh
 It also reads Markdown and text files (the prose, not code blocks) and the comments in code files (JavaScript,
 TypeScript, Python, Go, Rust, Java, C, Ruby, shell and more). In a git checkout it skips whatever `.gitignore`
 leaves out, plus minified scripts and anything over 1 MB. Dot folders are read only by the rules that need them
-(tool files, keys and placeholders in `.env` or CI config). It reads the files as they are now: for keys already
-in git history, run Gitleaks or TruffleHog.
+(tool files, keys and placeholders in `.env` or CI config).
 
-Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a deploy or a CI step.
+### Pair it with
+
+tellsweep reads files as they are now and sends nothing anywhere. It doesn't do these, so pair it with a tool that
+does: secrets in git history (Gitleaks, TruffleHog), vulnerable dependencies (OSV-Scanner, `npm audit`), code
+security (Semgrep, CodeQL), live security headers and TLS (MDN Observatory, SSL Labs), and rendered-page checks
+(Lighthouse, axe).
 
 ## Rules
 

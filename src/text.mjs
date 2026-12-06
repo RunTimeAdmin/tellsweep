@@ -78,3 +78,36 @@ export function hits(pieces, pattern) {
   for (const p of pieces) for (const m of p.text.matchAll(pattern)) out.push({ at: p.at + m.index, snippet: m[0] });
   return out;
 }
+
+/* --fix helpers. Each returns { text, count }. */
+
+/* cut the given spans ([start, end] offsets) out of a text */
+export function cut(text, spans) {
+  let out = '', last = 0, count = 0;
+  for (const [a, b] of [...spans].sort((x, y) => x[0] - y[0])) {
+    if (a < last) continue;
+    out += text.slice(last, a); last = b; count++;
+  }
+  return { text: out + text.slice(last), count };
+}
+
+/* delete whole lines that hold the given offsets, and one blank line after each if there is one */
+export function dropLines(text, offsets) {
+  const spans = [];
+  for (const at of offsets) {
+    const a = text.lastIndexOf('\n', at - 1) + 1;
+    let b = text.indexOf('\n', at); b = b < 0 ? text.length : b + 1;
+    if (text.slice(b).match(/^[ \t]*\n/)) b = text.indexOf('\n', b) + 1;
+    spans.push([a, b]);
+  }
+  return cut(text, spans);
+}
+
+/* true when the line holding offset `at` is nothing but one comment (// x, # x, -- x, a closed /* x *\/, or an inner
+   line of a block comment), so --fix can drop the whole line without touching code */
+export function onlyCommentLine(text, at) {
+  const a = text.lastIndexOf('\n', at - 1) + 1;
+  let b = text.indexOf('\n', at); b = b < 0 ? text.length : b;
+  const line = text.slice(a, b).trim();
+  return /^(?:\/\/|#(?![!\[{])|--\s)/.test(line) || /^\{?\/\*.*\*\/\}?$/.test(line) || (/^\*(?!\/)/.test(line) && !line.includes('*/'));
+}

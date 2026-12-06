@@ -8,7 +8,7 @@ const ELIDED = /^(?:\.\.\.|…)\s*(?:keep(?:ing)?\s+)?(?:the\s+)?(?:rest|existin
 const THINGS = '(?:code|logic|implementation|methods?|functions?|fields?|props|properties|handlers?|cases|routes|actions|imports|config|options|steps|styles?|components?|endpoints)';
 const WIDE = new RegExp([
   `^(?:\\.\\.\\.|…)?\\s*[\\[(]?\\s*(?:\\w+\\s+)?(?:existing|previous|original|other|remaining)\\s+(?:\\w+\\s+){0,2}?${THINGS}(?:\\s+\\w+){0,2}?\\s+(?:remains?(?:\\s+(?:unchanged|the\\s+same))?|stays?(?:\\s+the\\s+same)?|unchanged|(?:are\\s+|is\\s+)?the\\s+same|as\\s+before|omitted|go(?:es)?\\s+here)\\s*(?:\\.\\.\\.|…)?\\s*[\\])]?\\.?$`,
-  `^(?:add|insert|implement|handle|repeat)\\s+(?:the\\s+)?(?:other|remaining)\\s+\\w+(?:\\s+\\w+)?\\s+(?:here|similarly|the\\s+same\\s+way)\\.?$`,
+  `^(?:add|insert|implement|handle|repeat)\\s+(?:the\\s+)?(?:other|remaining|more)\\s+\\w+(?:\\s+\\w+)?\\s+(?:here|similarly|the\\s+same\\s+way|as\\s+needed)\\.?$`,
   `^(?!.*\\b(?:is|are|was|were|be|been)\\b)(?:\\.\\.\\.|…)?\\s*[\\[(]?\\s*(?:\\w+\\s+){0,3}(?:omitted|truncated|elided|skipped)\\s+for\\s+brevity\\s*(?:\\.\\.\\.|…)?\\s*[\\])]?\\.?$`,
 ].join('|'), 'gi');
 

@@ -38,12 +38,37 @@ export function lintFiles(files, { rules = fileRules } = {}) {
       out.push({ severity: rule.severity, id: rule.id, file: file.path, line: hit.at != null ? lineOf(file, hit.at) : null, snippet: clip(hit.snippet ?? '') });
     }
   }
+  const isKept = keeper(files, rules);
+  return out.filter((x) => !isKept(x.file, x.id, x.line));
+}
+
+/* tellsweep-ok comments: (path, rule id, line) => whether a finding there is kept on purpose */
+function keeper(files, rules) {
   const ids = new Set(rules.map((r) => r.id)), kept = new Set();
   for (const f of files) for (const m of f.text.matchAll(/(?:tellsweep|deslop)-ok(-file)?((?:[\s,]+[a-z0-9]+(?:-[a-z0-9]+)+)+)/g)) {
     const line = m[1] ? '*' : lineOf(f, m.index); // tellsweep-ok-file passes the rules it names in the whole file
     for (const id of m[2].split(/[\s,]+/).filter((x) => ids.has(x))) kept.add(`${f.path}|${id}|${line}`).add(`${f.path}|${id}|${line + 1}`);
   }
-  return out.filter((x) => !kept.has(`${x.file}|${x.id}|${x.line}`) && !kept.has(`${x.file}|${x.id}|*`));
+  return (path, id, line) => kept.has(`${path}|${id}|${line}`) || kept.has(`${path}|${id}|*`);
+}
+
+/* --fix: the cleaned text of each file that a rule with remove() can clean, as [{ path, text, removed }].
+   Rules only ever remove debris; a finding kept with tellsweep-ok is left alone. Nothing is written here. */
+export function fixFiles(files, { rules = fileRules } = {}) {
+  const out = [];
+  for (const file of files) {
+    let text = file.text, removed = 0;
+    for (const rule of rules) {
+      if (!rule.remove || !rule.files.test(file.path) || (!rule.dotfiles && inDotFolder(file.path))) continue;
+      const current = { path: file.path, text };
+      const isKept = keeper([current], rules); // on the text as earlier rules left it, so lines still line up
+      const keep = (at) => isKept(file.path, rule.id, lineOf(current, at));
+      const r = rule.remove(current, keep);
+      if (r && r.text !== text) { text = r.text; removed += r.count; }
+    }
+    if (text !== file.text) out.push({ path: file.path, text, removed });
+  }
+  return out;
 }
 
 /* every check over every file; site.mjs only sees HTML and CSS */
