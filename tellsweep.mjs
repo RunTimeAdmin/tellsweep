@@ -2,6 +2,7 @@
 // tellsweep: finds the tells that a site, a repo or a document was made with AI, and the debris the tools leave behind.
 //
 //   node tellsweep.mjs <folder or file>... [--fix [--dry-run]] [--fail-on P0|P1|P2|none] [--format text|json|github]
+//                      [--changed <ref>] [--require-reason]
 //
 // Exit code 1 when anything must be fixed (P0, or the --fail-on level), 0 otherwise, 2 for a usage mistake.
 // The checks live in src/: site.mjs holds the HTML and CSS checks, src/rules/ holds the ones that read one file
@@ -95,7 +96,10 @@ const USAGE = `tellsweep <folder or file>... [options]
   --format <f>     text (default), json, or github (annotations on a pull request)
   --json           the same as --format json
   --changed <ref>  report only lines changed since <ref> (a branch, tag or commit), plus uncommitted
-                   changes: the way to adopt tellsweep on an old repository`;
+                   changes: the way to adopt tellsweep on an old repository
+  --require-reason a tellsweep-ok waiver keeps a finding only when it says why, in three words or more
+                   (tellsweep-ok emoji-log: the emoji are the brand); one that doesn't is a P1 finding
+                   of its own (waiver-no-reason). For strict CI.`;
 
 const UNTRACK = new Set(['ai-tool-file', 'committed-env-file']);
 
@@ -127,9 +131,9 @@ const onChanged = (changed) => (f) => {
 };
 
 /* --fix: write the cleaned files and untrack committed tool files. Returns lines for the report. */
-function applyFixes(target, files, findings, dryRun) {
+function applyFixes(target, files, findings, dryRun, requireReason) {
   const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..'), notes = [];
-  for (const f of fixFiles(files)) {
+  for (const f of fixFiles(files, { requireReason })) {
     notes.push(`${dryRun ? 'would clean' : 'cleaned'} ${f.path} (${f.removed} removed)`);
     if (!dryRun) writeFileSync(join(root, f.path), f.text);
   }
@@ -156,7 +160,7 @@ const escProp = (s) => esc(s).replace(/:/g, '%3A').replace(/,/g, '%2C');
 const isMain = () => { try { return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href; } catch { return false; } };
 if (process.argv[1] && isMain()) {
   const args = process.argv.slice(2), targets = [];
-  let format = 'text', failOn = 'P0', fix = false, dryRun = false, changedRef = null, bad = null;
+  let format = 'text', failOn = 'P0', fix = false, dryRun = false, changedRef = null, requireReason = false, bad = null;
   for (let i = 0; i < args.length; i++) {
     const a = args[i], value = () => (a.includes('=') ? a.split('=')[1] : args[++i]);
     if (a === '--json') format = 'json';
@@ -164,6 +168,7 @@ if (process.argv[1] && isMain()) {
     else if (a.startsWith('--fail-on')) failOn = value();
     else if (a === '--fix') fix = true;
     else if (a === '--dry-run') dryRun = true;
+    else if (a === '--require-reason') requireReason = true;
     else if (a.startsWith('--changed')) changedRef = value();
     else if (a === '--help' || a === '-h') { console.log(USAGE); process.exit(0); }
     else if (a.startsWith('--')) bad = `unknown option ${a}`;
@@ -176,7 +181,7 @@ if (process.argv[1] && isMain()) {
   if (bad || !targets.length) { console.log((bad ? bad + '\n\n' : '') + USAGE); process.exit(2); }
 
   const all = [];
-  const scan = (t) => { const files = targetFiles(t); return { files, findings: lint(files, { root: files.some((f) => /\.html?$/i.test(f.path)) ? siteRoot(t) : undefined }) }; };
+  const scan = (t) => { const files = targetFiles(t); return { files, findings: lint(files, { root: files.some((f) => /\.html?$/i.test(f.path)) ? siteRoot(t) : undefined, requireReason }) }; };
   for (const t of targets) {
     let { files, findings } = scan(t);
     const changed = changedRef ? changedLines(t, changedRef) : null;
@@ -185,7 +190,7 @@ if (process.argv[1] && isMain()) {
     findings = findings.filter(only);
     let fixed = [];
     if (fix) {
-      fixed = applyFixes(t, files, findings, dryRun);
+      fixed = applyFixes(t, files, findings, dryRun, requireReason);
       if (!dryRun && fixed.length) { ({ files, findings } = scan(t)); findings = findings.filter(only); }
     }
     all.push({ target: t, files: files.length, findings, ...(fix ? { fixed } : {}) });

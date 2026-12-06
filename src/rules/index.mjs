@@ -17,6 +17,8 @@ import committedEnvFile from './committed-env-file.mjs';
 import promptEchoComment from './prompt-echo-comment.mjs';
 import boxDrawingDivider from './box-drawing-divider.mjs';
 import emojiLog from './emoji-log.mjs';
+import localPathLeak from './local-path-leak.mjs';
+import hedgingComment from './hedging-comment.mjs';
 
 export default [
   // left behind by AI tools
@@ -30,12 +32,14 @@ export default [
   promptEchoComment,
   boxDrawingDivider,
   emojiLog,
+  localPathLeak,
   // code
   elidedCode,
   placeholderValue,
   phantomImport,
   pyUndeclaredImport,
   stubComment,
+  hedgingComment,
   // prose
   proseAiPhrases,
   mdEmojiHeading,

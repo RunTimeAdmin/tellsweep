@@ -33,3 +33,16 @@ jobs:
           path: bench/.cache
           key: corpus-${{ hashFiles('bench/corpus.json') }}
       - run: node bench/corpus.mjs --check
+  dogfood:
+    # tellsweep on its own repository, through its own Action, in strict mode: every waiver here must say why
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: ./
+        with:
+          path: .
+          fail-on: P2
+          require-reason: true

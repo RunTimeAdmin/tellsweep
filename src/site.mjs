@@ -8,6 +8,7 @@
 // These checks share one pass over the site (resolved custom properties, site-wide answers such as "is there a
 // :focus-visible style anywhere"), so they live together here. New checks that read one file at a time go in
 // src/rules/ instead: see CONTRIBUTING.md.
+import { keeper } from './waivers.mjs';
 
 // id: [severity, what it is, what to do]
 export const SITE_RULES = {
@@ -334,7 +335,7 @@ function visibleText(html) {
 }
 
 // root (folder targets only): { robots: text of robots.txt or null, sitemap: whether a sitemap*.xml sits at the root }
-export function lintSite(files, { root } = {}) {
+export function lintSite(files, { root, requireReason = false } = {}) {
   const out = [], rules = [];
   const add = (id, file, at, snippet) => out.push({ severity: SITE_RULES[id][0], id, file: file ? file.path : null, line: file && at != null ? lineOf(file, at) : null, snippet: clip(snippet) });
 
@@ -787,13 +788,9 @@ export function lintSite(files, { root } = {}) {
     if (!root.sitemap) add('robots-sitemap', null, null, 'no sitemap.xml');
   }
 
-  /* kept on purpose: a comment holding "tellsweep-ok <rule> [<rule>...]" (or the older "deslop-ok") passes those rules on its own line and the next */
-  const kept = new Map();
-  for (const f of files) for (const m of f.text.matchAll(/(?:tellsweep|deslop)-ok((?:[\s,]+[a-z]+(?:-[a-z]+)+)+)/g)) {
-    const line = lineOf(f, m.index);
-    for (const id of m[1].split(/[\s,]+/).filter((x) => SITE_RULES[x])) kept.set(`${f.path}|${id}|${line}`, true).set(`${f.path}|${id}|${line + 1}`, true);
-  }
+  /* kept on purpose: a tellsweep-ok comment (src/waivers.mjs) */
+  const isKept = keeper(files, (id) => !!SITE_RULES[id], { lineOf, requireReason });
   const rank = { P0: 0, P1: 1, P2: 2 };
-  return out.filter((x) => !kept.has(`${x.file}|${x.id}|${x.line}`)).sort((a, b) => rank[a.severity] - rank[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));
+  return out.filter((x) => !isKept(x.file, x.id, x.line)).sort((a, b) => rank[a.severity] - rank[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));
 }
 

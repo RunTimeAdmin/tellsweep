@@ -1,13 +1,34 @@
 {
  "tellsweep": "0.1.0",
  "files": 5123,
- "tellRules": 17,
+ "tellRules": 19,
  "tells": [
   {
    "severity": "P2",
    "id": "py-undeclared-import",
    "file": "docs/_ext/djangodocs.py",
    "line": 11,
+   "repo": "django"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/ref/django-admin.txt",
+   "line": 1272,
+   "repo": "django"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/ref/django-admin.txt",
+   "line": 1286,
+   "repo": "django"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/ref/django-admin.txt",
+   "line": 1359,
    "repo": "django"
   },
   {
@@ -87,7 +108,7 @@
    "name": "django",
    "ref": "3.2",
    "files": 3774,
-   "tells": 1,
+   "tells": 4,
    "site": 382
   },
   {

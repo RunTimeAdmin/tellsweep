@@ -93,6 +93,13 @@ Two checks keep the rule set honest (README, "How well it works"):
   tell rule fires more often than `bench/corpus-results.json` records. A new rule should add no hits there. If it
   adds one that is a real problem rather than a false alarm, say so in the pull request and rerun with `--write`.
 
+## Waivers
+
+A `tellsweep-ok <rule>: <why>` comment keeps a finding on purpose (see the README). The engine applies waivers for
+every rule, so a rule's `check()` never has to look for them. Give the reason in three words or more: projects that
+run with `--require-reason` treat a bare waiver as keeping nothing. That includes this repository's own files, which
+CI checks with `--require-reason`. Test files full of examples can use `tellsweep-ok-file <rules>: <why>` once at the top.
+
 ## Removing debris
 
 Some findings are pure leftovers, like a pasted chat preamble or a tool's scratch file. A rule may offer a

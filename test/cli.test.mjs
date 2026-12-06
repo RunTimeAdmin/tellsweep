@@ -1,5 +1,5 @@
 // The command line: --fix, --dry-run, --fail-on, --format and --changed, run against throwaway git repositories.
-// tellsweep-ok-file chat-preamble chat-signoff prompt-echo-comment box-drawing-divider emoji-log ai-tool-file: examples
+// tellsweep-ok-file chat-preamble chat-signoff prompt-echo-comment box-drawing-divider emoji-log ai-tool-file waiver-no-reason: the tests feed these examples to the CLI
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, symlinkSync } from 'node:fs';
@@ -75,6 +75,19 @@ test('--fail-on sets the exit code; bad options exit 2', () => {
     assert.equal(run(dir, '--wat').status, 2);
     assert.equal(run(dir, '--fix', '--changed', 'main').status, 2);
     assert.equal(run().status, 2);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('--require-reason: a bare waiver keeps nothing and fails a P1 gate', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-cli-'));
+  try {
+    writeFileSync(join(dir, 'notes.md'), 'I hope this helps! <!-- tellsweep-ok chat-signoff -->\n');
+    assert.equal(run(dir, '--fail-on', 'P1').status, 0);
+    const strict = run(dir, '--fail-on', 'P1', '--require-reason', '--json');
+    assert.equal(strict.status, 1);
+    assert.deepEqual(JSON.parse(strict.stdout)[0].findings.map((f) => f.id).sort(), ['chat-signoff', 'waiver-no-reason']);
+    writeFileSync(join(dir, 'notes.md'), 'I hope this helps! <!-- tellsweep-ok chat-signoff: quoting a bot reply -->\n');
+    assert.equal(run(dir, '--fail-on', 'P1', '--require-reason').status, 0);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

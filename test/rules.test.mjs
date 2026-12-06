@@ -43,7 +43,7 @@ test('ai-self-reference', () => {
   hasNot('README.md', 'As an AI researcher, I built this for my lab.', 'ai-self-reference');
   has('history.md', 'While specific details are limited, the town grew after 1850.', 'ai-self-reference');
   has('rates.md', 'I cannot provide real-time exchange rates.', 'ai-self-reference');
-  hasNot('essay.md', 'Chatbots used to start with "As an AI language model". <!-- tellsweep-ok ai-self-reference -->', 'ai-self-reference');
+  hasNot('essay.md', 'Chatbots used to start with "As an AI language model". <!-- tellsweep-ok ai-self-reference: quoted on purpose -->', 'ai-self-reference');
 });
 
 test('chatgpt-citation', () => {
@@ -234,4 +234,30 @@ test('py-undeclared-import', () => {
   hasNot('app/main.py', 'import fastjsonx\n', 'py-undeclared-import'); // no manifest: cannot tell
   const cfg = [{ path: 'setup.cfg', text: '[options]\ninstall_requires =\n    asgiref >= 3.3.2, < 4\n    pytz\n' }];
   hasNot('pkg/core.py', 'from asgiref.sync import sync_to_async\nimport pytz\n', 'py-undeclared-import', cfg);
+});
+
+test('hedging-comment', () => {
+  has('src/retry.js', 'fetch(url); // This should work now\n', 'hedging-comment');
+  has('src/a.ts', '/* hopefully this fixes the race */\nrun();\n', 'hedging-comment');
+  has('app/parse.py', '# Not sure if this is the right format\nparse()\n', 'hedging-comment');
+  has('app/parse.py', '# You may need to adjust this based on your setup\n', 'hedging-comment');
+  has('src/x.go', '// should handle all edge cases\n', 'hedging-comment');
+  hasNot('src/doc.go', '// This function may not work correctly if your command names have `-` in them.\n', 'hedging-comment'); // a documented limit
+  hasNot('src/re.js', '// (?!) should work like \\b\\B, but is unreliable in some versions of Firefox\n', 'hedging-comment');
+  hasNot('src/a.js', 'const msg = "this should work now";\n', 'hedging-comment'); // a string, not a comment
+  hasNot('test/retry.test.js', '// this should work now\n', 'hedging-comment'); // tests aside
+  hasNot('README.md', 'This should work now.\n', 'hedging-comment'); // comments only
+});
+
+test('local-path-leak', () => {
+  has('README.md', 'cd /Users/dana/Projects/report-builder\n', 'local-path-leak');
+  has('settings.json', '{ "dataDir": "C:\\\\Users\\\\dana\\\\Documents\\\\data" }\n', 'local-path-leak');
+  has('scripts/run.sh', 'python /home/dana/code/app/main.py\n', 'local-path-leak');
+  has('notes.md', 'Saved to C:\\Users\\Dana\\AppData\\Local\\app\n', 'local-path-leak');
+  hasNot('README.md', 'cd /home/user/code/app\n', 'local-path-leak'); // a stand-in name
+  hasNot('README.md', 'Search /home/andrew/sherlock for the word.\n', 'local-path-leak'); // no code folder after the name
+  hasNot('ci.yml', 'path: /home/runner/work/app\n', 'local-path-leak'); // the CI machine
+  hasNot('README.md', 'cd ~/Projects/app\n', 'local-path-leak');
+  hasNot('README.md', 'See https://example.com/home/dana/code/ for more.\n', 'local-path-leak'); // part of a URL
+  hasNot('tests/test_paths.py', 'ROOT = "/Users/dana/Projects/x"\n', 'local-path-leak'); // tests aside
 });
