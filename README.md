@@ -41,15 +41,19 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P0 | `chat-preamble` | `Certainly! Here is...`, `Sure! Here's...`, or `Here's the updated README:` in a file's first three lines |
 | P0 | `ai-self-reference` | `As an AI language model`, `my knowledge cutoff`, `as of my last update` |
 | P0 | `chatgpt-citation` | ChatGPT citation markers: `【4†source】`, `:contentReference[oaicite:0]`, `citeturn0search3`, `utm_source=chatgpt.com` |
-| P0 | `elided-code` | A comment standing in for missing code: `// ... existing code ...`, `# rest of the function remains the same` |
+| P0 | `elided-code` | A comment standing in for missing code: `// ... existing code ...`, `# rest of the function remains the same`, `// other methods remain the same`, `// implementation omitted for brevity` |
 | P0 | `secret-in-code` | A key that looks live: Anthropic, OpenAI, AWS, GitHub, Stripe, Slack or Hugging Face tokens, or a private key. Masked in the report |
+| P1 | `committed-env-file` | A `.env` file git doesn't ignore with a secret in it (`STRIPE_SECRET_KEY=...`, masked), or any `.env.local`. Templates such as `.env.example` are fine |
+| P1 | `prompt-echo-comment` | A comment written to the person in the chat: `// added per your request`, `# fixes the bug you mentioned` |
+| P1 | `box-drawing-divider` | A comment banner drawn with box-drawing lines: `// ── Helpers ──────────` (directory trees are fine) |
+| P1 | `emoji-log` | A log or print line decorated with emoji: `console.log("🚀 Server running")`, `print("✅ Done")` (tests aside) |
 | P1 | `chat-signoff` | `I hope this helps`, `Let me know if you need any changes`, `Would you like me to...` |
 | P1 | `ai-tool-file` | A personal tool file committed: `.aider.chat.history.md`, `.claude/settings.local.json`, `CLAUDE.local.md`, `.specstory/history/` (shared files such as `CLAUDE.md`, `AGENTS.md` and `.cursorrules` are fine) |
-| P1 | `stub-comment` | A bare placeholder: `// TODO: implement`, `# Your code here`, `// Replace with actual API call` |
+| P1 | `stub-comment` | A bare placeholder: `// TODO: implement`, `# Your code here`, `// Replace with actual API call`, or a Rust `todo!()` / `unimplemented!()` outside tests |
 | P1 | `placeholder-value` | A value never filled in: `YOUR_API_KEY`, `<your-token>`, `postgres://user:password@`, `changeme` (example, sample and test files aside) |
 | P1 | `phantom-import` | A JavaScript or TypeScript import of a package no `package.json` declares, often a name a model made up |
-| P2 | `prose-ai-phrases` | Three or more in one file: `in today's fast-paced world`, `let's dive in`, `a testament to`, `plays a crucial role`, and the `slop-copy` words |
-| P2 | `md-emoji-heading` | A Markdown heading that opens with an emoji: `## 🚀 Getting started` |
+| P2 | `prose-ai-phrases` | Three or more in one file: `in today's fast-paced world`, `let's dive in`, `a testament to`, `it's worth noting`, `let that sink in`, and the `slop-copy` words |
+| P2 | `md-emoji-heading` | A Markdown heading that opens with an emoji, `## 🚀 Getting started`, or three or more bullets that do, `- ✅ Fast` |
 | P2 | `py-undeclared-import` | A Python import no requirements file, `pyproject.toml`, `setup.py`, `setup.cfg` or `Pipfile` declares (once a run; it may be optional) |
 
 ### Sites (HTML and CSS)
@@ -104,7 +108,7 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P1 | `bad-dir` | A `dir` value other than `ltr`, `rtl` or `auto` |
 | P1 | `role-img-no-name` | An element other than `<img>` or `<svg>` with `role="img"` and no `aria-label`, `aria-labelledby` or `aria-hidden` |
 | P2 | `few-weights` | Three font weights or fewer across the site |
-| P2 | `filler-words` | basically, essentially, of course, it's worth noting |
+| P2 | `filler-words` | `basically`, `essentially`, `of course`, `it's worth noting` |
 | P2 | `transition-all` | `transition: all`, or a shorthand that names no property (once a file) |
 | P2 | `hover-scale` | A hover that scales up or lifts something that is not a button |
 | P2 | `decorative-pulse` | An animation that loops forever on something that is not loading or spinning |
@@ -263,6 +267,21 @@ follows its `undeclared_dependency` rule with new code that needs no TypeScript 
 `ai-self-reference` comes from the `chatbot-artifact` and `cutoff-disclaimer` patterns in `rules/slop-rules.json` of
 [soundshuman](https://github.com/aashaexo/soundshuman) by aasha (commit a45cfbb, MIT License). Copies of all three
 licenses are in `LICENSES/`. The key formats in `secret-in-code` are the ones the vendors publish.
+
+The wider forms in `elided-code` (`other methods remain the same`, `omitted for brevity`) adapt KarpeSlop's
+`elided_code_comment` patterns (same commit and license). `prompt-echo-comment`, `box-drawing-divider` and
+`emoji-log` turn the `SLOP-COD-001` and `SLOP-COD-002` checks in `skills/unprompted/scripts/slop-audit.mjs` of
+[unprompted](https://github.com/mocasus/unprompted) by mocasus (commit f95fbbe, MIT License) into new code, with
+Unicode box-drawing lines in place of its ASCII banners. `committed-env-file` follows the idea of `no-dotenv` in
+[secretlint](https://github.com/secretlint/secretlint) by azu (commit 1ef7689, MIT License) and the Rust `todo!()`
+case of `stub-comment` follows `rust_todo_macro` in [AI-SLOP-Detector](https://github.com/flamehaven01/AI-SLOP-Detector)
+by Flamehaven Labs (commit 89c75a8, MIT License); the code for both is new. The later `prose-ai-phrases` phrases come
+from [stop-slop](https://github.com/hardikpandya/stop-slop) by Hardik Pandya (commit 8da1f03),
+[skill-deslop](https://github.com/stephenturner/skill-deslop) by Stephen D. Turner (commit a906154) and
+[humanizer](https://github.com/blader/humanizer) by Siqi Chen (commit a32f244), and the `say goodbye to`,
+`we've got you covered`, `everything you need to` and `all in one place` lines in `slop-copy` come from check 19 in
+Hallmark's `sloplint.mjs` (commit 04977e1); all MIT License. Copies of the licenses whose lists or patterns are reused are in
+`LICENSES/`.
 
 ## License
 

@@ -114,6 +114,8 @@ test('long-dash, in copy but not in code, scripts or comments', () => {
 test('slop-copy and filler-words', () => {
   has(page('<p>Unlock seamless workflows.</p>'), 'slop-copy');
   has(page('<p>It’s not just a bar, it’s a lifestyle.</p>'), 'slop-copy');
+  has(page('<p>Say goodbye to spreadsheets. Everything you need to ship, all in one place.</p>'), 'slop-copy');
+  has(page('<p>Whatever you build, we’ve got you covered.</p>'), 'slop-copy');
   hasNot(page('<p>The elevator is out back.</p>'), 'slop-copy');
   has(page('<p>Leverage your data.</p>'), 'slop-copy');
   hasNot(page('<p>He opened 100x leverage on ETH. The Leverage Trader.</p>'), 'slop-copy'); // the trading word, not the verb

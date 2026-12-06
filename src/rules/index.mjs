@@ -13,6 +13,10 @@ import secretInCode from './secret-in-code.mjs';
 import placeholderValue from './placeholder-value.mjs';
 import phantomImport from './phantom-import.mjs';
 import pyUndeclaredImport from './py-undeclared-import.mjs';
+import committedEnvFile from './committed-env-file.mjs';
+import promptEchoComment from './prompt-echo-comment.mjs';
+import boxDrawingDivider from './box-drawing-divider.mjs';
+import emojiLog from './emoji-log.mjs';
 
 export default [
   // left behind by AI tools
@@ -21,7 +25,11 @@ export default [
   aiSelfReference,
   chatgptCitation,
   aiToolFile,
+  committedEnvFile,
   secretInCode,
+  promptEchoComment,
+  boxDrawingDivider,
+  emojiLog,
   // code
   elidedCode,
   placeholderValue,

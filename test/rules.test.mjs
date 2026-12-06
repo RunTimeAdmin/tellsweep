@@ -1,5 +1,5 @@
 // The rules in src/rules/: for each, what it catches and a near miss it leaves alone.
-// tellsweep-ok-file chatgpt-citation elided-code: this file is full of examples on purpose
+// tellsweep-ok-file chatgpt-citation elided-code prompt-echo-comment box-drawing-divider emoji-log: this file is full of examples on purpose
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -74,6 +74,13 @@ test('elided-code', () => {
   hasNot('app.js', '// pass the rest of the arguments through\n', 'elided-code');
   hasNot('app.js', '// keep the existing session if one is open\n', 'elided-code');
   hasNot('app.js', 'const s = "... existing code ..."; // a string\n', 'elided-code');
+  has('service.ts', 'class S {\n  // other methods remain the same\n}\n', 'elided-code');
+  has('api.py', '# ... remaining routes unchanged ...\n', 'elided-code');
+  has('reducer.js', '// handle the other actions similarly\n', 'elided-code');
+  has('app.go', '// implementation omitted for brevity\n', 'elided-code');
+  hasNot('app.js', '// other fields are copied as is from the request\n', 'elided-code');
+  hasNot('log.js', '// stack traces are omitted for brevity in production logs\n', 'elided-code');
+  hasNot('app.js', '// remaining options here control the retry budget\n', 'elided-code');
 });
 
 test('stub-comment', () => {
@@ -83,6 +90,51 @@ test('stub-comment', () => {
   has('db.go', '// Implementation goes here\n', 'stub-comment');
   hasNot('api.js', '// TODO: implement retries once the v2 API ships\n', 'stub-comment');
   hasNot('api.js', '// implements RFC 7231 section 6\n', 'stub-comment');
+  has('src/lib.rs', 'pub fn parse() -> Config {\n    todo!()\n}\n', 'stub-comment');
+  has('src/db.rs', 'fn save(&self) {\n    unimplemented!("save")\n}\n', 'stub-comment');
+  hasNot('src/lib.rs', 'fn f() {}\n#[cfg(test)]\nmod tests {\n    fn later() { todo!() }\n}\n', 'stub-comment'); // unit tests
+  hasNot('tests/parse.rs', 'fn later() { todo!() }\n', 'stub-comment');
+  hasNot('src/lib.rs', '// todo!() panics, so never ship one\nlet s = "todo!()";\n', 'stub-comment');
+});
+
+test('prompt-echo-comment', () => {
+  has('app.js', '// Added per your request\nconst retries = 3;\n', 'prompt-echo-comment');
+  has('views.py', '# Fixed the bug you mentioned in the login flow\n', 'prompt-echo-comment');
+  has('main.go', '// Updated as you requested: timeouts are now configurable\n', 'prompt-echo-comment');
+  has('App.tsx', '{/* Renamed as requested */}\n', 'prompt-echo-comment');
+  hasNot('handlers.py', "# operate as if '/' was requested\n", 'prompt-echo-comment'); // Django
+  hasNot('sitemaps.py', '# the protocol with which the sitemap was requested\n', 'prompt-echo-comment');
+  hasNot('app.js', 'const m = "per your request";\n', 'prompt-echo-comment'); // a string
+});
+
+test('box-drawing-divider', () => {
+  has('server.js', '// ── Routes ──────────────────────\napp.get("/", h);\n', 'box-drawing-divider');
+  has('build.py', '# ═══════════════════\n# CONFIG\n', 'box-drawing-divider');
+  hasNot('build.py', '# -------------------\n# CONFIG\n', 'box-drawing-divider'); // plain dashes are a person's habit
+  hasNot('README.ts', '// src\n// ├── index.ts\n// └── util.ts\n', 'box-drawing-divider'); // a directory tree
+  hasNot('table.js', 'const line = "──────────";\n', 'box-drawing-divider'); // drawn on purpose in output
+});
+
+test('emoji-log', () => {
+  has('server.js', 'app.listen(3000, () => console.log("🚀 Server running on port 3000"));\n', 'emoji-log');
+  has('train.py', 'print(f"✅ Saved model to {path}")\n', 'emoji-log');
+  has('main.go', 'fmt.Println("✨ done")\n', 'emoji-log');
+  has('app.py', 'logger.info("📦 Loading config")\n', 'emoji-log');
+  hasNot('server.test.js', 'console.log("🚀 fixture");\n', 'emoji-log'); // tests
+  hasNot('server.js', 'console.log("Server running on port 3000");\n', 'emoji-log');
+  hasNot('ui.js', 'const label = "🚀 Launch";\n', 'emoji-log'); // UI text, not a log line
+});
+
+test('committed-env-file', () => {
+  const key = 'sk_' + rand(24);
+  has('.env', `PORT=3000\nSTRIPE_SECRET_KEY=${key}\n`, 'committed-env-file');
+  has('api/.env.production', `DATABASE_URL=postgres://app:${rand(12)}@db/app\n`, 'committed-env-file');
+  has('.env.local', 'NEXT_PUBLIC_SITE=demo\n', 'committed-env-file'); // never committed, whatever it holds
+  hasNot('.env', 'PORT=3000\nLOG_LEVEL=debug\nJWT_SECRET_EXPIRES_IN=7days\nPASSWORD_MIN_LENGTH=12\n', 'committed-env-file'); // settings only
+  hasNot('.env', 'API_TOKEN=\nSECRET_KEY=changeme\nJWT_SECRET=your_jwt_secret\n', 'committed-env-file');
+  hasNot('.env.example', `STRIPE_SECRET_KEY=${key}\n`, 'committed-env-file'); // a template, if a careless one
+  const out = lintFiles([{ path: '.env', text: `API_KEY=${key}\n` }]);
+  assert.ok(!JSON.stringify(out).includes(key), 'the value is never printed');
 });
 
 test('prose-ai-phrases', () => {
@@ -99,6 +151,14 @@ test('md-emoji-heading', () => {
   has('README.md', '### ✨ Features\n', 'md-emoji-heading');
   hasNot('README.md', '## Getting started 🚀\n', 'md-emoji-heading'); // a trailing emoji is a person's flourish
   hasNot('README.md', '```\n# 🚀 a comment in a code block\n```\n', 'md-emoji-heading');
+  has('README.md', '## Features\n\n- ✅ Fast\n- 🔒 Secure\n- 📦 Small\n', 'md-emoji-heading');
+  hasNot('README.md', '## Status\n\n- ✅ Linux\n- ❌ Windows\n- macOS\n', 'md-emoji-heading'); // two is a status list
+});
+
+test('prose-ai-phrases: phrases from the writing guides', () => {
+  has('post.md', "It's worth noting that the cache is cold. Let's break this down. Let that sink in.", 'prose-ai-phrases');
+  has('README.md', 'This guide provides a comprehensive overview. Make no mistake: imagine a world where builds are fast.', 'prose-ai-phrases');
+  hasNot('README.md', "It's worth noting that the cache is cold on first run.", 'prose-ai-phrases');
 });
 
 test('the command line reads dot folders only for tool files, and skips what .gitignore leaves out', () => {
