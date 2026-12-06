@@ -1,10 +1,16 @@
 # deslop
 
-Checks a static site's HTML and CSS for the look and wording of generated sites, using the de-slop and Text rules
-in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter, unslop-anything's detector, ui-ux-pro-max's UX guidelines, the Front-End Checklist, the Front-End Performance Checklist, Emil Kowalski's animation skills, seo-skills, Hallmark, Checka11y.css, A11Y.css and stylelint-a11y. No dependencies, Node 18 or later.
+Finds the tells that something was made with AI, and the debris AI tools leave behind. Today it reads a static
+site's HTML and CSS for the look and wording of generated sites, using the author's de-slop rules plus checks
+adapted from OpenDesign's artifact linter, unslop-anything's detector, ui-ux-pro-max's UX guidelines, the Front-End
+Checklist, the Front-End Performance Checklist, Emil Kowalski's animation skills, seo-skills, Hallmark, Checka11y.css,
+A11Y.css and stylelint-a11y. Checks for prose, code and leftover tool files are next. No dependencies, Node 18 or later.
+
+It is built to grow: each new tell is one small rule file, and you can propose one without writing code. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```
-node deslop.mjs <site folder or file>... [--json]
+node deslop.mjs <folder or file>... [--json]
 node --test
 ```
 
@@ -141,6 +147,15 @@ on the finding's line or the line above it: `/* deslop-ok gradient-text: the hou
 
 Each finding has a file, a line and a snippet. The checks are pattern matches, so read the snippet before you
 change anything: "the door is unlocked" in a bar's opening hours is not marketing copy.
+
+## How it's laid out
+
+- `deslop.mjs`: the command line. It finds the files, runs the checks and prints the report.
+- `src/site.mjs`: the HTML and CSS checks, which share one pass over the whole site.
+- `src/rules/`: every other check, one file per rule, listed in `src/rules/index.mjs`.
+- `src/engine.mjs`: runs both kinds and merges the findings.
+- `test/`: a test for every rule, plus a catalog test that fails when a rule is malformed, unlisted, untested or
+  missing from the table above.
 
 ## Credit
 
