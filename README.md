@@ -26,7 +26,9 @@ Point it at the source folder, not a build output next to it, or each finding sh
 
 It also reads Markdown and text files (the prose, not code blocks) and the comments in code files (JavaScript,
 TypeScript, Python, Go, Rust, Java, C, Ruby, shell and more). In a git checkout it skips whatever `.gitignore`
-leaves out, plus minified scripts and anything over 1 MB. Dot folders are read only for the tool files below.
+leaves out, plus minified scripts and anything over 1 MB. Dot folders are read only by the rules that need them
+(tool files, keys and placeholders in `.env` or CI config). It reads the files as they are now: for keys already
+in git history, run Gitleaks or TruffleHog.
 
 Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a deploy or a CI step.
 
@@ -40,11 +42,15 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P0 | `ai-self-reference` | `As an AI language model`, `my knowledge cutoff`, `as of my last update` |
 | P0 | `chatgpt-citation` | ChatGPT citation markers: `【4†source】`, `:contentReference[oaicite:0]`, `citeturn0search3`, `utm_source=chatgpt.com` |
 | P0 | `elided-code` | A comment standing in for missing code: `// ... existing code ...`, `# rest of the function remains the same` |
+| P0 | `secret-in-code` | A key that looks live: Anthropic, OpenAI, AWS, GitHub, Stripe, Slack or Hugging Face tokens, or a private key. Masked in the report |
 | P1 | `chat-signoff` | `I hope this helps`, `Let me know if you need any changes`, `Would you like me to...` |
 | P1 | `ai-tool-file` | A personal tool file committed: `.aider.chat.history.md`, `.claude/settings.local.json`, `CLAUDE.local.md`, `.specstory/history/` (shared files such as `CLAUDE.md`, `AGENTS.md` and `.cursorrules` are fine) |
 | P1 | `stub-comment` | A bare placeholder: `// TODO: implement`, `# Your code here`, `// Replace with actual API call` |
+| P1 | `placeholder-value` | A value never filled in: `YOUR_API_KEY`, `<your-token>`, `postgres://user:password@`, `changeme` (example, sample and test files aside) |
+| P1 | `phantom-import` | A JavaScript or TypeScript import of a package no `package.json` declares, often a name a model made up |
 | P2 | `prose-ai-phrases` | Three or more in one file: `in today's fast-paced world`, `let's dive in`, `a testament to`, `plays a crucial role`, and the `slop-copy` words |
 | P2 | `md-emoji-heading` | A Markdown heading that opens with an emoji: `## 🚀 Getting started` |
+| P2 | `py-undeclared-import` | A Python import no requirements file, `pyproject.toml`, `setup.py`, `setup.cfg` or `Pipfile` declares (once a run; it may be optional) |
 
 ### Sites (HTML and CSS)
 
@@ -149,6 +155,8 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P2 | `browser-chrome` | A class name for a drawn browser or window bar (`browser-bar`, `traffic-lights`, `window-dots`, `url-pill`) |
 | P2 | `eyebrow-label` | An element classed eyebrow, kicker, overline, pre-title or super-title right before a heading |
 | P2 | `straight-quotes` | Straight double quotes around a phrase in the copy (once a page) |
+| P1 | `fake-urgency` | Invented scarcity or live activity: "only 3 spots left", "12 people are viewing", "limited-time offer", "act now" |
+| P2 | `proof-claim` | A credential or press claim with nothing to back it: "As seen on", "award-winning", five stars, SOC 2, HIPAA compliant, "bank-grade encryption" |
 | P2 | `three-dot-ellipsis` | `...` in the copy (once a page; a shortened hash or address such as `CA 6b7KQs...` aside) |
 | P2 | `tabindex-removed` | `tabindex="-1"` on a link, frame, or enabled button or field that is not hidden (widget roles such as tab, menuitem and option aside) |
 | P2 | `link-as-button` | An `<a>` whose `href` is `#`, empty or `javascript:` (a `download` link a script fills is fine) |
@@ -245,6 +253,16 @@ links, `role="img"` names, `<input type="image">` alt, button type, disabled cla
 [stylelint-a11y](https://github.com/YozhikM/stylelint-a11y) (copyright Stanislav and contributors, commit daf4a9a;
 `no-text-align-justify` and its obsolete-element list, less `<menu>` and `<hgroup>`, which HTML has made current
 again). The code is new.
+
+`placeholder-value` adapts the placeholder patterns (`PLACEHOLDER_VALUE_PATTERNS`) in `rules.ts` of
+[KarpeSlop](https://github.com/CodeDeficient/KarpeSlop) by Daniel King (commit 3ea2a3b, MIT License); `phantom-import`
+follows its `undeclared_dependency` rule with new code that needs no TypeScript compiler and no network.
+`fake-urgency` and `proof-claim` adapt the `fake-live` and `proof` patterns in `skills/ai-deslop/scripts/audit.py` of
+[ai-deslop](https://github.com/elmir-mammadli/ai-deslop) by Elmir Mammadli (commit e1ffb8c, MIT License), with
+"trusted by" left to `unverified-claim`. The "Great question" and knowledge-cutoff wording in `chat-signoff` and
+`ai-self-reference` comes from the `chatbot-artifact` and `cutoff-disclaimer` patterns in `rules/slop-rules.json` of
+[soundshuman](https://github.com/aashaexo/soundshuman) by aasha (commit a45cfbb, MIT License). Copies of all three
+licenses are in `LICENSES/`. The key formats in `secret-in-code` are the ones the vendors publish.
 
 ## License
 

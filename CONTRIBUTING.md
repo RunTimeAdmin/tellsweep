@@ -55,7 +55,8 @@ export default [
 `commentLines(path, text)` gives the comments of a code file one line at a time, `wordsOf(file)` gives whichever of
 the two fits the file, and `hits(pieces, pattern)` turns regex matches into findings. Two optional flags:
 `dotfiles: true` lets the rule see files inside dot folders (where tools keep their state), and `pathOnly: true`
-says the rule needs only the path, so the file is not read.
+says the rule needs only the path, so the file is not read. `check` also gets a second argument, `{ files }`: every file the run read, for a rule that
+has to compare files (a module against the `package.json` that should declare it).
 
 Then:
 

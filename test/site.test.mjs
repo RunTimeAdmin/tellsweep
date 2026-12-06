@@ -768,3 +768,16 @@ test('underline-element, obsolete-element, text-justify', () => {
   has(css('p { text-align: justify; }'), 'text-justify');
   hasNot(css('p { text-align: start; }'), 'text-justify');
 });
+
+test('fake-urgency', () => {
+  has(page('<p>Only 3 spots left! 12 people are viewing this right now.</p>'), 'fake-urgency');
+  has(page('<p>Limited-time offer. Act now.</p>'), 'fake-urgency');
+  hasNot(page('<p>We seat 40 people. Book a table online.</p>'), 'fake-urgency');
+});
+
+test('proof-claim', () => {
+  has(page('<p>As seen on TV and in the papers.</p>'), 'proof-claim');
+  has(page('<p>\u2605\u2605\u2605\u2605\u2605 from our guests</p>'), 'proof-claim');
+  has(page('<p>SOC 2 Type II certified and HIPAA compliant.</p>'), 'proof-claim');
+  hasNot(page('<p>Our SOC team watches the logs. Rated by guests on Google.</p>'), 'proof-claim');
+});

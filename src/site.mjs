@@ -129,6 +129,9 @@ export const SITE_RULES = {
   'obsolete-element': ['P2', 'An obsolete element (center, font, marquee, blink, big, tt, strike, frame and the like).', 'Use CSS and current elements instead.'],
   'fake-disabled': ['P2', 'A button or link styled as disabled by a class but with no disabled or aria-disabled attribute, so it still works and is announced as active.', 'Add disabled (buttons) or aria-disabled="true".'],
   'text-justify': ['P2', 'text-align: justify, which leaves uneven gaps that make text harder to read for people with dyslexia.', 'Use text-align: start.'],
+  // from ai-deslop's honesty gate (MIT): skills/ai-deslop/scripts/audit.py
+  'fake-urgency': ['P1', 'Invented scarcity or live activity ("only 3 spots left", "12 people are viewing", "offer ends soon").', 'Cut it, or wire it to real numbers.'],
+  'proof-claim': ['P2', 'A credential or press claim with nothing to back it ("As seen on", "award-winning", \u2605\u2605\u2605\u2605\u2605, "SOC 2", "HIPAA compliant").', 'Link the award, article, review source or audit report, or cut it.'],
   'three-dot-ellipsis': ['P2', 'Three periods (...) where an ellipsis belongs (reported once a page).', 'Use the ellipsis character: \u2026'],
 };
 
@@ -169,6 +172,9 @@ const GENERIC = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy
 
 // From unslop-anything's detect.js (MIT).
 const OOPS = /\b(?:wh)?oops\b|something went wrong/gi;
+// from ai-deslop's honesty gate (MIT)
+const URGENCY = /\b\d+ (?:people|others|users|customers|shoppers) (?:are )?(?:viewing|watching|looking at|booked|bought)\b|\bonly \d+ (?:spots?|seats?|slots?|places?|left|remaining)\b|\b(?:spots?|seats?) (?:are )?(?:left|filling fast)\b|\bselling fast\b|\blimited[- ]time offer\b|\boffer ends (?:soon|today|tonight|in)\b|\bhurry[,!]|\bact now\b/gi;
+const PROOF = /\u2605{4,}|\bas (?:seen|featured) (?:on|in)\b|\baward[- ]winning\b|\bSOC ?2(?: Type (?:I|II|1|2))?(?: compliant| certified)?\b|\bHIPAA[- ]compliant\b|\bISO ?27001(?: certified)?\b|\bPCI[- ]DSS(?: compliant)?\b|\bGDPR[- ]compliant\b|\b(?:bank|military)[- ]grade (?:security|encryption)\b/gi;
 const CLAIM = /\b(?:trusted|loved|used) by (?:over |more than )?[\d,.]+\s*[kKM]?\+?\s*(?:[A-Za-z]+\s+)?(?:teams|companies|developers|users|customers|people|businesses)\b|\bjoin (?:over |more than )?[\d,.]+\s*[kKM]?\+?\s+(?:[A-Za-z]+\s+)?(?:teams|companies|developers|users|customers|people|businesses|others|creators)\b/gi;
 const TIMING = /^(?:ease(?:-in-out|-in|-out)?|linear(?:\([^)]*\))?|step-start|step-end|(?:cubic-bezier|steps)\([^)]*\)|normal|allow-discrete|-?\d*\.?\d+m?s)$/i;
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
@@ -567,7 +573,7 @@ export function lintSite(files, { root } = {}) {
     const v = visibleText(f.text);
     const words = (re, id) => { for (const m of v.matchAll(re)) add(id, f, m.index, v.slice(Math.max(0, m.index - 35), m.index + m[0].length + 35)); };
     words(METRIC, 'invented-metric'); words(FILLER, 'filler-copy'); words(DASH, 'long-dash'); words(SLOP, 'slop-copy'); words(HEDGE, 'filler-words');
-    words(OOPS, 'oops-error'); words(CLAIM, 'unverified-claim');
+    words(OOPS, 'oops-error'); words(CLAIM, 'unverified-claim'); words(URGENCY, 'fake-urgency'); words(PROOF, 'proof-claim');
     const dots = /[^\s\u00b7\u2022][^\u00b7\u2022\n]{0,40}?\s[\u00b7\u2022]\s[^\u00b7\u2022\n]{1,40}?\s[\u00b7\u2022]\s/.exec(v);
     if (dots) add('template-punctuation', f, dots.index, dots[0]);
     const quoted = [...v.matchAll(/"[A-Za-z][^"\n]{0,80}?[A-Za-z0-9.,!?]"/g)];

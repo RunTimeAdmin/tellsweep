@@ -1,0 +1,60 @@
+// What a project declares: the packages in its package.json files, tsconfig path aliases, its Python
+// requirements, and the names of its own files and folders. Shared by phantom-import and py-undeclared-import.
+
+export const NPM_MANIFEST = /(?:^|\/)package\.json$/;
+export const TS_CONFIG = /(?:^|\/)[jt]sconfig(?:\.[\w-]+)?\.json$/;
+export const PY_MANIFEST = /(?:^|\/)(?:requirements[\w.-]*\.(?:txt|in)|requirements\/[\w.-]+\.(?:txt|in)|pyproject\.toml|setup\.py|setup\.cfg|Pipfile)$/;
+
+// distributions whose import name differs from the name in requirements
+const PY_ALIASES = {
+  pyyaml: ['yaml'], beautifulsoup4: ['bs4'], pillow: ['PIL'], scikit_learn: ['sklearn'], scikit_image: ['skimage'],
+  opencv_python: ['cv2'], opencv_python_headless: ['cv2'], opencv_contrib_python: ['cv2'], python_dateutil: ['dateutil'],
+  protobuf: ['google'], attrs: ['attr', 'attrs'], pyjwt: ['jwt'], python_dotenv: ['dotenv'], mysqlclient: ['MySQLdb'],
+  psycopg2_binary: ['psycopg2'], psycopg_binary: ['psycopg'], pyopenssl: ['OpenSSL'], pycryptodome: ['Crypto'],
+  pycryptodomex: ['Cryptodome'], python_multipart: ['multipart'], grpcio: ['grpc'], pyserial: ['serial'], pyzmq: ['zmq'],
+  setuptools: ['setuptools', 'pkg_resources'], djangorestframework: ['rest_framework'], django_cors_headers: ['corsheaders'],
+  django_filter: ['django_filters'], python_magic: ['magic'], pywin32: ['win32api', 'win32con', 'pywintypes', 'win32com'],
+  ruamel_yaml: ['ruamel'], faiss_cpu: ['faiss'], faiss_gpu: ['faiss'], typing_extensions: ['typing_extensions'],
+  google_api_python_client: ['googleapiclient'], msgpack_python: ['msgpack'], pymupdf: ['fitz'], python_docx: ['docx'],
+  python_pptx: ['pptx'], markdown: ['markdown'], tensorflow_gpu: ['tensorflow'], discord_py: ['discord'], websocket_client: ['websocket'],
+};
+
+export const norm = (n) => n.toLowerCase().replace(/[-.]+/g, '_');
+
+/* what the whole run declares, worked out once per run */
+const cache = new WeakMap();
+export function project(ctx) {
+  if (cache.has(ctx)) return cache.get(ctx);
+  const npm = new Set(), py = new Set(), local = new Set(), aliases = [];
+  let hasNpm = false, hasPy = false;
+  for (const f of ctx.files) {
+    for (const part of f.path.split('/')) local.add(part.replace(/\.[^.]+$/, ''));
+    if (NPM_MANIFEST.test(f.path)) {
+      hasNpm = true;
+      try {
+        const j = JSON.parse(f.text);
+        if (j.name) npm.add(j.name);
+        for (const k of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) for (const d of Object.keys(j[k] || {})) npm.add(d);
+        for (const d of Object.keys(j.imports || {})) aliases.push(d.replace(/\*.*$/, ''));
+      } catch { /* a broken package.json is another tool's problem */ }
+    } else if (TS_CONFIG.test(f.path)) {
+      for (const m of f.text.matchAll(/"([^"\n]+?)\*?"\s*:\s*\[/g)) aliases.push(m[1].replace(/\*.*$/, ''));
+    } else if (PY_MANIFEST.test(f.path)) {
+      hasPy = true;
+      // requirements: one name a line; setup.cfg: indented lines under install_requires; the rest: quoted
+      // "name>=1" strings and `name = ...` keys (pyproject, Pipfile, setup.py). Generous on purpose.
+      const names = /requirements|\.in$/.test(f.path)
+        ? [...f.text.matchAll(/^\s*(?:-e\s+\S*#egg=)?([A-Za-z0-9][\w.-]*)/gm)].map((m) => m[1])
+        : [...f.text.matchAll(/["']([A-Za-z0-9][\w.-]*)\s*(?:\[[^\]]*\])?\s*(?:[<>=!~;@ ].*?)?["']|^\s*([A-Za-z0-9][\w.-]*)\s*=|^[ \t]+([A-Za-z0-9][\w.-]*)\s*(?:\[[^\]]*\])?\s*(?:[<>=!~;,]|$)/gm)].map((m) => m[1] || m[2] || m[3]);
+      for (const n of names) {
+        const k = norm(n); py.add(k);
+        for (const a of PY_ALIASES[k] || []) py.add(norm(a));
+        for (const stripped of [k.replace(/^python_/, ''), k.replace(/^py(?=[a-z])/, ''), k.replace(/_python$/, ''), k.split('_')[0]]) py.add(stripped);
+      }
+    }
+  }
+  const out = { npm, py, local, aliases, hasNpm, hasPy };
+  cache.set(ctx, out);
+  return out;
+}
+

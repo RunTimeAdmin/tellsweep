@@ -9,6 +9,10 @@ import elidedCode from './elided-code.mjs';
 import stubComment from './stub-comment.mjs';
 import proseAiPhrases from './prose-ai-phrases.mjs';
 import mdEmojiHeading from './md-emoji-heading.mjs';
+import secretInCode from './secret-in-code.mjs';
+import placeholderValue from './placeholder-value.mjs';
+import phantomImport from './phantom-import.mjs';
+import pyUndeclaredImport from './py-undeclared-import.mjs';
 
 export default [
   // left behind by AI tools
@@ -17,8 +21,12 @@ export default [
   aiSelfReference,
   chatgptCitation,
   aiToolFile,
+  secretInCode,
   // code
   elidedCode,
+  placeholderValue,
+  phantomImport,
+  pyUndeclaredImport,
   stubComment,
   // prose
   proseAiPhrases,

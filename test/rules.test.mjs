@@ -9,9 +9,11 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { lintFiles } from '../src/engine.mjs';
 
-const found = (path, text) => lintFiles([{ path, text }]).map((f) => f.id);
-const has = (path, text, id) => assert.ok(found(path, text).includes(id), `expected ${id} in ${path}: ${JSON.stringify(text)}, got ${found(path, text).join(', ') || 'nothing'}`);
-const hasNot = (path, text, id) => assert.ok(!found(path, text).includes(id), `did not expect ${id} in ${path}: ${JSON.stringify(text)}`);
+const found = (path, text, more = []) => lintFiles([{ path, text }, ...more]).map((f) => f.id);
+const has = (path, text, id, more) => assert.ok(found(path, text, more).includes(id), `expected ${id} in ${path}: ${JSON.stringify(text)}, got ${found(path, text, more).join(', ') || 'nothing'}`);
+const hasNot = (path, text, id, more) => assert.ok(!found(path, text, more).includes(id), `did not expect ${id} in ${path}: ${JSON.stringify(text)}`);
+// made-up keys, built when the test runs so that no key-shaped string sits in the repository
+const rand = (n, chars = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789') => Array.from({ length: n }, (_, i) => chars[(i * 7919 + n * 31 + i * i) % chars.length]).join('');
 
 test('chat-preamble', () => {
   has('README.md', 'Certainly! Here is the updated README for your project.\n\n# Tool\n', 'chat-preamble');
@@ -27,6 +29,8 @@ test('chat-signoff', () => {
   has('README.md', 'Run it with npm start.\n\nI hope this helps! Let me know if you have any other questions.\n', 'chat-signoff');
   has('setup.py', '# Would you like me to add type hints as well?\n', 'chat-signoff');
   has('docs/guide.md', 'Let me know if you need any further changes.', 'chat-signoff');
+  has('notes.md', 'Great question! The cache lives in memory.', 'chat-signoff');
+  hasNot('notes.md', 'This is a great question to ask before you deploy.', 'chat-signoff');
   hasNot('README.md', 'Questions? Open an issue and let us know.\n', 'chat-signoff');
   hasNot('app.js', 'const msg = "I hope this helps";\n', 'chat-signoff'); // a string, not a comment
   hasNot('docs/cli.txt', 'Do you want me to do it for you [Y/n]? y\n', 'chat-signoff'); // a program's prompt (Django docs)
@@ -37,6 +41,8 @@ test('ai-self-reference', () => {
   has('notes.md', 'This may be out of date as of my last knowledge update.', 'ai-self-reference');
   has('main.go', '// I don\'t have access to real-time data, so check the rates yourself\n', 'ai-self-reference');
   hasNot('README.md', 'As an AI researcher, I built this for my lab.', 'ai-self-reference');
+  has('history.md', 'While specific details are limited, the town grew after 1850.', 'ai-self-reference');
+  has('rates.md', 'I cannot provide real-time exchange rates.', 'ai-self-reference');
   hasNot('essay.md', 'Chatbots used to start with "As an AI language model". <!-- tellsweep-ok ai-self-reference -->', 'ai-self-reference');
 });
 
@@ -112,4 +118,53 @@ test('the command line reads dot folders only for tool files, and skips what .gi
     assert.deepEqual(ids, expected.sort());
     assert.equal(r.status, 0); // P1 only
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('secret-in-code', () => {
+  has('config.js', `const key = "sk-ant-api03-${rand(93, 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789_-')}";`, 'secret-in-code');
+  has('app.py', `client = OpenAI(api_key="sk-proj-${rand(48)}")`, 'secret-in-code');
+  has('.env', `AWS_ACCESS_KEY_ID=AKIA${rand(16, 'ABCDEFGHJKLMNPQRSTUVWXYZ234567')}`, 'secret-in-code');
+  has('deploy.yml', `token: ghp_${rand(36)}`, 'secret-in-code');
+  has('id_rsa.txt', '-----BEGIN ' + 'OPENSSH PRIVATE KEY-----\nb3Blbg==\n', 'secret-in-code');
+  hasNot('README.md', 'Set AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE as in the AWS docs.', 'secret-in-code');
+  hasNot('config.js', 'const key = "sk-proj-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";', 'secret-in-code');
+  hasNot('config.js', 'const key = process.env.ANTHROPIC_API_KEY;', 'secret-in-code');
+  const hit = lintFiles([{ path: 'a.js', text: `k = "ghp_${rand(36)}"` }]).find((f) => f.id === 'secret-in-code');
+  assert.ok(!hit.snippet.includes(rand(36)), 'the report masks the key');
+});
+
+test('placeholder-value', () => {
+  has('src/api.js', 'const apiKey = "YOUR_API_KEY";', 'placeholder-value');
+  has('server.py', 'DATABASE_URL = "postgres://admin:password@localhost/app"', 'placeholder-value');
+  has('config.yml', 'webhook: <your-webhook-url>', 'placeholder-value');
+  has('settings.json', '{\n  "token": "your_token_here",\n  "x": 1\n}', 'placeholder-value');
+  has('app.ts', "const email = 'hello@yourdomain.com';", 'placeholder-value');
+  hasNot('.env.example', 'API_KEY=YOUR_API_KEY', 'placeholder-value'); // where placeholders belong
+  hasNot('test/api.test.js', 'const key = "YOUR_API_KEY";', 'placeholder-value');
+  hasNot('src/api.js', 'const label = "Your API key";', 'placeholder-value');
+  hasNot('src/api.js', 'const key = process.env.API_KEY ?? "";', 'placeholder-value');
+});
+
+test('phantom-import', () => {
+  const pkg = [{ path: 'package.json', text: JSON.stringify({ name: 'app', dependencies: { react: '1', '@scope/ui': '1' }, devDependencies: { vitest: '1' } }) }];
+  const tsconfig = [{ path: 'tsconfig.json', text: '{ "compilerOptions": { "paths": { "@app/*": ["src/*"] } } }' }];
+  has('src/a.ts', "import { fetchData } from 'react-query-helpers';\n", 'phantom-import', pkg);
+  has('src/a.js', "const x = require('lodash-utils-pro');\n", 'phantom-import', pkg);
+  hasNot('src/a.ts', "import React from 'react';\nimport { Button } from '@scope/ui/button';\nimport fs from 'node:fs';\nimport path from 'path';\nimport x from './x';\n", 'phantom-import', pkg);
+  hasNot('src/a.ts', "import { db } from '@/lib/db';\nimport { y } from '~/y';\nimport { s } from '$lib/s';\n", 'phantom-import', pkg);
+  hasNot('src/a.ts', "import { cfg } from '@app/config';\n", 'phantom-import', [...pkg, ...tsconfig]);
+  hasNot('src/a.ts', "import { helper } from 'utils/helper';\n", 'phantom-import', [...pkg, { path: 'utils/helper.ts', text: '' }]); // a project folder
+  hasNot('src/a.ts', "import { fetchData } from 'react-query-helpers';\n", 'phantom-import'); // no package.json: cannot tell
+  hasNot('src/a.ts', "async function f() {\n  const m = await import('optional-thing');\n}\n", 'phantom-import', pkg); // not top level
+});
+
+test('py-undeclared-import', () => {
+  const req = [{ path: 'requirements.txt', text: 'requests>=2\nPyYAML\nbeautifulsoup4==4.12\n' }];
+  has('app/main.py', 'import requests\nimport fastjsonx\n', 'py-undeclared-import', req);
+  hasNot('app/main.py', 'import os, sys\nimport requests\nimport yaml\nfrom bs4 import BeautifulSoup\nfrom . import local\nfrom app import util\n', 'py-undeclared-import', [...req, { path: 'app/util.py', text: '' }]);
+  hasNot('app/main.py', 'def f():\n    import fastjsonx\n', 'py-undeclared-import', req); // inside a function: optional
+  hasNot('tests/test_main.py', 'import pytest\n', 'py-undeclared-import', req);
+  hasNot('app/main.py', 'import fastjsonx\n', 'py-undeclared-import'); // no manifest: cannot tell
+  const cfg = [{ path: 'setup.cfg', text: '[options]\ninstall_requires =\n    asgiref >= 3.3.2, < 4\n    pytz\n' }];
+  hasNot('pkg/core.py', 'from asgiref.sync import sync_to_async\nimport pytz\n', 'py-undeclared-import', cfg);
 });

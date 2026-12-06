@@ -1,0 +1,46 @@
+// An import of a package the project never declares. Models invent plausible package names, and people register
+// those names to catch whoever installs them, so a phantom import is a broken build and a supply-chain risk at once.
+// Offline and conservative: only top-level imports are read (an import inside a function or a try block is often
+// optional on purpose), a project with no manifest is skipped, and anything that could be local passes.
+import { builtinModules } from 'node:module';
+import { project, NPM_MANIFEST, TS_CONFIG } from '../manifests.mjs';
+
+const JS = /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/i;
+
+const pkgOf = (spec) => (spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]);
+const NODE = new Set([...builtinModules, ...builtinModules.map((m) => m.split('/')[0]), 'bun', 'electron']);
+
+function jsImports(text) {
+  const out = [];
+  const add = (m, spec) => out.push({ at: m.index, spec, snippet: m[0].replace(/\s+/g, ' ').slice(0, 90) });
+  for (const m of text.matchAll(/^(?:import|export)\b[^;'"`]*?\bfrom\s*(['"])([^'"\n]+)\1/gm)) add(m, m[2]);
+  for (const m of text.matchAll(/^import\s*(['"])([^'"\n]+)\1/gm)) add(m, m[2]);
+  for (const m of text.matchAll(/^(?:const|let|var)\s[^=\n]+=\s*require\(\s*(['"])([^'"\n]+)\1\s*\)/gm)) add(m, m[2]);
+  return out;
+}
+
+function jsPhantom(file, p) {
+  if (!p.hasNpm) return [];
+  const out = [];
+  for (const imp of jsImports(file.text)) {
+    const s = imp.spec;
+    if (/^[./]|:|^[@~#$]\/|^[~#$]/.test(s)) continue; // relative, node:, virtual:, and the usual path aliases
+    if (p.aliases.some((a) => a && s.startsWith(a))) continue;
+    const pkg = pkgOf(s);
+    if (NODE.has(pkg) || NODE.has(s) || p.npm.has(pkg) || p.npm.has(`@types/${pkg.replace(/^@/, '').replace('/', '__')}`)) continue;
+    if (!pkg.startsWith('@') && p.local.has(pkg)) continue; // a folder or file of the project, reached through baseUrl
+    out.push({ at: imp.at, snippet: `${imp.snippet}  (${pkg} is not in any package.json)` });
+  }
+  return out;
+}
+
+export default {
+  id: 'phantom-import',
+  severity: 'P1',
+  what: 'A JavaScript or TypeScript import of a package that no package.json declares, often a name a model made up.',
+  fix: 'Check the package is real and is the one you meant, then declare it; otherwise remove the import. Never install an unfamiliar name without checking who publishes it.',
+  files: new RegExp(`${JS.source}|${NPM_MANIFEST.source}|${TS_CONFIG.source}`, 'i'),
+  check(file, ctx) {
+    return JS.test(file.path) ? jsPhantom(file, project(ctx)) : [];
+  },
+};
