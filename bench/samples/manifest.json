@@ -208,5 +208,19 @@
     ],
     "fix": false,
     "note": "No auto-fix: a person decides whether the section needs a real comment."
+  },
+  "mcp-unpinned-server": {
+    "expect": [
+      "mcp-unpinned-server"
+    ],
+    "fix": false,
+    "note": "No auto-fix: which version to pin is a person's call."
+  },
+  "mcp-shell-wrapper": {
+    "expect": [
+      "mcp-shell-wrapper"
+    ],
+    "fix": false,
+    "note": "No auto-fix: the right command differs by platform."
   }
 }

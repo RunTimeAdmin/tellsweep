@@ -38,6 +38,9 @@ test('chat-signoff', () => {
   has('NOTES.md', '**You\'re absolutely right about the hybrid issue**:\n', 'chat-signoff');
   has('docs/plan.md', 'The logs are in /var/log.\n\nWant me to pull the last hour too?\n', 'chat-signoff');
   hasNot('docs/plan.md', 'If you think the reviewer is absolutely right, say so.\n', 'chat-signoff');
+  has('docs/fix.md', 'I apologize for the confusion. The port is 8080, not 8000.\n', 'chat-signoff');
+  has('app.py', '# Sorry for the confusion earlier, this version handles None\n', 'chat-signoff');
+  hasNot('docs/faq.md', 'We changed the flag name to avoid confusion with --force.\n', 'chat-signoff');
   hasNot('docs/cli.md', 'The installer asks: want me to do it for you?\n', 'chat-signoff'); // not alone on its line
 });
 
@@ -70,6 +73,56 @@ test('ai-tool-file', () => {
   hasNot('CLAUDE.md', '', 'ai-tool-file'); // project instructions, committed on purpose
   hasNot('.claude/settings.json', '', 'ai-tool-file');
   hasNot('AGENTS.md', '', 'ai-tool-file');
+  // agent-gitignore and chatleak's local-state paths
+  for (const p of ['AGENTS.local.md', '.devin/config.local.json', '.serena/project.local.yml', '.qwen-session', 'web/.kimi-code/local.toml']) has(p, '', 'ai-tool-file');
+  for (const p of ['.opencode/plans/refactor.md', '.zcode/plans/a.md', '.claude/agent-memory-local/notes.md', '.goose/memory/x.txt', '.aider.tags.cache.v4/cache.db']) has(p, '', 'ai-tool-file');
+  for (const p of ['.serena/project.yml', '.opencode/agent/review.md', '.devin/config.json', 'docs/zcode.md']) hasNot(p, '', 'ai-tool-file');
+});
+
+test('ai-tool-file: a folder of plans is one finding, not one per file', () => {
+  const files = ['.opencode/plans/a.md', '.opencode/plans/b.md', '.opencode/plans/c.md', 'README.md'].map((path) => ({ path, text: '' }));
+  const hits = lintFiles(files).filter((f) => f.id === 'ai-tool-file');
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].untrack, '.opencode/plans/');
+  assert.match(hits[0].snippet, /\.opencode\/plans\/ \(3 files\)/);
+});
+
+test('secret-in-code reads chat transcripts', () => {
+  const key = `sk-ant-api03-${rand(93, 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789_-')}`;
+  has('.aider.input.history', `+use this key ${key}\n`, 'secret-in-code');
+  has('notebooks/explore.chat', `{"messages":[{"body":"${key}"}]}`, 'secret-in-code');
+  has('.specstory/history/2026-01-02_chat.md', `my key is ${key}`, 'secret-in-code');
+});
+
+test('mcp-inline-secret', () => {
+  const live = rand(40);
+  has('.mcp.json', `{"mcpServers":{"search":{"command":"npx","args":["search-mcp@1.2.0"],"env":{"SEARCH_API_KEY":"${live}"}}}}`, 'mcp-inline-secret');
+  has('.vscode/mcp.json', `{"servers":{"api":{"type":"http","url":"https://api.example.com/mcp","headers":{"Authorization":"Bearer ${live}"}}}}`, 'mcp-inline-secret');
+  has('.cursor/mcp.json', `{"mcpServers":{"c7":{"command":"npx","args":["-y","ctx-mcp@1.0.0","--api-key","${live}"]}}}`, 'mcp-inline-secret');
+  hasNot('.mcp.json', '{"mcpServers":{"search":{"command":"npx","env":{"SEARCH_API_KEY":"${SEARCH_API_KEY}"}}}}', 'mcp-inline-secret');
+  hasNot('.mcp.json', '{"mcpServers":{"search":{"command":"npx","env":{"SEARCH_API_KEY":"your-search-api-key-here-123"}}}}', 'mcp-inline-secret');
+  hasNot('.mcp.json', '{"mcpServers":{"search":{"command":"npx","env":{"SEARCH_API_KEY":"SEARCH_API_KEY_GOES_HERE_2"}}}}', 'mcp-inline-secret');
+  hasNot('.mcp.json', `{"mcpServers":{"search":{"command":"npx","env":{"LOG_LEVEL":"${live}"}}}}`, 'mcp-inline-secret'); // not a key name
+  hasNot('.mcp.json', 'not json {', 'mcp-inline-secret');
+  const [hit] = lintFiles([{ path: '.mcp.json', text: `{"mcpServers":{"s":{"env":{"API_TOKEN":"${live}"}}}}` }]);
+  assert.ok(!hit.snippet.includes(live), 'the key is masked');
+});
+
+test('mcp-unpinned-server', () => {
+  has('.mcp.json', '{"mcpServers":{"github":{"command":"npx","args":["-y","@modelcontextprotocol/server-github"]}}}', 'mcp-unpinned-server');
+  has('.mcp.json', '{"mcpServers":{"fetch":{"command":"uvx","args":["mcp-server-fetch"]}}}', 'mcp-unpinned-server');
+  has('.vscode/mcp.json', '{"servers":{"pw":{"command":"npx","args":["@playwright/mcp@latest"]}}}', 'mcp-unpinned-server');
+  hasNot('.mcp.json', '{"mcpServers":{"github":{"command":"npx","args":["-y","@modelcontextprotocol/server-github@2025.4.8"]}}}', 'mcp-unpinned-server');
+  hasNot('.mcp.json', '{"mcpServers":{"fetch":{"command":"uvx","args":["--from","mcp-server-fetch==2025.4.7","mcp-server-fetch"]}}}', 'mcp-unpinned-server');
+  hasNot('.mcp.json', '{"mcpServers":{"local":{"command":"node","args":["./server.js"]}}}', 'mcp-unpinned-server');
+  hasNot('.mcp.json', '{\n  // VS Code allows comments\n  "mcpServers": {"x": {"command": "npx", "args": ["./tools/server"],},},\n}', 'mcp-unpinned-server');
+});
+
+test('mcp-shell-wrapper', () => {
+  has('.mcp.json', '{"mcpServers":{"supabase":{"command":"cmd","args":["/c","npx","-y","@supabase/mcp-server-supabase@0.4.5"]}}}', 'mcp-shell-wrapper');
+  has('.cursor/mcp.json', '{"mcpServers":{"r":{"command":"bash","args":["-lc","uvx reviewer-mcp==1.0"]}}}', 'mcp-shell-wrapper');
+  hasNot('.mcp.json', '{"mcpServers":{"supabase":{"command":"npx.cmd","args":["-y","@supabase/mcp-server-supabase@0.4.5"]}}}', 'mcp-shell-wrapper');
+  hasNot('.mcp.json', '{"mcpServers":{"s":{"command":"bash","args":["./start-server.sh"]}}}', 'mcp-shell-wrapper');
 });
 
 test('elided-code', () => {

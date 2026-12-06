@@ -38,6 +38,8 @@ test('--fix removes debris, keeps copy, and untracks tool, backup and .env files
     '.claude/settings.local.json': '{}',
     'app.js.bak': 'app.get("/", old);\n',
     '.env': 'STRIPE_SECRET_KEY=sk_' + 'q'.repeat(10) + '7Hd9Kx2mPz\n',
+    '.opencode/plans/one.md': '# plan\n',
+    '.opencode/plans/two.md': '# plan\n',
   });
   try {
     const dry = run(dir, '--fix', '--dry-run');
@@ -53,6 +55,9 @@ test('--fix removes debris, keeps copy, and untracks tool, backup and .env files
     assert.ok(!tracked.includes('.env') && !tracked.includes('settings.local.json') && !tracked.includes('app.js.bak'), tracked);
     assert.ok(existsSync(join(dir, 'app.js.bak')), 'the backup stays on disk');
     assert.match(readFileSync(join(dir, '.gitignore'), 'utf8'), /^\/\.env$/m);
+    assert.ok(!tracked.includes('.opencode/plans'), 'the plans folder is untracked as a whole');
+    assert.match(readFileSync(join(dir, '.gitignore'), 'utf8'), /^\/\.opencode\/plans\/$/m);
+    assert.ok(existsSync(join(dir, '.opencode/plans/two.md')));
     assert.match(r.stdout, /clean/); // nothing left to report
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -115,6 +120,19 @@ test('--changed reports only lines changed since a ref, and new files', { skip: 
     assert.deepEqual(changed, ['box-drawing-divider old.js:3', 'emoji-log new.js:1']);
     assert.equal(run(dir, '--changed', 'no-such-branch').status, 2);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('never follows a symlink out of the folder', { skip: process.platform === 'win32' }, () => {
+  const outside = mkdtempSync(join(tmpdir(), 'tellsweep-outside-')), dir = mkdtempSync(join(tmpdir(), 'tellsweep-link-'));
+  try {
+    writeFileSync(join(outside, 'reply.md'), 'I hope this helps!\n');
+    symlinkSync(outside, join(dir, 'elsewhere'));
+    symlinkSync(join(outside, 'reply.md'), join(dir, 'reply.md'));
+    symlinkSync(dir, join(dir, 'loop')); // a link back into itself must not hang the walk
+    writeFileSync(join(dir, 'notes.md'), 'Hope this helps!\n');
+    const r = spawnSync(process.execPath, [cli, dir, '--json'], { encoding: 'utf8' });
+    assert.deepEqual(JSON.parse(r.stdout)[0].findings.map((f) => f.file), ['notes.md']);
+  } finally { rmSync(dir, { recursive: true, force: true }); rmSync(outside, { recursive: true, force: true }); }
 });
 
 test('runs through a symlink, the way npm links the tellsweep command', { skip: process.platform === 'win32' }, () => {

@@ -66,7 +66,7 @@ Point it at the source folder, not a build output next to it, or each finding sh
 It also reads Markdown and text files (the prose, not code blocks) and the comments in code files (JavaScript,
 TypeScript, Python, Go, Rust, Java, C, Ruby, shell and more). In a git checkout it skips whatever `.gitignore`
 leaves out, plus minified scripts and anything over 1 MB. Dot folders are read only by the rules that need them
-(tool files, keys and placeholders in `.env` or CI config). To skip paths such as test fixtures that are full
+(tool files, MCP server configs, keys and placeholders in `.env` or CI config). Symlinks are never followed. To skip paths such as test fixtures that are full
 of tells on purpose, list them in a `.tellsweepignore` at the folder's root, one per line (`fixtures/`,
 `**/*.snap`).
 
@@ -120,10 +120,12 @@ turn the "before" into exactly the "after". Run `node bench/samples.mjs` for thi
 | `bold-label-list` | `bold-label-list` | yes | no (a person decides) |
 | `title-case-heading` | `title-case-heading` | yes | no (a person decides) |
 | `section-label-comment` | `section-label-comment` | yes | no (a person decides) |
+| `mcp-unpinned-server` | `mcp-unpinned-server` | yes | no (a person decides) |
+| `mcp-shell-wrapper` | `mcp-shell-wrapper` | yes | no (a person decides) |
 
-31 of 31 samples pass.
+33 of 33 samples pass.
 
-`secret-in-code` isn't in the set because a key-shaped string in a public repo trips every secret scanner. Its tests
+`secret-in-code` and `mcp-inline-secret` aren't in the set because a key-shaped string in a public repo trips every secret scanner. Its tests
 build fake keys at run time instead.
 
 ### It doesn't cry wolf
@@ -142,7 +144,7 @@ tools were common, so every finding there was earned by human code.
 | Cobra | 1.2.1 | 73 | 0 | 0 |
 | ripgrep | 13.0.0 | 123 | 0 | 0 |
 
-Across 5,123 files, the 31 tell rules for code, docs and repos report 6 findings. None is P0. Three are imports
+Across 5,123 files, the 34 tell rules for code, docs and repos report 6 findings. None is P0. Three are imports
 that really are undeclared: `sphinx` in Django's docs extension, `pygments` in the docs theme for Requests, and
 `memory-fs` in one Vue test. The other three are `local-path-leak` (P2) in Django's `django-admin` docs, which show
 a real Django developer's home folder (`/Users/<name>/Code/...`). So there are no outright false alarms, though none
@@ -184,13 +186,14 @@ core" were dropped: human docs use them too.
 | P0 | `ai-self-reference` | `As an AI language model`, `my knowledge cutoff`, `as of my last update`, `not extensively documented in readily available sources` |
 | P0 | `chatgpt-citation` | ChatGPT citation markers: `【4†source】`, `:contentReference[oaicite:0]`, `citeturn0search3`, `utm_source=chatgpt.com` |
 | P0 | `elided-code` | A comment standing in for missing code: `// ... existing code ...`, `# rest of the function remains the same`, `// other methods remain the same`, `// implementation omitted for brevity` |
-| P0 | `secret-in-code` | A key that looks live: Anthropic, OpenAI, AWS, GitHub, Stripe, Slack or Hugging Face tokens, or a private key. Masked in the report |
+| P0 | `secret-in-code` | A key that looks live: Anthropic, OpenAI, AWS, GitHub, Stripe, Slack or Hugging Face tokens, or a private key, in code, config or a chat transcript (Aider history, SpecStory, `.chat`). Masked in the report |
 | P1 | `committed-env-file` | A `.env` file git doesn't ignore with a secret in it (`STRIPE_SECRET_KEY=...`, masked), or any `.env.local`. Templates such as `.env.example` are fine |
 | P1 | `prompt-echo-comment` | A comment written to the person in the chat: `// added per your request`, `# fixes the bug you mentioned` |
 | P1 | `box-drawing-divider` | A comment banner drawn with box-drawing lines: `// ── Helpers ──────────` (directory trees are fine) |
 | P1 | `emoji-log` | A log or print line decorated with emoji: `console.log("🚀 Server running")`, `print("✅ Done")` (tests aside) |
-| P1 | `chat-signoff` | `I hope this helps`, `Let me know if you need any changes`, `Would you like me to...`, `You're absolutely right!`, a line that's only `Want me to...?` |
-| P1 | `ai-tool-file` | A personal tool file committed: `.aider.chat.history.md`, `.claude/settings.local.json`, `CLAUDE.local.md`, `.specstory/history/` (shared files such as `CLAUDE.md`, `AGENTS.md` and `.cursorrules` are fine) |
+| P1 | `chat-signoff` | `I hope this helps`, `Let me know if you need any changes`, `Would you like me to...`, `You're absolutely right!`, `I apologize for the confusion`, a line that's only `Want me to...?` |
+| P1 | `ai-tool-file` | A personal tool file committed: `.aider.chat.history.md`, `.claude/settings.local.json`, `CLAUDE.local.md`, `AGENTS.local.md`, `.devin/config.local.json`, `.serena/project.local.yml`, or a folder of plans, memory or cache such as `.opencode/plans/`, `.zcode/`, `.claude/agent-memory-local/`, `.specstory/history/` (one finding a folder). Shared files such as `CLAUDE.md`, `AGENTS.md` and `.cursorrules` are fine |
+| P1 | `mcp-inline-secret` | An API key or token written into an MCP config (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`) in `env`, `headers` or `--api-key`, instead of `${VAR}`. Masked in the report |
 | P1 | `stub-comment` | A bare placeholder: `// TODO: implement`, `# Your code here`, `// Replace with actual API call`, or a Rust `todo!()` / `unimplemented!()` outside tests |
 | P1 | `placeholder-value` | A value never filled in: `YOUR_API_KEY`, `<your-token>`, `postgres://user:password@`, `changeme` (example, sample and test files aside) |
 | P1 | `phantom-import` | A JavaScript or TypeScript import of a package no `package.json` declares, often a name a model made up |
@@ -211,6 +214,8 @@ core" were dropped: human docs use them too.
 | P2 | `emdash-prose` | Five or more em dashes (or spaced en dashes) between words in one Markdown file. One or two are a writer's choice; a cluster is a rhythm generated docs fall into. Reported once a file |
 | P2 | `bold-label-list` | 25 or more `- **Label:** text` bullets in one Markdown file. Reported once a file |
 | P2 | `title-case-heading` | A Markdown file whose long headings are nearly all In Title Case (four or more, 90% of those with four words or more). Reported once a file |
+| P2 | `mcp-unpinned-server` | An MCP server started with `npx`, `uvx` or `bunx` and no version (`@latest` counts): each start runs whatever the registry serves that day |
+| P2 | `mcp-shell-wrapper` | An MCP server started through a shell: `cmd /c npx ...`, `bash -c ...`, `powershell -Command ...` |
 | P1 | `waiver-no-reason` | Only with `--require-reason`: a `tellsweep-ok` waiver that doesn't say why |
 
 ### Sites (HTML and CSS)
@@ -355,6 +360,7 @@ change anything: "the door is unlocked" in a bar's opening hours is not marketin
 - `src/site.mjs`: the HTML and CSS checks, which share one pass over the whole site.
 - `src/rules/`: every other check, one file per rule, listed in `src/rules/index.mjs`.
 - `src/text.mjs`: helpers the rules share for reading prose and code comments.
+- `src/mcp.mjs`: which files are MCP server configs, and the servers each one starts.
 - `src/engine.mjs`: runs both kinds and merges the findings.
 - `test/`: a test for every rule, plus a catalog test that fails when a rule is malformed, unlisted, untested or
   missing from the table above.
@@ -445,7 +451,7 @@ from [stop-slop](https://github.com/hardikpandya/stop-slop) by Hardik Pandya (co
 [skill-deslop](https://github.com/stephenturner/skill-deslop) by Stephen D. Turner (commit a906154) and
 [humanizer](https://github.com/blader/humanizer) by Siqi Chen (commit a32f244), and the `say goodbye to`,
 `we've got you covered`, `everything you need to` and `all in one place` lines in `slop-copy` come from check 19 in
-Hallmark's `sloplint.mjs` (commit 04977e1). The contrast (`isn't X. It's Y`), setup and sourceless-claim phrases in `prose-ai-phrases`, and the five-a-file line of `emdash-prose`, come from the pattern list in `skills/no-ai-slop/SKILL.md` of [no-ai-slop](https://github.com/petergyang/no-ai-slop) by Peter Yang (commit 000650b); all MIT License. `bold-label-list`, `title-case-heading`, the spaced en dash in `emdash-prose`, `You're absolutely right` and `Want me to...?` in `chat-signoff`, the knowledge-limit lines in `ai-self-reference`, and the closer, saying, run-up, inflation, sales and overused-word phrases in `prose-ai-phrases` turn sections 2 to 5, 8, 12, 13, 16, 19, 20, 22, 23 and 25 of Humanizer's `SKILL.md` (same commit, MIT License) into static checks. The code and thresholds are new. `section-label-comment` turns the "empty labels" entry of `skills/antislop-code/SKILL.md` in [anti-slop](https://github.com/miqdadbadjuber/anti-slop) by Miqdad Badjuber (commit aff9f88, MIT License) into a check, and the `supercharge`, `next-level`, `unparalleled`, `synergy`, `holistic`, `bespoke`, `look no further`, `buckle up` and `secret sauce` phrases in `prose-ai-phrases` come from the word lists in `tools/deslop.py` of [SlopMonster](https://github.com/ItsssssJack/SlopMonster) by Jack Roberts (commit 3fc9787, MIT License); the stop-slop phrases added at the same time (`here's why`, `Full stop.`, `this matters because`) are from the commit credited above. The code is new. Copies of the licenses whose lists or patterns are reused are in
+Hallmark's `sloplint.mjs` (commit 04977e1). The contrast (`isn't X. It's Y`), setup and sourceless-claim phrases in `prose-ai-phrases`, and the five-a-file line of `emdash-prose`, come from the pattern list in `skills/no-ai-slop/SKILL.md` of [no-ai-slop](https://github.com/petergyang/no-ai-slop) by Peter Yang (commit 000650b); all MIT License. `bold-label-list`, `title-case-heading`, the spaced en dash in `emdash-prose`, `You're absolutely right` and `Want me to...?` in `chat-signoff`, the knowledge-limit lines in `ai-self-reference`, and the closer, saying, run-up, inflation, sales and overused-word phrases in `prose-ai-phrases` turn sections 2 to 5, 8, 12, 13, 16, 19, 20, 22, 23 and 25 of Humanizer's `SKILL.md` (same commit, MIT License) into static checks. The code and thresholds are new. `section-label-comment` turns the "empty labels" entry of `skills/antislop-code/SKILL.md` in [anti-slop](https://github.com/miqdadbadjuber/anti-slop) by Miqdad Badjuber (commit aff9f88, MIT License) into a check, and the `supercharge`, `next-level`, `unparalleled`, `synergy`, `holistic`, `bespoke`, `look no further`, `buckle up` and `secret sauce` phrases in `prose-ai-phrases` come from the word lists in `tools/deslop.py` of [SlopMonster](https://github.com/ItsssssJack/SlopMonster) by Jack Roberts (commit 3fc9787, MIT License); the stop-slop phrases added at the same time (`here's why`, `Full stop.`, `this matters because`) are from the commit credited above. The code is new. The local-state paths in `ai-tool-file` come from `examples/agent.gitignore` in [agent-gitignore](https://github.com/Leawind/agent-gitignore) by Leawind (commit 7f4a19a, MIT License) and the path table in `data.js` of [chatleak](https://github.com/jay-tank/chatleak) by Jay Tank (commit b48d1bf, MIT License), which is also where reading chat transcripts for keys comes from. The MCP rules follow the advice in OWASP's MCP security cheat sheet (pin versions, keep keys out of config); the code and the sample of 286 committed configs behind them are new. Copies of the licenses whose lists or patterns are reused are in
 `LICENSES/`.
 
 ## Security

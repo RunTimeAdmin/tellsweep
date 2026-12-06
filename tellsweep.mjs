@@ -7,7 +7,7 @@
 // Exit code 1 when anything must be fixed (P0, or the --fail-on level), 0 otherwise, 2 for a usage mistake.
 // The checks live in src/: site.mjs holds the HTML and CSS checks, src/rules/ holds the ones that read one file
 // at a time. CONTRIBUTING.md says how to add one.
-import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, lstatSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { join, relative, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -47,7 +47,10 @@ function targetFiles(target) {
       if (name === '.git' || name === 'node_modules') continue;
       const p = join(dir, name), rel = relative(root, p).split('\\').join('/'), dot = inDot || name.startsWith('.');
       if (ignored(rel)) continue;
-      const st = statSync(p);
+      const st = lstatSync(p);
+      // a link is never followed: it can point outside the folder (or loop back into it), and a link inside the
+      // folder points at a file the walk reads anyway
+      if (st.isSymbolicLink()) continue;
       if (st.isDirectory()) { walk(p, dot); continue; }
       if (!dot && isSiteFile(rel)) { list.push({ path: rel, text: readFileSync(p, 'utf8') }); continue; }
       if (/\.min\.[cm]?js$/i.test(name) || (committed && !committed.has(rel))) continue;
@@ -137,14 +140,14 @@ function applyFixes(target, files, findings, dryRun, requireReason) {
     notes.push(`${dryRun ? 'would clean' : 'cleaned'} ${f.path} (${f.removed} removed)`);
     if (!dryRun) writeFileSync(join(root, f.path), f.text);
   }
-  const tools = [...new Set(findings.filter((x) => UNTRACK.has(x.id)).map((x) => x.file))];
+  const tools = [...new Set(findings.filter((x) => UNTRACK.has(x.id)).map((x) => x.untrack || x.file))]; // a folder ends in /
   if (tools.length && isDir) {
     const ignore = join(root, '.gitignore'), had = existsSync(ignore) ? readFileSync(ignore, 'utf8') : '';
     const add = tools.filter((t) => !had.split(/\r?\n/).includes(t) && !had.split(/\r?\n/).includes('/' + t));
     for (const t of tools) {
       const env = findings.some((x) => x.file === t && x.id === 'committed-env-file');
       notes.push(`${dryRun ? 'would untrack' : 'untracked'} ${t} (the file stays on disk${env ? '; rotate any secret in it, git history still has it' : ''})`);
-      if (!dryRun) spawnSync('git', ['-C', root, 'rm', '--cached', '-q', '--', t]);
+      if (!dryRun) spawnSync('git', ['-C', root, 'rm', '-r', '--cached', '-q', '--', t.replace(/\/$/, '')]);
     }
     if (add.length && !dryRun) writeFileSync(ignore, had + (had && !had.endsWith('\n') ? '\n' : '') + '# AI tool, backup and .env files (tellsweep --fix)\n' + add.map((t) => '/' + t).join('\n') + '\n');
   }
