@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // tellsweep: finds the tells that a site, a repo or a document was made with AI, and the debris the tools leave behind.
 //
-//   node tellsweep.mjs <folder or file>... [--fix [--dry-run]] [--fail-on P0|P1|P2|none] [--format text|json|github]
-//                      [--changed <ref>] [--require-reason]
+//   node tellsweep.mjs <folder or file>... [--fix [--dry-run]] [--fail-on P0|P1|P2|none]
+//                      [--format text|json|github|sarif] [--changed <ref>] [--require-reason]
+//                      [--baseline <file>] [--write-baseline <file>]
+//   node tellsweep.mjs --list-rules | --explain <rule>
 //
 // Exit code 1 when anything must be fixed (P0, or the --fail-on level), 0 otherwise, 2 for a usage mistake.
 // The checks live in src/: site.mjs holds the HTML and CSS checks, src/rules/ holds the ones that read one file
@@ -12,6 +14,7 @@ import { join, relative, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { RULES, lint, lintSite, lintFiles, fixFiles, isSiteFile, fileRules } from './src/engine.mjs';
+import { sarif, makeBaseline, baselineFilter } from './src/report-formats.mjs';
 
 export { RULES, lint, lintSite, lintFiles, fixFiles };
 
@@ -96,13 +99,21 @@ const USAGE = `tellsweep <folder or file>... [options]
                    files (untracked and added to .gitignore, never deleted). Copy and design are left alone.
   --dry-run        with --fix, say what would change and change nothing
   --fail-on <P>    exit 1 when there is a finding at this level or worse: P0 (default), P1, P2 or none
-  --format <f>     text (default), json, or github (annotations on a pull request)
+  --format <f>     text (default), json, github (annotations on a pull request), or sarif (for
+                   GitHub code scanning and other dashboards)
   --json           the same as --format json
   --changed <ref>  report only lines changed since <ref> (a branch, tag or commit), plus uncommitted
                    changes: the way to adopt tellsweep on an old repository
   --require-reason a tellsweep-ok waiver keeps a finding only when it says why, in three words or more
                    (tellsweep-ok emoji-log: the emoji are the brand); one that doesn't is a P1 finding
-                   of its own (waiver-no-reason). For strict CI.`;
+                   of its own (waiver-no-reason). For strict CI.
+  --baseline <f>   leave out findings already recorded in this baseline file, so CI fails only on new
+                   ones. Findings are matched by rule, file and text, not line, so moved code stays known.
+                   P0 findings are always reported.
+  --write-baseline <f>
+                   record today's findings (all but P0) in a baseline file and exit 0
+  --list-rules     every rule: its severity, id and what it catches (--format json for JSON)
+  --explain <rule> what one rule catches and how to fix it`;
 
 const UNTRACK = new Set(['ai-tool-file', 'committed-env-file', 'backup-file']);
 
@@ -164,6 +175,7 @@ const isMain = () => { try { return import.meta.url === pathToFileURL(realpathSy
 if (process.argv[1] && isMain()) {
   const args = process.argv.slice(2), targets = [];
   let format = 'text', failOn = 'P0', fix = false, dryRun = false, changedRef = null, requireReason = false, bad = null;
+  let baselineFile = null, writeBaseline = null, listRules = false, explain = null;
   for (let i = 0; i < args.length; i++) {
     const a = args[i], value = () => (a.includes('=') ? a.split('=')[1] : args[++i]);
     if (a === '--json') format = 'json';
@@ -173,16 +185,43 @@ if (process.argv[1] && isMain()) {
     else if (a === '--dry-run') dryRun = true;
     else if (a === '--require-reason') requireReason = true;
     else if (a.startsWith('--changed')) changedRef = value();
+    else if (a.startsWith('--write-baseline')) writeBaseline = value();
+    else if (a.startsWith('--baseline')) baselineFile = value();
+    else if (a === '--list-rules') listRules = true;
+    else if (a.startsWith('--explain')) explain = value() ?? '';
     else if (a === '--help' || a === '-h') { console.log(USAGE); process.exit(0); }
     else if (a.startsWith('--')) bad = `unknown option ${a}`;
     else targets.push(a);
   }
-  if (!['text', 'json', 'github'].includes(format)) bad = `--format is text, json or github, not ${format}`;
+  if (!['text', 'json', 'github', 'sarif'].includes(format)) bad = `--format is text, json, github or sarif, not ${format}`;
+  if (listRules) {
+    const rows = Object.entries(RULES).map(([id, [severity, what, fix]]) => ({ id, severity, what, fix }))
+      .sort((a, b) => a.severity.localeCompare(b.severity) || a.id.localeCompare(b.id));
+    console.log(format === 'json' ? JSON.stringify(rows, null, 1) : rows.map((r) => `${r.severity}  ${r.id.padEnd(26)} ${r.what}`).join('\n') + `\n\n${rows.length} rules. tellsweep --explain <rule> for one.`);
+    process.exit(0);
+  }
+  if (explain !== null) {
+    const r = RULES[explain];
+    if (!r) { console.log(`no rule called "${explain}". tellsweep --list-rules shows them all.`); process.exit(2); }
+    console.log(`${explain} (${r[0]})\n\n${r[1]}\n\nFix: ${r[2]}`);
+    process.exit(0);
+  }
+  if (baselineFile === undefined || baselineFile === '' || writeBaseline === undefined || writeBaseline === '') bad = '--baseline and --write-baseline need a file name';
+  if (writeBaseline && fix) bad = '--write-baseline records findings; run --fix on its own';
   if (!['P0', 'P1', 'P2', 'none'].includes(failOn)) bad = `--fail-on is P0, P1, P2 or none, not ${failOn}`;
   if (changedRef && fix) bad = '--fix works on whole files, so it does not combine with --changed; run it on its own';
   if (changedRef === undefined || changedRef === '') bad = '--changed needs a branch, tag or commit to compare with';
   if (bad || !targets.length) { console.log((bad ? bad + '\n\n' : '') + USAGE); process.exit(2); }
 
+  let baseline = null;
+  if (baselineFile) {
+    try { baseline = JSON.parse(readFileSync(baselineFile, 'utf8')); } catch (e) {
+      console.error(`tellsweep: can't read the baseline ${baselineFile} (${e.code === 'ENOENT' ? 'no such file; make one with --write-baseline' : e.message})`); process.exit(2);
+    }
+  }
+  const known = baseline ? baselineFilter(baseline) : null;
+  // a finding's path as seen from where tellsweep runs: the target folder, then the file inside it
+  const prefixOf = (t) => (statSync(t).isDirectory() ? t : join(t, '..')).split('\\').join('/').replace(/^\.\/|\/$/g, '') || '.';
   const all = [];
   const scan = (t) => { const files = targetFiles(t); return { files, findings: lint(files, { root: files.some((f) => /\.html?$/i.test(f.path)) ? siteRoot(t) : undefined, requireReason }) }; };
   for (const t of targets) {
@@ -191,15 +230,19 @@ if (process.argv[1] && isMain()) {
     if (changedRef && !changed) { console.error(`tellsweep: can't compare ${t} with ${changedRef} (is it a git checkout with that ref fetched?)`); process.exit(2); }
     const only = changed ? onChanged(changed) : () => true;
     findings = findings.filter(only);
+    let dropped = 0;
+    if (known) { const before = findings.length; findings = findings.filter((f) => known(f, prefixOf(t))); dropped = before - findings.length; }
     let fixed = [];
     if (fix) {
       fixed = applyFixes(t, files, findings, dryRun, requireReason);
-      if (!dryRun && fixed.length) { ({ files, findings } = scan(t)); findings = findings.filter(only); }
+      if (!dryRun && fixed.length) { ({ files, findings } = scan(t)); findings = findings.filter(only); if (known) { const k = baselineFilter(baseline); findings = findings.filter((f) => k(f, prefixOf(t))); } }
     }
-    all.push({ target: t, files: files.length, findings, ...(fix ? { fixed } : {}) });
+    all.push({ target: t, prefix: prefixOf(t), files: files.length, findings, ...(fix ? { fixed } : {}), ...(known ? { inBaseline: dropped } : {}) });
+    if (writeBaseline) continue;
     if (format === 'text') {
       if (fixed.length) { console.log(`\n${t}  --fix${dryRun ? ' --dry-run' : ''}`); for (const n of fixed) console.log(`  ${n}`); }
       report(t, files, findings);
+      if (dropped) console.log(`  (${dropped} more already in the baseline)`);
     }
     if (format === 'github') for (const f of findings) {
       const file = f.file ? join(statSync(t).isDirectory() ? t : join(t, '..'), f.file).split('\\').join('/') : null;
@@ -207,7 +250,15 @@ if (process.argv[1] && isMain()) {
       console.log(`::${ANNOTATION[f.severity]}${where}title=${escProp(`tellsweep ${f.id} (${f.severity})`)}::${esc(`${RULES[f.id][1]} ${RULES[f.id][2]}\n${f.snippet}`)}`);
     }
   }
-  if (format === 'json') console.log(JSON.stringify(all, null, 1));
+  if (writeBaseline) {
+    const b = makeBaseline(all);
+    writeFileSync(writeBaseline, JSON.stringify(b, null, 1) + '\n');
+    const n = Object.values(b.findings).reduce((a, c) => a + c, 0), p0 = all.reduce((a, s) => a + s.findings.filter((f) => f.severity === 'P0').length, 0);
+    console.log(`wrote ${writeBaseline}: ${n} known finding${n === 1 ? '' : 's'}${p0 ? `. ${p0} P0 finding${p0 === 1 ? ' was' : 's were'} left out: fix ${p0 === 1 ? 'it' : 'them'}, a baseline won't hide ${p0 === 1 ? 'it' : 'them'}` : ''}`);
+    process.exit(0);
+  }
+  if (format === 'json') console.log(JSON.stringify(all.map(({ prefix, ...s }) => s), null, 1));
+  if (format === 'sarif') console.log(JSON.stringify(sarif(all, RULES, JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version), null, 1));
   if (format === 'text') {
     const seen = [...new Set(all.flatMap((s) => s.findings.map((f) => f.id)))];
     if (seen.length) { console.log('\nWhat they mean:'); for (const id of Object.keys(RULES).filter((k) => seen.includes(k))) console.log(`  ${id}: ${RULES[id][1]} ${RULES[id][2]}`); }

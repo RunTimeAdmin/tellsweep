@@ -31,8 +31,12 @@ node tellsweep.mjs <folder or file>...        # from a clone
 | `--fix` | Removes debris: chat preambles and sign-off lines, ChatGPT citation markers, comments written to the chat, box-drawing banners (the section name stays). Committed AI-tool, backup (`.bak`, `.orig`) and `.env` files are untracked and added to `.gitignore`, never deleted. Copy and design are never touched |
 | `--dry-run` | With `--fix`: say what would change, change nothing |
 | `--fail-on P0\|P1\|P2\|none` | Exit 1 on a finding at this level or worse. Default `P0` |
-| `--format text\|json\|github` | `github` prints annotations that show on a pull request's lines. `--json` is short for `--format json` |
+| `--format text\|json\|github\|sarif` | `github` prints annotations that show on a pull request's lines. `sarif` is for GitHub code scanning and other dashboards. `--json` is short for `--format json` |
 | `--changed <ref>` | Report only lines changed since a branch, tag or commit (from where it forked off), plus uncommitted work and new files. The way to adopt tellsweep on an old repository without a wall of findings |
+| `--write-baseline <file>` | Record today's findings in a baseline file, all but P0. Commit it |
+| `--baseline <file>` | Leave out findings the baseline already has, so CI fails only on new ones. Findings match by rule, file and text, not line number, so moving code around doesn't make them new. P0 findings always show. Run with the same path you wrote the baseline with |
+| `--list-rules` | Every rule with its severity and what it catches (`--format json` for JSON) |
+| `--explain <rule>` | What one rule catches and how to fix it |
 | `--require-reason` | For strict CI: a `tellsweep-ok` waiver keeps a finding only when it says why, in three words or more. One that doesn't keeps nothing and is reported as `waiver-no-reason` (P1). See [Keeping something on purpose](#keeping-something-on-purpose) |
 
 Exit code 1 when a finding reaches the `--fail-on` level, 2 for a usage mistake, 0 otherwise, so it can gate a
@@ -49,6 +53,20 @@ deploy or a CI step. Run the tests with `node --test`.
     path: .
     fail-on: P0         # P1 or P2 to be stricter, none to only annotate
     changed-only: true  # on pull requests, only the lines they change
+    # baseline: .tellsweep-baseline.json   # or: fail only on findings that aren't in this file
+```
+
+`changed-only` and `baseline` are two ways to adopt tellsweep on an old repository. `changed-only` looks at the
+lines a pull request touches. A baseline looks at the whole repo but forgives what was there when you wrote it,
+which also covers whole-file findings such as committed tool files.
+
+For GitHub code scanning, write SARIF and upload it:
+
+```yaml
+- run: npx tellsweep . --format sarif --fail-on none > tellsweep.sarif   # SARIF needs 0.5.0 or later
+- uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: tellsweep.sarif
 ```
 
 Findings show as annotations on the pull request. A full workflow is in
@@ -451,7 +469,7 @@ from [stop-slop](https://github.com/hardikpandya/stop-slop) by Hardik Pandya (co
 [skill-deslop](https://github.com/stephenturner/skill-deslop) by Stephen D. Turner (commit a906154) and
 [humanizer](https://github.com/blader/humanizer) by Siqi Chen (commit a32f244), and the `say goodbye to`,
 `we've got you covered`, `everything you need to` and `all in one place` lines in `slop-copy` come from check 19 in
-Hallmark's `sloplint.mjs` (commit 04977e1). The contrast (`isn't X. It's Y`), setup and sourceless-claim phrases in `prose-ai-phrases`, and the five-a-file line of `emdash-prose`, come from the pattern list in `skills/no-ai-slop/SKILL.md` of [no-ai-slop](https://github.com/petergyang/no-ai-slop) by Peter Yang (commit 000650b); all MIT License. `bold-label-list`, `title-case-heading`, the spaced en dash in `emdash-prose`, `You're absolutely right` and `Want me to...?` in `chat-signoff`, the knowledge-limit lines in `ai-self-reference`, and the closer, saying, run-up, inflation, sales and overused-word phrases in `prose-ai-phrases` turn sections 2 to 5, 8, 12, 13, 16, 19, 20, 22, 23 and 25 of Humanizer's `SKILL.md` (same commit, MIT License) into static checks. The code and thresholds are new. `section-label-comment` turns the "empty labels" entry of `skills/antislop-code/SKILL.md` in [anti-slop](https://github.com/miqdadbadjuber/anti-slop) by Miqdad Badjuber (commit aff9f88, MIT License) into a check, and the `supercharge`, `next-level`, `unparalleled`, `synergy`, `holistic`, `bespoke`, `look no further`, `buckle up` and `secret sauce` phrases in `prose-ai-phrases` come from the word lists in `tools/deslop.py` of [SlopMonster](https://github.com/ItsssssJack/SlopMonster) by Jack Roberts (commit 3fc9787, MIT License); the stop-slop phrases added at the same time (`here's why`, `Full stop.`, `this matters because`) are from the commit credited above. The code is new. The local-state paths in `ai-tool-file` come from `examples/agent.gitignore` in [agent-gitignore](https://github.com/Leawind/agent-gitignore) by Leawind (commit 7f4a19a, MIT License) and the path table in `data.js` of [chatleak](https://github.com/jay-tank/chatleak) by Jay Tank (commit b48d1bf, MIT License), which is also where reading chat transcripts for keys comes from. The MCP rules follow the advice in OWASP's MCP security cheat sheet (pin versions, keep keys out of config); the code and the sample of 286 committed configs behind them are new. Copies of the licenses whose lists or patterns are reused are in
+Hallmark's `sloplint.mjs` (commit 04977e1). The contrast (`isn't X. It's Y`), setup and sourceless-claim phrases in `prose-ai-phrases`, and the five-a-file line of `emdash-prose`, come from the pattern list in `skills/no-ai-slop/SKILL.md` of [no-ai-slop](https://github.com/petergyang/no-ai-slop) by Peter Yang (commit 000650b); all MIT License. `bold-label-list`, `title-case-heading`, the spaced en dash in `emdash-prose`, `You're absolutely right` and `Want me to...?` in `chat-signoff`, the knowledge-limit lines in `ai-self-reference`, and the closer, saying, run-up, inflation, sales and overused-word phrases in `prose-ai-phrases` turn sections 2 to 5, 8, 12, 13, 16, 19, 20, 22, 23 and 25 of Humanizer's `SKILL.md` (same commit, MIT License) into static checks. The code and thresholds are new. `section-label-comment` turns the "empty labels" entry of `skills/antislop-code/SKILL.md` in [anti-slop](https://github.com/miqdadbadjuber/anti-slop) by Miqdad Badjuber (commit aff9f88, MIT License) into a check, and the `supercharge`, `next-level`, `unparalleled`, `synergy`, `holistic`, `bespoke`, `look no further`, `buckle up` and `secret sauce` phrases in `prose-ai-phrases` come from the word lists in `tools/deslop.py` of [SlopMonster](https://github.com/ItsssssJack/SlopMonster) by Jack Roberts (commit 3fc9787, MIT License); the stop-slop phrases added at the same time (`here's why`, `Full stop.`, `this matters because`) are from the commit credited above. The code is new. The local-state paths in `ai-tool-file` come from `examples/agent.gitignore` in [agent-gitignore](https://github.com/Leawind/agent-gitignore) by Leawind (commit 7f4a19a, MIT License) and the path table in `data.js` of [chatleak](https://github.com/jay-tank/chatleak) by Jay Tank (commit b48d1bf, MIT License), which is also where reading chat transcripts for keys comes from. The MCP rules follow the advice in OWASP's MCP security cheat sheet (pin versions, keep keys out of config); the code and the sample of 286 committed configs behind them are new. The baseline (fingerprints that ignore line numbers, so CI fails only on new findings) follows [Slopscore](https://github.com/jman4162/slopscore) by jman4162 (commit 8696326, MIT License); the code is new. Copies of the licenses whose lists or patterns are reused are in
 `LICENSES/`.
 
 ## Security
