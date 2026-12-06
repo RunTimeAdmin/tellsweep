@@ -1,0 +1,2 @@
+# the benchmark samples are compared byte for byte, so keep their line endings as written
+bench/samples/** text eol=lf

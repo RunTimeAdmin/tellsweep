@@ -23,14 +23,29 @@ function gitFiles(dir) {
 /* the files a target holds that some check reads. HTML and CSS are read as before: everywhere but dot folders and
    node_modules. Other files go to the rules in src/rules/ that ask for them, minus what .gitignore leaves out and
    anything over 1 MB (generated); dot folders only for rules marked dotfiles, since that is where tools keep state. */
+/* .tellsweepignore at the folder's root: paths tellsweep skips, such as test fixtures full of tells on purpose.
+   One pattern a line, relative to that root; # starts a comment; * matches within a folder name, ** across
+   folders, and a trailing / or a plain folder name skips everything under it. */
+export function ignoreMatcher(text) {
+  const res = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => {
+    const body = l.replace(/^\//, '').replace(/\/$/, '').replace(/[.+^${}()|[\]\\]/g, '\\$&')
+      .replace(/\*\*\/?/g, '\0').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]').replace(/\0/g, '.*');
+    return new RegExp(`^${body}(?:/|$)`);
+  });
+  return (rel) => res.some((re) => re.test(rel));
+}
+
 function targetFiles(target) {
   const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..');
   if (!isDir) return [{ path: basename(target), text: readFileSync(target, 'utf8') }];
   const committed = gitFiles(target), list = [];
+  const ignoreFile = join(target, '.tellsweepignore');
+  const ignored = existsSync(ignoreFile) ? ignoreMatcher(readFileSync(ignoreFile, 'utf8')) : () => false;
   const walk = (dir, inDot) => {
     for (const name of readdirSync(dir)) {
       if (name === '.git' || name === 'node_modules') continue;
       const p = join(dir, name), rel = relative(root, p).split('\\').join('/'), dot = inDot || name.startsWith('.');
+      if (ignored(rel)) continue;
       const st = statSync(p);
       if (st.isDirectory()) { walk(p, dot); continue; }
       if (!dot && isSiteFile(rel)) { list.push({ path: rel, text: readFileSync(p, 'utf8') }); continue; }

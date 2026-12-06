@@ -6,4 +6,5 @@
 - [ ] A test with a case it catches and a near miss it leaves alone
 - [ ] A row in the README rule table
 - [ ] Credit and license in `LICENSES/` if it adapts someone else's work
-- [ ] `node --test` passes
+- [ ] A before-and-after sample in `bench/samples/` (and `bench/samples/manifest.json`)
+- [ ] `node --test` passes, and `node bench/corpus.mjs --check` shows no new hits on human code

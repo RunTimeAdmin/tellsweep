@@ -19,3 +19,17 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: node --test
+  corpus:
+    # tellsweep over pre-2022 releases of human-written projects: fails if a tell rule fires more often than
+    # bench/corpus-results.json records (see bench/corpus.mjs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: bench/.cache
+          key: corpus-${{ hashFiles('bench/corpus.json') }}
+      - run: node bench/corpus.mjs --check
