@@ -124,5 +124,68 @@
     ],
     "fix": false,
     "note": "No auto-fix: someone has to check the code works and say what it does."
+  },
+  "backup-file": {
+    "expect": [
+      "backup-file"
+    ],
+    "fix": "untrack",
+    "note": "--fix untracks the backup and adds it to .gitignore; it stays on disk. Delete it if git history is enough."
+  },
+  "ai-report-doc": {
+    "expect": [
+      "ai-report-doc"
+    ],
+    "fix": false,
+    "note": "No auto-fix: move what is still true into the README or changelog, then delete it."
+  },
+  "builder-readme": {
+    "expect": [
+      "builder-readme"
+    ],
+    "fix": false,
+    "note": "No auto-fix: a person writes the real README."
+  },
+  "stand-in-comment": {
+    "expect": [
+      "stand-in-comment"
+    ],
+    "fix": false,
+    "note": "No auto-fix: the stand-in needs the real code."
+  },
+  "fake-latency": {
+    "expect": [
+      "fake-latency"
+    ],
+    "fix": false,
+    "note": "No auto-fix: call the real service or drop the delay."
+  },
+  "change-label-comment": {
+    "expect": [
+      "change-label-comment"
+    ],
+    "fix": false,
+    "note": "No auto-fix: the comment may hold a reason worth keeping."
+  },
+  "emdash-comment": {
+    "expect": [
+      "emdash-comment"
+    ],
+    "fix": false,
+    "note": "No auto-fix: comments are copy, and --fix never rewrites copy."
+  },
+  "done-heading": {
+    "expect": [
+      "done-heading"
+    ],
+    "fix": false,
+    "note": "No auto-fix: headings are copy."
+  },
+  "emdash-prose": {
+    "expect": [
+      "emdash-prose"
+    ],
+    "fix": false,
+    "note": "No auto-fix: prose is copy, and --fix never rewrites copy."
   }
 }

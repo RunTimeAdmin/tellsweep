@@ -19,6 +19,15 @@ import boxDrawingDivider from './box-drawing-divider.mjs';
 import emojiLog from './emoji-log.mjs';
 import localPathLeak from './local-path-leak.mjs';
 import hedgingComment from './hedging-comment.mjs';
+import backupFile from './backup-file.mjs';
+import aiReportDoc from './ai-report-doc.mjs';
+import standInComment from './stand-in-comment.mjs';
+import fakeLatency from './fake-latency.mjs';
+import changeLabelComment from './change-label-comment.mjs';
+import emdashComment from './emdash-comment.mjs';
+import doneHeading from './done-heading.mjs';
+import builderReadme from './builder-readme.mjs';
+import emdashProse from './emdash-prose.mjs';
 
 export default [
   // left behind by AI tools
@@ -33,6 +42,9 @@ export default [
   boxDrawingDivider,
   emojiLog,
   localPathLeak,
+  backupFile,
+  aiReportDoc,
+  builderReadme,
   // code
   elidedCode,
   placeholderValue,
@@ -40,7 +52,13 @@ export default [
   pyUndeclaredImport,
   stubComment,
   hedgingComment,
+  standInComment,
+  fakeLatency,
+  changeLabelComment,
+  emdashComment,
   // prose
   proseAiPhrases,
   mdEmojiHeading,
+  doneHeading,
+  emdashProse,
 ];
