@@ -110,5 +110,19 @@
     ],
     "fix": false,
     "note": "Site rules flag the stock look and copy; rewriting it is the author's call, so none of these have an auto-fix."
+  },
+  "local-path-leak": {
+    "expect": [
+      "local-path-leak"
+    ],
+    "fix": false,
+    "note": "No auto-fix: the right relative path is the author's call."
+  },
+  "hedging-comment": {
+    "expect": [
+      "hedging-comment"
+    ],
+    "fix": false,
+    "note": "No auto-fix: someone has to check the code works and say what it does."
   }
 }

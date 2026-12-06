@@ -35,6 +35,7 @@ node tellsweep.mjs <folder or file>...        # from a clone
 | `--fail-on P0\|P1\|P2\|none` | Exit 1 on a finding at this level or worse. Default `P0` |
 | `--format text\|json\|github` | `github` prints annotations that show on a pull request's lines. `--json` is short for `--format json` |
 | `--changed <ref>` | Report only lines changed since a branch, tag or commit (from where it forked off), plus uncommitted work and new files. The way to adopt tellsweep on an old repository without a wall of findings |
+| `--require-reason` | For strict CI: a `tellsweep-ok` waiver keeps a finding only when it says why, in three words or more. One that doesn't keeps nothing and is reported as `waiver-no-reason` (P1). See [Keeping something on purpose](#keeping-something-on-purpose) |
 
 Exit code 1 when a finding reaches the `--fail-on` level, 2 for a usage mistake, 0 otherwise, so it can gate a
 deploy or a CI step. Run the tests with `node --test`.
@@ -107,8 +108,10 @@ turn the "before" into exactly the "after". Run `node bench/samples.mjs` for thi
 | `prose-ai-phrases` | `prose-ai-phrases` | yes | no (a person decides) |
 | `md-emoji-heading` | `md-emoji-heading` | yes | no (a person decides) |
 | `landing-page` | `purple-gradient`, `slop-copy`, `fake-urgency`, `gradient-text` | yes | no (a person decides) |
+| `local-path-leak` | `local-path-leak` | yes | no (a person decides) |
+| `hedging-comment` | `hedging-comment` | yes | no (a person decides) |
 
-17 of 17 samples pass.
+19 of 19 samples pass.
 
 `secret-in-code` isn't in the set because a key-shaped string in a public repo trips every secret scanner. Its tests
 build fake keys at run time instead.
@@ -120,7 +123,7 @@ tools were common, so every finding there was earned by human code.
 
 | Project | Release | Files read | Tell findings | Site findings |
 |---|---|---|---|---|
-| Django | 3.2 | 3,774 | 1 | 382 |
+| Django | 3.2 | 3,774 | 4 | 382 |
 | Flask | 2.0.1 | 213 | 0 | 4 |
 | Requests | 2.26.0 | 71 | 1 | 15 |
 | Express | 4.17.1 | 186 | 0 | 19 |
@@ -129,10 +132,11 @@ tools were common, so every finding there was earned by human code.
 | Cobra | 1.2.1 | 73 | 0 | 0 |
 | ripgrep | 13.0.0 | 123 | 0 | 0 |
 
-Across 5,123 files, the 17 tell rules for code, docs and repos report 3 findings. None is P0. All three are
-imports that really are undeclared: `sphinx` in Django's docs extension, `pygments` in the docs theme for
-Requests, and `memory-fs` in one Vue test. So there are no outright false alarms, though none of the three is AI
-debris either.
+Across 5,123 files, the 19 tell rules for code, docs and repos report 6 findings. None is P0. Three are imports
+that really are undeclared: `sphinx` in Django's docs extension, `pygments` in the docs theme for Requests, and
+`memory-fs` in one Vue test. The other three are `local-path-leak` (P2) in Django's `django-admin` docs, which show
+a real Django developer's home folder (`/Users/<name>/Code/...`). So there are no outright false alarms, though none
+of the six is AI debris either. The rules catch the mistake, not who made it.
 
 The site rules report 566 findings, mostly in Django's admin and Vue's examples. They check HTML and CSS quality
 (missing labels, straight quotes, no meta description) as well as the stock AI look. Most of those findings are
@@ -167,6 +171,9 @@ Pull requests that add releases to `bench/corpus.json` are welcome.
 | P2 | `prose-ai-phrases` | Three or more in one file: `in today's fast-paced world`, `let's dive in`, `a testament to`, `it's worth noting`, `let that sink in`, and the `slop-copy` words |
 | P2 | `md-emoji-heading` | A Markdown heading that opens with an emoji, `## 🚀 Getting started`, or three or more bullets that do, `- ✅ Fast` |
 | P2 | `py-undeclared-import` | A Python import no requirements file, `pyproject.toml`, `setup.py`, `setup.cfg` or `Pipfile` declares (once a run; it may be optional) |
+| P2 | `local-path-leak` | A path on someone's own computer: `/Users/<name>/Projects/...`, `/home/<name>/code/...`, `C:\Users\<name>\Documents\...` (stand-in names such as `user` or `runner`, and tests, aside) |
+| P2 | `hedging-comment` | A comment that hopes instead of explains: `// This should work now`, `# hopefully this fixes it`, `# not sure if this is right`, `# you may need to adjust this` (tests aside) |
+| P1 | `waiver-no-reason` | Only with `--require-reason`: a `tellsweep-ok` waiver that doesn't say why |
 
 ### Sites (HTML and CSS)
 
@@ -288,11 +295,18 @@ Pull requests that add releases to `bench/corpus.json` are welcome.
 | P2 | `fake-disabled` | A button, link or input with a `disabled` class but no `disabled` or `aria-disabled` attribute |
 | P2 | `text-justify` | `text-align: justify` |
 
-To keep something on purpose, put a comment holding `tellsweep-ok <rule>` (one or more rule names, then any reason)
-on the finding's line or the line above it, or `tellsweep-ok-file <rule>` anywhere in a file to pass those rules
-in the whole file (for a document that lists tells on purpose): `/* tellsweep-ok gradient-text: the house neon fade */` in CSS,
-`<!-- tellsweep-ok slop-copy: a real door -->` in HTML. It passes only the rules it names. The older
-`deslop-ok` spelling still works.
+### Keeping something on purpose
+
+To keep something on purpose, put a comment holding `tellsweep-ok <rule>: <why>` (one or more rule names, then the
+reason) on the finding's line or the line above it, or `tellsweep-ok-file <rule>: <why>` anywhere in a file to pass
+those rules in the whole file (for a document that lists tells on purpose): `/* tellsweep-ok gradient-text: the house neon fade */`
+in CSS, `<!-- tellsweep-ok slop-copy: a real door is unlocked here -->` in HTML. It passes only the rules it names. The
+older `deslop-ok` spelling still works.
+
+The reason is optional by default. With `--require-reason` (or `require-reason: true` in the Action, in releases after v0.1.0) a waiver keeps
+a finding only when its reason runs to three words or more, so a reviewer can see why the rule was switched off.
+A bare waiver then keeps nothing and is a `waiver-no-reason` finding (P1) of its own. A file of tests about
+waivers can say so: `tellsweep-ok-file waiver-no-reason: tests of bare waivers`.
 
 Each finding has a file, a line and a snippet. The checks are pattern matches, so read the snippet before you
 change anything: "the door is unlocked" in a bar's opening hours is not marketing copy.
@@ -384,8 +398,9 @@ The wider forms in `elided-code` (`other methods remain the same`, `omitted for 
 `elided_code_comment` patterns (same commit and license). `prompt-echo-comment`, `box-drawing-divider` and
 `emoji-log` turn the `SLOP-COD-001` and `SLOP-COD-002` checks in `skills/unprompted/scripts/slop-audit.mjs` of
 [unprompted](https://github.com/mocasus/unprompted) by mocasus (commit f95fbbe, MIT License) into new code, with
-Unicode box-drawing lines in place of its ASCII banners. `committed-env-file` follows the idea of `no-dotenv` in
-[secretlint](https://github.com/secretlint/secretlint) by azu (commit 1ef7689, MIT License) and the Rust `todo!()`
+Unicode box-drawing lines in place of its ASCII banners. `committed-env-file` and `local-path-leak` follow the
+ideas of `no-dotenv` and `no-homedir` in [secretlint](https://github.com/secretlint/secretlint) by azu (commit 1ef7689,
+MIT License), `hedging-comment` narrows KarpeSlop's `HEDGING_COMMENT` pattern (same commit and license as above), and the Rust `todo!()`
 case of `stub-comment` follows `rust_todo_macro` in [AI-SLOP-Detector](https://github.com/flamehaven01/AI-SLOP-Detector)
 by Flamehaven Labs (commit 89c75a8, MIT License); the code for both is new. The later `prose-ai-phrases` phrases come
 from [stop-slop](https://github.com/hardikpandya/stop-slop) by Hardik Pandya (commit 8da1f03),

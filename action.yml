@@ -16,6 +16,11 @@ inputs:
       On a pull request, report only the lines it changes (needs actions/checkout with fetch-depth 0).
       Other events check everything.
     default: 'false'
+  require-reason:
+    description: >
+      Waivers (tellsweep-ok comments) keep a finding only when they say why, in three words or more;
+      a waiver without a reason is reported as waiver-no-reason (P1). For strict CI.
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -25,9 +30,11 @@ runs:
         TELLSWEEP_PATH: ${{ inputs.path }}
         TELLSWEEP_FAIL_ON: ${{ inputs.fail-on }}
         TELLSWEEP_CHANGED_ONLY: ${{ inputs.changed-only }}
+        TELLSWEEP_REQUIRE_REASON: ${{ inputs.require-reason }}
       # findings show as annotations on the pull request's changed lines
       run: |
         args=("$TELLSWEEP_PATH" --format github --fail-on "$TELLSWEEP_FAIL_ON")
+        if [ "$TELLSWEEP_REQUIRE_REASON" = "true" ]; then args+=(--require-reason); fi
         if [ "$TELLSWEEP_CHANGED_ONLY" = "true" ] && [ -n "$GITHUB_BASE_REF" ]; then
           git fetch --no-tags --quiet origin "$GITHUB_BASE_REF" || true
           args+=(--changed "origin/$GITHUB_BASE_REF")

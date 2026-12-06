@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RULES, SITE_RULES, fileRules, ruleProblems, lintFiles, lint } from '../src/engine.mjs';
+import { RULES, SITE_RULES, fileRules, ruleProblems, lintFiles, lint, fixFiles } from '../src/engine.mjs';
+import { waivers, hasReason } from '../src/waivers.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), top = join(here, '..');
 const readme = readFileSync(join(top, 'README.md'), 'utf8');
@@ -65,4 +66,38 @@ test('lint sends only HTML and CSS to the site checks, and sorts P0 first', () =
   const files = [{ path: 'a.md', text: 'THIS IS LOUD' }, { path: 'a.css', text: '.x { background: #4f46e5; }' }];
   const found = lint(files, { rules: [shout] });
   assert.deepEqual(found.map((f) => f.id).slice(0, 2), ['ai-default-indigo', 'test-shout']);
+});
+
+test('waivers read the reason after the rule names', () => {
+  const w = (text) => waivers([{ path: 'a', text }])[0];
+  assert.deepEqual(w('/* tellsweep-ok gradient-text: the house neon fade */').ids, ['gradient-text']);
+  assert.equal(w('/* tellsweep-ok gradient-text: the house neon fade */').reason, 'the house neon fade');
+  assert.equal(w('// deslop-ok emoji-log -- the CLI output is branded').reason, 'the CLI output is branded');
+  assert.equal(w('<!-- tellsweep-ok slop-copy --> more text').reason, '');
+  assert.equal(w('x(\'/* tellsweep-ok a-b */\'), \'c-d\');').reason, ''); // the reason ends with the comment
+  assert.ok(hasReason(w('# tellsweep-ok-file a-b: lists tells on purpose')));
+  assert.ok(!hasReason(w('# tellsweep-ok a-b: ok')));
+  assert.ok(!hasReason(w('# tellsweep-ok a-b, c-d')));
+});
+
+test('requireReason: a waiver without a reason keeps nothing and is a waiver-no-reason finding', () => {
+  const files = [{ path: 'a.md', text: '<!-- tellsweep-ok test-shout -->\nTHIS IS LOUD\n\n<!-- tellsweep-ok test-shout: a real heading -->\nLOUD WITH A REASON\n' }];
+  assert.deepEqual(lint(files, { rules: [shout] }).map((f) => f.id), []);
+  const strict = lint(files, { rules: [shout], requireReason: true });
+  assert.deepEqual(strict.map((f) => [f.id, f.line]), [['waiver-no-reason', 1], ['test-shout', 2]]);
+  // the site checks follow it too
+  const css = [{ path: 'a.css', text: '/* tellsweep-ok ai-default-indigo */\n.x { background: #4f46e5; }\n' }];
+  assert.deepEqual(lint(css).map((f) => f.id), []);
+  assert.deepEqual(lint(css, { requireReason: true }).map((f) => f.id).sort(), ['ai-default-indigo', 'waiver-no-reason']);
+  const reasoned = [{ path: 'a.css', text: '/* tellsweep-ok ai-default-indigo: the brand colour since 2015 */\n.x { background: #4f46e5; }\n' }];
+  assert.deepEqual(lint(reasoned, { requireReason: true }), []);
+  // a file of tests about waivers can pass the check itself, with a reason
+  const tests = [{ path: 'b.md', text: '<!-- tellsweep-ok-file waiver-no-reason: tests of bare waivers -->\n<!-- tellsweep-ok test-shout -->\nTHIS IS LOUD\n' }];
+  assert.deepEqual(lint(tests, { rules: [shout], requireReason: true }).map((f) => f.id), ['test-shout']);
+});
+
+test('fixFiles under requireReason cleans what a bare waiver no longer keeps', () => {
+  const files = [{ path: 'a.md', text: 'Text.\n\n<!-- tellsweep-ok chat-signoff -->\nI hope this helps!\n' }];
+  assert.deepEqual(fixFiles(files), []);
+  assert.equal(fixFiles(files, { requireReason: true }).length, 1);
 });

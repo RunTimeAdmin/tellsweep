@@ -1,4 +1,5 @@
 // node --test   (from the tellsweep folder)
+// tellsweep-ok-file waiver-no-reason: these tests check bare waivers on purpose
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
@@ -498,7 +499,7 @@ test('a deslop-ok comment keeps a finding on its own line or the next, for the r
   hasNot(css('h1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; } /* deslop-ok gradient-text: house fade */'), 'gradient-text');
   hasNot(css('/* deslop-ok gradient-text */\nh1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; }'), 'gradient-text');
   has(css('/* deslop-ok gradient-text */\n\nh1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; }'), 'gradient-text'); // two lines down is too far
-  has(css('h1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; } /* deslop-ok caps-tracking */'), 'gradient-text');
+  has(css('h1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; } /* deslop-ok caps-tracking: names another rule */'), 'gradient-text');
   hasNot(page('<p>Open when the door is unlocked.</p><!-- deslop-ok slop-copy: a real door -->'), 'slop-copy');
   hasNot(page('<p>Open when the door is unlocked.</p><!-- tellsweep-ok slop-copy: a real door -->'), 'slop-copy');
   has(page('<p>Unlock seamless workflows.</p>\n<!-- deslop-ok slop-copy -->\n<p>Unlock more.</p>'), 'slop-copy');
