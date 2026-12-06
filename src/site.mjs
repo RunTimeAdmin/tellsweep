@@ -1,21 +1,16 @@
-#!/usr/bin/env node
-// deslop: checks a static site's HTML and CSS for the look and wording of generated sites.
-// The rules come from David's de-slop and Text guidelines (global CLAUDE.md, sections 9 and Text) plus checks
-// adapted from OpenDesign's lint-artifact.ts (Apache-2.0), unslop-anything's detect.js (MIT), ui-ux-pro-max's
-// ux-guidelines.csv (MIT), the Front-End Checklist's rules (MIT), seo-skills (MIT), Hallmark's gates (MIT), Checka11y.css (MIT),
-// A11Y.css (MIT) and stylelint-a11y (MIT), all in LICENSES/. It is greppy on purpose: no dependencies,
-// quick, and every finding carries a snippet so a person can judge it. It reads .html, .htm and .css files only,
-// so copy that a script writes into the page is not checked.
+// The HTML and CSS checks: the look and wording of generated sites, plus accessibility and SEO basics.
+// The rules come from the author's de-slop and Text guidelines plus checks adapted from OpenDesign's lint-artifact.ts
+// (Apache-2.0), unslop-anything's detect.js (MIT), ui-ux-pro-max's ux-guidelines.csv (MIT), the Front-End Checklist's
+// rules (MIT), seo-skills (MIT), Hallmark's gates (MIT), Checka11y.css (MIT), A11Y.css (MIT) and stylelint-a11y (MIT),
+// all in LICENSES/. It is greppy on purpose: no dependencies, quick, and every finding carries a snippet so a person
+// can judge it. It reads .html, .htm and .css files only, so copy that a script writes into the page is not checked.
 //
-//   node deslop.mjs <site folder or file>... [--json]
-//
-// Exit code 1 when anything must be fixed (P0), 0 otherwise.
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, basename } from 'node:path';
-import { pathToFileURL } from 'node:url';
+// These checks share one pass over the site (resolved custom properties, site-wide answers such as "is there a
+// :focus-visible style anywhere"), so they live together here. New checks that read one file at a time go in
+// src/rules/ instead: see CONTRIBUTING.md.
 
 // id: [severity, what it is, what to do]
-export const RULES = {
+export const SITE_RULES = {
   'purple-gradient': ['P0', 'Violet or indigo gradient, the stock AI palette.', 'Use a flat surface or one brand color.'],
   'trust-gradient': ['P0', 'Two-stop blue to cyan "trust" gradient.', 'Use a flat surface or one brand color.'],
   'ai-default-indigo': ['P0', 'Default Tailwind indigo or violet used as a color.', 'Pick the brand accent on purpose.'],
@@ -257,8 +252,8 @@ const lifts = (prop, v) => (prop === 'transform' && /\bscale(?:3d)?\(\s*(?:1\.(?
   || (prop === 'scale' && /^(?:1\.(?:0[2-9]|[1-9])|[2-9])/.test(v.trim())) || (prop === 'translate' && /^\S+\s+-\s*\d/.test(v.trim()));
 
 const blank = (s) => s.replace(/[^\n]/g, ' ');
-const clip = (s) => { const t = String(s).replace(/\s+/g, ' ').trim(); return t.length > 90 ? t.slice(0, 87) + '...' : t; };
-function lineOf(file, at) {
+export const clip = (s) => { const t = String(s).replace(/\s+/g, ' ').trim(); return t.length > 90 ? t.slice(0, 87) + '...' : t; };
+export function lineOf(file, at) {
   if (!file.starts) { file.starts = [0]; for (let i = 0; i < file.text.length; i++) if (file.text[i] === '\n') file.starts.push(i + 1); }
   let lo = 0, hi = file.starts.length - 1;
   while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (file.starts[mid] <= at) lo = mid; else hi = mid - 1; }
@@ -335,7 +330,7 @@ function visibleText(html) {
 // root (folder targets only): { robots: text of robots.txt or null, sitemap: whether a sitemap*.xml sits at the root }
 export function lintSite(files, { root } = {}) {
   const out = [], rules = [];
-  const add = (id, file, at, snippet) => out.push({ severity: RULES[id][0], id, file: file ? file.path : null, line: file && at != null ? lineOf(file, at) : null, snippet: clip(snippet) });
+  const add = (id, file, at, snippet) => out.push({ severity: SITE_RULES[id][0], id, file: file ? file.path : null, line: file && at != null ? lineOf(file, at) : null, snippet: clip(snippet) });
 
   for (const f of files) {
     if (/\.css$/i.test(f.path)) { collectCss(f, f.text, 0, rules); continue; }
@@ -786,67 +781,13 @@ export function lintSite(files, { root } = {}) {
     if (!root.sitemap) add('robots-sitemap', null, null, 'no sitemap.xml');
   }
 
-  /* kept on purpose: a comment holding "deslop-ok <rule> [<rule>...]" passes those rules on its own line and the next */
+  /* kept on purpose: a comment holding "tellsweep-ok <rule> [<rule>...]" (or the older "deslop-ok") passes those rules on its own line and the next */
   const kept = new Map();
-  for (const f of files) for (const m of f.text.matchAll(/deslop-ok((?:[\s,]+[a-z]+(?:-[a-z]+)+)+)/g)) {
+  for (const f of files) for (const m of f.text.matchAll(/(?:tellsweep|deslop)-ok((?:[\s,]+[a-z]+(?:-[a-z]+)+)+)/g)) {
     const line = lineOf(f, m.index);
-    for (const id of m[1].split(/[\s,]+/).filter((x) => RULES[x])) kept.set(`${f.path}|${id}|${line}`, true).set(`${f.path}|${id}|${line + 1}`, true);
+    for (const id of m[1].split(/[\s,]+/).filter((x) => SITE_RULES[x])) kept.set(`${f.path}|${id}|${line}`, true).set(`${f.path}|${id}|${line + 1}`, true);
   }
   const rank = { P0: 0, P1: 1, P2: 2 };
   return out.filter((x) => !kept.has(`${x.file}|${x.id}|${x.line}`)).sort((a, b) => rank[a.severity] - rank[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));
 }
 
-/* command line */
-function siteFiles(target) {
-  const list = [];
-  const walk = (dir) => {
-    for (const name of readdirSync(dir)) {
-      if (name.startsWith('.') || name === 'node_modules') continue;
-      const p = join(dir, name), st = statSync(p);
-      if (st.isDirectory()) walk(p); else if (/\.(?:html?|css)$/i.test(name) && !/\.min\.css$/i.test(name)) list.push(p);
-    }
-  };
-  if (statSync(target).isDirectory()) walk(target); else list.push(target);
-  const root = statSync(target).isDirectory() ? target : join(target, '..');
-  return list.map((p) => ({ path: relative(root, p).split('\\').join('/') || basename(p), text: readFileSync(p, 'utf8') }));
-}
-
-/* what a folder target keeps at its root for crawlers; a single file has no root */
-function siteRoot(target) {
-  if (!statSync(target).isDirectory()) return undefined;
-  const names = readdirSync(target);
-  const robots = names.find((n) => n.toLowerCase() === 'robots.txt');
-  return { robots: robots ? readFileSync(join(target, robots), 'utf8') : null, sitemap: names.some((n) => /^sitemap.*\.xml$/i.test(n)) };
-}
-
-function report(target, files, findings) {
-  const nHtml = files.filter((f) => /\.html?$/i.test(f.path)).length;
-  console.log(`\n${target}  (${nHtml} HTML, ${files.length - nHtml} CSS)`);
-  const shown = new Map(), more = new Map();
-  for (const f of findings) {
-    const key = f.file + '|' + f.id, n = (shown.get(key) || 0) + 1; shown.set(key, n);
-    if (n > 3) { more.set(key, (more.get(key) || 0) + 1); continue; }
-    const where = f.file ? `${f.file}${f.line ? ':' + f.line : ''}` : '(whole site)';
-    console.log(`  ${f.severity}  ${f.id.padEnd(24)} ${where}  ${f.snippet}`);
-    if (n === 3) { const rest = findings.filter((g) => g.file + '|' + g.id === key).length - 3; if (rest > 0) console.log(`      and ${rest} more ${f.id} in ${f.file}`); }
-  }
-  const count = (s) => findings.filter((f) => f.severity === s).length;
-  console.log(findings.length ? `  ${findings.length} findings: ${count('P0')} must fix (P0), ${count('P1')} should fix (P1), ${count('P2')} nice to fix (P2)` : '  clean');
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const args = process.argv.slice(2), json = args.includes('--json'), targets = args.filter((a) => a !== '--json');
-  if (!targets.length) { console.log('node deslop.mjs <site folder or file>... [--json]'); process.exit(2); }
-  const all = [];
-  for (const t of targets) {
-    const files = siteFiles(t), findings = lintSite(files, { root: siteRoot(t) });
-    all.push({ target: t, files: files.length, findings });
-    if (!json) report(t, files, findings);
-  }
-  if (json) console.log(JSON.stringify(all, null, 1));
-  else {
-    const seen = [...new Set(all.flatMap((s) => s.findings.map((f) => f.id)))];
-    if (seen.length) { console.log('\nWhat they mean:'); for (const id of Object.keys(RULES).filter((k) => seen.includes(k))) console.log(`  ${id}: ${RULES[id][1]} ${RULES[id][2]}`); }
-  }
-  process.exit(all.some((s) => s.findings.some((f) => f.severity === 'P0')) ? 1 : 0);
-}

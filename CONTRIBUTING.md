@@ -1,0 +1,78 @@
+# Contributing
+
+tellsweep gets better one tell at a time. If you have seen something that gives away AI-made work, a phrase, a
+layout habit or a file a tool left behind, it belongs here.
+
+## Propose a tell
+
+You don't need to write code. Open an issue with the **Propose a tell** form and give:
+
+- what the tell is, in one sentence
+- a real example (a snippet, a link, a screenshot)
+- a near miss: something that looks like it but is fine, so the rule doesn't cry wolf
+- how sure you are it comes from AI tools rather than plain habit
+
+The near miss matters most. A rule that flags human work gets switched off, and then it catches nothing.
+
+## Add a rule
+
+There are two kinds of check.
+
+**HTML and CSS checks** live in `src/site.mjs`. They share one pass over the whole site (custom properties
+resolved, site-wide answers such as "is there a `:focus-visible` style anywhere"), so they sit together. Add one
+there only if it needs that shared view.
+
+**Every other check** is one file in `src/rules/`, named after the rule. Copy this, fill it in, and add it to
+`src/rules/index.mjs`:
+
+```js
+// src/rules/chat-preamble.mjs
+export default {
+  id: 'chat-preamble',                 // two or more lowercase words joined by hyphens
+  severity: 'P1',                      // P0 must fix, P1 should fix, P2 nice to fix
+  what: 'A chatbot reply pasted in as it came ("Certainly! Here is...").',
+  fix: 'Delete the preamble and keep the content.',
+  files: /\.(?:md|txt)$/i,             // which file paths it reads
+  check(file) {                        // file is { path, text }
+    return [...file.text.matchAll(/^(?:Certainly|Sure|Absolutely)! Here(?:'s| is)\b.*$/gim)]
+      .map((m) => ({ at: m.index, snippet: m[0] }));   // at: where it starts in file.text, for the line number
+  },
+};
+```
+
+```js
+// src/rules/index.mjs
+import chatPreamble from './chat-preamble.mjs';
+export default [
+  chatPreamble,
+];
+```
+
+Then:
+
+1. Add a test in `test/` with at least one case it catches and one near miss it leaves alone. Name the rule in
+   quotes (`'chat-preamble'`) so the catalog test can find it.
+2. Add a row for it to the rule table in `README.md`.
+3. Run `node --test`. The catalog test fails if the rule is malformed, missing from `index.mjs`, the README or the
+   tests, so it tells you what's left.
+
+### Picking a severity
+
+- **P0**: nobody would ship it on purpose: lorem ipsum, a pasted chat preamble, a stray API key, the default
+  Tailwind indigo. It fails the run.
+- **P1**: almost always a tell or a real problem, but a person might have a reason.
+- **P2**: a habit worth a second look. Fine on its own; telling in a crowd.
+
+### Rules of thumb
+
+- Report what you saw, with a snippet. A person should be able to judge each finding without opening the file.
+- Prefer missing a tell to flagging human work.
+- No dependencies. tellsweep runs on plain Node 18 or later and should stay that way.
+- If the rule adapts someone else's list or code, say so in the README's Credit section and put their license in
+  `LICENSES/`.
+
+## Removing debris
+
+Some findings are pure leftovers, like a pasted chat preamble or a tool's scratch file. A rule may offer a
+`remove(file)` function that returns the cleaned text. tellsweep only ever removes debris. It never rewrites copy
+or design, because those calls belong to a person.

@@ -1,0 +1,57 @@
+name: Propose a tell
+description: Something that gives away AI-made work, or debris an AI tool leaves behind
+title: "Tell: "
+labels: ["new tell"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What is the tell?
+      description: One sentence.
+      placeholder: Markdown files that still open with "Certainly! Here's an updated version".
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it show up?
+      options:
+        - Web pages (HTML or CSS)
+        - Prose (README, docs, blog posts)
+        - Code or code comments
+        - Files a tool left in a repo
+        - Somewhere else
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: A real example
+      description: A snippet, a link or a screenshot. Remove anything private.
+    validations:
+      required: true
+  - type: textarea
+    id: near-miss
+    attributes:
+      label: A near miss
+      description: Something that looks like the tell but is fine. This keeps the rule from flagging human work.
+    validations:
+      required: true
+  - type: dropdown
+    id: confidence
+    attributes:
+      label: How sure are you it comes from AI tools?
+      options:
+        - Nobody writes this by hand
+        - Mostly AI, sometimes people
+        - A habit AI made common
+    validations:
+      required: true
+  - type: dropdown
+    id: debris
+    attributes:
+      label: Could tellsweep safely delete it?
+      description: tellsweep only deletes debris (leftovers with no purpose). It never rewrites copy or design.
+      options:
+        - "Yes, it is pure debris"
+        - "No, a person should decide"

@@ -1,4 +1,4 @@
-// node --test   (from the deslop folder)
+// node --test   (from the tellsweep folder)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { lintSite, RULES } from '../deslop.mjs';
+import { lintSite, RULES } from '../tellsweep.mjs';
 
 // a paired, well-set base, so that each case below trips only the rule it is about
 const BASE = `body { font-family: "Public Sans", sans-serif; font-weight: 300; } h1 { font-family: "Fraunces", serif; font-weight: 800; } b { font-weight: 650; }`;
@@ -496,6 +496,7 @@ test('a deslop-ok comment keeps a finding on its own line or the next, for the r
   has(css('/* deslop-ok gradient-text */\n\nh1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; }'), 'gradient-text'); // two lines down is too far
   has(css('h1 span { background: linear-gradient(#fff, #f0c); -webkit-background-clip: text; } /* deslop-ok caps-tracking */'), 'gradient-text');
   hasNot(page('<p>Open when the door is unlocked.</p><!-- deslop-ok slop-copy: a real door -->'), 'slop-copy');
+  hasNot(page('<p>Open when the door is unlocked.</p><!-- tellsweep-ok slop-copy: a real door -->'), 'slop-copy');
   has(page('<p>Unlock seamless workflows.</p>\n<!-- deslop-ok slop-copy -->\n<p>Unlock more.</p>'), 'slop-copy');
 });
 
@@ -511,7 +512,7 @@ test('every rule has a severity and words, and none of them uses a long dash', (
 });
 
 test('command line: exit 1 with a must-fix finding, 0 without', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'deslop-')), cli = join(dirname(fileURLToPath(import.meta.url)), '..', 'deslop.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-')), cli = join(dirname(fileURLToPath(import.meta.url)), '..', 'tellsweep.mjs');
   try {
     writeFileSync(join(dir, 'site.css'), BASE);
     writeFileSync(join(dir, 'index.html'), '<p>Fine.</p>');

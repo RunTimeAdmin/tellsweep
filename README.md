@@ -1,10 +1,18 @@
-# deslop
+# tellsweep
 
-Checks a static site's HTML and CSS for the look and wording of generated sites, using the de-slop and Text rules
-in the global CLAUDE.md plus checks adapted from OpenDesign's artifact linter, unslop-anything's detector, ui-ux-pro-max's UX guidelines, the Front-End Checklist, the Front-End Performance Checklist, Emil Kowalski's animation skills, seo-skills, Hallmark, Checka11y.css, A11Y.css and stylelint-a11y. No dependencies, Node 18 or later.
+Formerly deslop.
+
+Finds the tells that something was made with AI, and the debris AI tools leave behind. Today it reads a static
+site's HTML and CSS for the look and wording of generated sites, using the author's de-slop rules plus checks
+adapted from OpenDesign's artifact linter, unslop-anything's detector, ui-ux-pro-max's UX guidelines, the Front-End
+Checklist, the Front-End Performance Checklist, Emil Kowalski's animation skills, seo-skills, Hallmark, Checka11y.css,
+A11Y.css and stylelint-a11y. Checks for prose, code and leftover tool files are next. No dependencies, Node 18 or later.
+
+It is built to grow: each new tell is one small rule file, and you can propose one without writing code. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```
-node deslop.mjs <site folder or file>... [--json]
+node tellsweep.mjs <folder or file>... [--json]
 node --test
 ```
 
@@ -107,7 +115,7 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P2 | `h1-count` | A full page with no `<h1>`, or more than one (redirect stubs aside) |
 | P2 | `title-length` | A `<title>` under 30 or over 60 characters, an entity counting as one (error pages and redirect stubs aside) |
 | P2 | `generic-image-name` | An `<img>` file named image, img, photo, hero, banner, screenshot, untitled, download, DSC or file (with or without a number), only a number, or an ID |
-| P2 | `robots-sitemap` | A site folder with no `robots.txt` or no `sitemap*.xml` at its root, or a robots.txt with no `Sitemap:` line (checked only when deslop is pointed at a folder) |
+| P2 | `robots-sitemap` | A site folder with no `robots.txt` or no `sitemap*.xml` at its root, or a robots.txt with no `Sitemap:` line (checked only when tellsweep is pointed at a folder) |
 | P2 | `focus-fade` | A transition on a `:focus` rule, or any transition that names `outline`, `outline-width`, `outline-offset` or `outline-style` (a utility that only lists `outline-color` among other colors is fine) |
 | P2 | `pure-black-white` | `#000`, `#fff`, `black`, `white` or their `rgb()` as a color outside the `:root` or `html` color variables (once a file) |
 | P2 | `too-many-families` | More than three font families across the site (icon fonts aside) |
@@ -135,12 +143,22 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P2 | `fake-disabled` | A button, link or input with a `disabled` class but no `disabled` or `aria-disabled` attribute |
 | P2 | `text-justify` | `text-align: justify` |
 
-To keep something on purpose, put a comment holding `deslop-ok <rule>` (one or more rule names, then any reason)
-on the finding's line or the line above it: `/* deslop-ok gradient-text: the house neon fade */` in CSS,
-`<!-- deslop-ok slop-copy: a real door -->` in HTML. It passes only the rules it names.
+To keep something on purpose, put a comment holding `tellsweep-ok <rule>` (one or more rule names, then any reason)
+on the finding's line or the line above it: `/* tellsweep-ok gradient-text: the house neon fade */` in CSS,
+`<!-- tellsweep-ok slop-copy: a real door -->` in HTML. It passes only the rules it names. The older
+`deslop-ok` spelling still works.
 
 Each finding has a file, a line and a snippet. The checks are pattern matches, so read the snippet before you
 change anything: "the door is unlocked" in a bar's opening hours is not marketing copy.
+
+## How it's laid out
+
+- `tellsweep.mjs`: the command line. It finds the files, runs the checks and prints the report.
+- `src/site.mjs`: the HTML and CSS checks, which share one pass over the whole site.
+- `src/rules/`: every other check, one file per rule, listed in `src/rules/index.mjs`.
+- `src/engine.mjs`: runs both kinds and merges the findings.
+- `test/`: a test for every rule, plus a catalog test that fails when a rule is malformed, unlisted, untested or
+  missing from the table above.
 
 ## Credit
 
@@ -154,7 +172,7 @@ The sixteen rules from `clickable-div` to `vague-button` are adapted from `skill
 in [unslop-anything](https://github.com/erkamyaman/unslop-anything) by Erkam Yaman (commit 18a2c77, version 3.3.1),
 licensed under the MIT License. A copy of that license is in `LICENSES/`. Changes: rewritten for plain HTML and CSS
 (its Tailwind, JSX and native-app forms dropped), read across the whole site where one rule anywhere settles it
-(a `:focus-visible` style, a `prefers-reduced-motion` rule), and given deslop's severities and messages. The
+(a `:focus-visible` style, a `prefers-reduced-motion` rule), and given its severities and messages. The
 oops, social-proof and viewport patterns keep its wording.
 
 The fourteen rules from `low-contrast` to `small-target` turn guidelines from `src/ui-ux-pro-max/data/ux-guidelines.csv`
@@ -169,7 +187,7 @@ The seventeen rules from `no-doctype` to `empty-heading` turn items from the rul
 `packages/content/rules/en/` of the [Front-End Checklist](https://github.com/thedaviddias/Front-End-Checklist)
 by David Dias (commit e8d14d0) into static checks, licensed under the MIT License. A copy of that license is in
 `LICENSES/`. The code is new. Site-wide rules (`duplicate-title`, `duplicate-description`) compare every page given
-in one run, so point deslop at the source folder only: a build copy next to it makes every page a duplicate.
+in one run, so point tellsweep at the source folder only: a build copy next to it makes every page a duplicate.
 Elements a script fills (an image with no source yet, an empty heading with a `data-` hook) are skipped.
 
 `mixed-content` and `font-not-woff2` turn two items of the
