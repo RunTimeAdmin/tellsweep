@@ -27,6 +27,7 @@ import changeLabelComment from './change-label-comment.mjs';
 import emdashComment from './emdash-comment.mjs';
 import doneHeading from './done-heading.mjs';
 import builderReadme from './builder-readme.mjs';
+import emdashProse from './emdash-prose.mjs';
 
 export default [
   // left behind by AI tools
@@ -59,4 +60,5 @@ export default [
   proseAiPhrases,
   mdEmojiHeading,
   doneHeading,
+  emdashProse,
 ];

@@ -76,7 +76,7 @@ of tells on purpose, list them in a `.tellsweepignore` at the folder's root, one
 
 tellsweep reads files as they are now and sends nothing anywhere. It doesn't do these, so pair it with a tool that
 does: secrets in git history (Gitleaks, TruffleHog), vulnerable dependencies (OSV-Scanner, `npm audit`), code
-security (Semgrep, CodeQL), live security headers and TLS (MDN Observatory, SSL Labs), and rendered-page checks
+security (Semgrep, CodeQL), testing a running app the way an attacker would (Strix), live security headers and TLS (MDN Observatory, SSL Labs), and rendered-page checks
 (Lighthouse, axe).
 
 ## How well it works
@@ -118,8 +118,9 @@ turn the "before" into exactly the "after". Run `node bench/samples.mjs` for thi
 | `change-label-comment` | `change-label-comment` | yes | no (a person decides) |
 | `emdash-comment` | `emdash-comment` | yes | no (a person decides) |
 | `done-heading` | `done-heading` | yes | no (a person decides) |
+| `emdash-prose` | `emdash-prose` | yes | no (a person decides) |
 
-27 of 27 samples pass.
+28 of 28 samples pass.
 
 `secret-in-code` isn't in the set because a key-shaped string in a public repo trips every secret scanner. Its tests
 build fake keys at run time instead.
@@ -140,7 +141,7 @@ tools were common, so every finding there was earned by human code.
 | Cobra | 1.2.1 | 73 | 0 | 0 |
 | ripgrep | 13.0.0 | 123 | 0 | 0 |
 
-Across 5,123 files, the 27 tell rules for code, docs and repos report 6 findings. None is P0. Three are imports
+Across 5,123 files, the 28 tell rules for code, docs and repos report 6 findings. None is P0. Three are imports
 that really are undeclared: `sphinx` in Django's docs extension, `pygments` in the docs theme for Requests, and
 `memory-fs` in one Vue test. The other three are `local-path-leak` (P2) in Django's `django-admin` docs, which show
 a real Django developer's home folder (`/Users/<name>/Code/...`). So there are no outright false alarms, though none
@@ -188,7 +189,7 @@ arrows in comments, `[Tag]` log prefixes, "production-ready" in a README.
 | P1 | `ai-report-doc` | An agent's report on its own session, committed: `IMPLEMENTATION_SUMMARY.md`, `BUG_FIXES_APPLIED.md`, `INTEGRATION_COMPLETE.md`, `VERCEL_FIX.md` |
 | P1 | `stand-in-comment` | A comment that admits the code is a stand-in: `// In a real application, this would call the API`, `# in production you'd use a proper parser` (examples, docs and tests aside) |
 | P1 | `fake-latency` | A made-up delay for a backend: `// Simulate API call` over `await new Promise(r => setTimeout(r, 1000))`, or `asyncio.sleep(1)  # simulate processing` (mocks, stories and tests aside) |
-| P2 | `prose-ai-phrases` | Three or more in one file: `in today's fast-paced world`, `let's dive in`, `a testament to`, `it's worth noting`, `let that sink in`, and the `slop-copy` words |
+| P2 | `prose-ai-phrases` | Three or more in one file: `in today's fast-paced world`, `let's dive in`, `a testament to`, `it's worth noting`, `let that sink in`, `isn't X. It's Y`, `here's the thing`, `plot twist:`, `experts agree`, and the `slop-copy` words |
 | P2 | `md-emoji-heading` | A Markdown heading that opens with an emoji, `## 🚀 Getting started`, or three or more bullets that do, `- ✅ Fast` |
 | P2 | `py-undeclared-import` | A Python import no requirements file, `pyproject.toml`, `setup.py`, `setup.cfg` or `Pipfile` declares (once a run; it may be optional) |
 | P2 | `local-path-leak` | A path on someone's own computer: `/Users/<name>/Projects/...`, `/home/<name>/code/...`, `C:\Users\<name>\Documents\...` (stand-in names such as `user` or `runner`, and tests, aside) |
@@ -197,6 +198,7 @@ arrows in comments, `[Tag]` log prefixes, "production-ready" in a README.
 | P2 | `emdash-comment` | Three or more code comments in one file with an em dash between words. Few people type one into an editor; models do. Reported once a file |
 | P2 | `done-heading` | A Markdown heading or status line reporting a task done: `### Configuration Applied ✅`, `## Implementation Complete`, `**Status:** ✅ Complete` |
 | P2 | `builder-readme` | An app builder's README, never replaced: `Welcome to your Lovable project`, a `lovable.dev/projects/` or `v0.dev/chat/` link |
+| P2 | `emdash-prose` | Five or more em dashes between words in one Markdown file. One or two are a writer's choice; a cluster is a rhythm generated docs fall into. Reported once a file |
 | P1 | `waiver-no-reason` | Only with `--require-reason`: a `tellsweep-ok` waiver that doesn't say why |
 
 ### Sites (HTML and CSS)
@@ -431,7 +433,7 @@ from [stop-slop](https://github.com/hardikpandya/stop-slop) by Hardik Pandya (co
 [skill-deslop](https://github.com/stephenturner/skill-deslop) by Stephen D. Turner (commit a906154) and
 [humanizer](https://github.com/blader/humanizer) by Siqi Chen (commit a32f244), and the `say goodbye to`,
 `we've got you covered`, `everything you need to` and `all in one place` lines in `slop-copy` come from check 19 in
-Hallmark's `sloplint.mjs` (commit 04977e1); all MIT License. Copies of the licenses whose lists or patterns are reused are in
+Hallmark's `sloplint.mjs` (commit 04977e1). The contrast (`isn't X. It's Y`), setup and sourceless-claim phrases in `prose-ai-phrases`, and the five-a-file line of `emdash-prose`, come from the pattern list in `skills/no-ai-slop/SKILL.md` of [no-ai-slop](https://github.com/petergyang/no-ai-slop) by Peter Yang (commit 000650b); all MIT License. Copies of the licenses whose lists or patterns are reused are in
 `LICENSES/`.
 
 ## Security

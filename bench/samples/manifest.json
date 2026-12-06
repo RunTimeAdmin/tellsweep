@@ -180,5 +180,12 @@
     ],
     "fix": false,
     "note": "No auto-fix: headings are copy."
+  },
+  "emdash-prose": {
+    "expect": [
+      "emdash-prose"
+    ],
+    "fix": false,
+    "note": "No auto-fix: prose is copy, and --fix never rewrites copy."
   }
 }

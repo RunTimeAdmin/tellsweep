@@ -145,6 +145,10 @@ test('prose-ai-phrases', () => {
   hasNot('README.md', 'The parser reads the config and writes a report.', 'prose-ai-phrases');
   hasNot('README.md', '```\nlet\'s dive in, seamless, unlock\n```', 'prose-ai-phrases');
   hasNot('app.js', '// a seamless handoff, let\'s dive in, unlock it', 'prose-ai-phrases'); // prose files only
+  has('post.md', 'The question isn\'t the model. It\'s the eval.\n\nHere\'s the thing: experts agree it works.\n', 'prose-ai-phrases');
+  has('post.md', 'Plot twist: it was cached.\n\nThink about it: what nobody tells you is simple.\n', 'prose-ai-phrases');
+  hasNot('docs/forms.md', 'This is not a limitation of FastAPI, it\'s part of the HTTP protocol.\n', 'prose-ai-phrases');
+  hasNot('GUIDE.md', 'The type is not\npart of the defaults.\n\nIt is important to stress here that it works. Experts agree.\n', 'prose-ai-phrases');
 });
 
 test('md-emoji-heading', () => {
@@ -344,4 +348,13 @@ test('done-heading', () => {
   hasNot('README.md', '## Autocomplete\n', 'done-heading');
   hasNot('README.md', '- ✅ Fast\n', 'done-heading');
   hasNot('README.md', '```\n## Implementation Complete\n```\n', 'done-heading'); // code block
+});
+
+test('emdash-prose', () => {
+  const five = 'Fast \u2014 really fast.\nSmall \u2014 one file.\nSafe \u2014 no network.\nFree\u2014MIT.\nDone \u2014 ship it.\n';
+  has('README.md', five, 'emdash-prose');
+  hasNot('README.md', 'Fast \u2014 really fast.\nSmall \u2014 one file.\nSafe \u2014 no network.\nFree\u2014MIT.\n', 'emdash-prose'); // four is a writer's choice
+  hasNot('README.md', '```\n' + five + '```\n', 'emdash-prose'); // code block
+  hasNot('docs/zh.md', '\u8d77\u2014\u2014\u8dd1\n\u4e00\u2014\u2014\u4e8c\n\u4e09\u2014\u2014\u56db\n\u4e94\u2014\u2014\u516d\n\u4e03\u2014\u2014\u516b\n', 'emdash-prose'); // Chinese dashes
+  hasNot('src/a.js', '// ' + five.split('\n').join('\n// '), 'emdash-prose'); // Markdown only
 });
