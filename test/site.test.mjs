@@ -114,6 +114,8 @@ test('long-dash, in copy but not in code, scripts or comments', () => {
 test('slop-copy and filler-words', () => {
   has(page('<p>Unlock seamless workflows.</p>'), 'slop-copy');
   has(page('<p>It’s not just a bar, it’s a lifestyle.</p>'), 'slop-copy');
+  has(page('<p>Say goodbye to spreadsheets. Everything you need to ship, all in one place.</p>'), 'slop-copy');
+  has(page('<p>Whatever you build, we’ve got you covered.</p>'), 'slop-copy');
   hasNot(page('<p>The elevator is out back.</p>'), 'slop-copy');
   has(page('<p>Leverage your data.</p>'), 'slop-copy');
   hasNot(page('<p>He opened 100x leverage on ETH. The Leverage Trader.</p>'), 'slop-copy'); // the trading word, not the verb
@@ -767,4 +769,17 @@ test('underline-element, obsolete-element, text-justify', () => {
   hasNot(page('<hgroup><h1>Bar</h1><p>Tequila</p></hgroup>'), 'obsolete-element');
   has(css('p { text-align: justify; }'), 'text-justify');
   hasNot(css('p { text-align: start; }'), 'text-justify');
+});
+
+test('fake-urgency', () => {
+  has(page('<p>Only 3 spots left! 12 people are viewing this right now.</p>'), 'fake-urgency');
+  has(page('<p>Limited-time offer. Act now.</p>'), 'fake-urgency');
+  hasNot(page('<p>We seat 40 people. Book a table online.</p>'), 'fake-urgency');
+});
+
+test('proof-claim', () => {
+  has(page('<p>As seen on TV and in the papers.</p>'), 'proof-claim');
+  has(page('<p>\u2605\u2605\u2605\u2605\u2605 from our guests</p>'), 'proof-claim');
+  has(page('<p>SOC 2 Type II certified and HIPAA compliant.</p>'), 'proof-claim');
+  hasNot(page('<p>Our SOC team watches the logs. Rated by guests on Google.</p>'), 'proof-claim');
 });

@@ -4,6 +4,8 @@ import fileRules from './rules/index.mjs';
 
 export const SEVERITIES = ['P0', 'P1', 'P2'];
 const RANK = { P0: 0, P1: 1, P2: 2 };
+// a file in a dot folder, or a dot file: only rules marked dotfiles read these, since tools keep their state there
+const inDotFolder = (path) => path.split('/').some((part) => part.startsWith('.'));
 export const isSiteFile = (path) => /\.(?:html?|css)$/i.test(path) && !/\.min\.css$/i.test(path);
 
 /* what a rule file must hold; returns a list of problems, empty when the rule is well formed */
@@ -29,10 +31,10 @@ export const RULES = catalog();
 
 /* findings from the one-file-at-a-time rules, with the same shape and tellsweep-ok handling as lintSite */
 export function lintFiles(files, { rules = fileRules } = {}) {
-  const out = [];
+  const out = [], ctx = { files }; // ctx: what a rule may need beyond its own file (package.json, other modules)
   for (const rule of rules) for (const file of files) {
-    if (!rule.files.test(file.path)) continue;
-    for (const hit of rule.check(file) || []) {
+    if (!rule.files.test(file.path) || (!rule.dotfiles && inDotFolder(file.path))) continue;
+    for (const hit of rule.check(file, ctx) || []) {
       out.push({ severity: rule.severity, id: rule.id, file: file.path, line: hit.at != null ? lineOf(file, hit.at) : null, snippet: clip(hit.snippet ?? '') });
     }
   }
