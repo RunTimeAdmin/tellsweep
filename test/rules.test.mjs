@@ -179,7 +179,7 @@ test('the command line reads dot folders only for tool files, and skips what .gi
     const expected = ['ai-tool-file .claude/settings.local.json', 'chat-signoff README.md'];
     if (git.status !== 0) expected.push('elided-code build/out.js'); // no git: nothing to read .gitignore with
     assert.deepEqual(ids, expected.sort());
-    assert.equal(r.status, 0); // P1 only
+    assert.equal(r.status, 0, r.stderr); // P1 only
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
