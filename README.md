@@ -1,6 +1,14 @@
 # tellsweep
 
-Formerly deslop.
+[![npm](https://img.shields.io/npm/v/tellsweep)](https://www.npmjs.com/package/tellsweep)
+[![test](https://github.com/RunTimeAdmin/tellsweep/actions/workflows/test.yml/badge.svg)](https://github.com/RunTimeAdmin/tellsweep/actions/workflows/test.yml)
+[![license: MIT](https://img.shields.io/npm/l/tellsweep)](LICENSE)
+[![node](https://img.shields.io/node/v/tellsweep)](package.json)
+[![dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)](package.json)
+
+A linter for the stuff AI leaves in your repo. Formerly deslop.
+
+![tellsweep finding 15 AI tells in a sample project, then --fix removing the debris and leaving 8 for a person](docs/demo.gif)
 
 Finds the tells that something was made with AI, and the debris AI tools leave behind: pasted chatbot replies,
 ChatGPT citation markers, code a model left out, personal tool files committed by mistake, stock phrases in
@@ -15,7 +23,8 @@ It is built to grow: each new tell is one small rule file, and you can propose o
 ## Run it
 
 ```
-npx github:RunTimeAdmin/tellsweep .          # no install; or `npx tellsweep .` once it is on npm
+npx tellsweep .                               # no install
+npm install -g tellsweep                      # or keep it around
 node tellsweep.mjs <folder or file>...        # from a clone
 ```
 
