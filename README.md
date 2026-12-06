@@ -2,11 +2,12 @@
 
 Formerly deslop.
 
-Finds the tells that something was made with AI, and the debris AI tools leave behind. Today it reads a static
-site's HTML and CSS for the look and wording of generated sites, using the author's de-slop rules plus checks
+Finds the tells that something was made with AI, and the debris AI tools leave behind: pasted chatbot replies,
+ChatGPT citation markers, code a model left out, personal tool files committed by mistake, stock phrases in
+docs, and the look and wording of generated sites. For sites it reads the HTML and CSS, using the author's de-slop rules plus checks
 adapted from OpenDesign's artifact linter, unslop-anything's detector, ui-ux-pro-max's UX guidelines, the Front-End
 Checklist, the Front-End Performance Checklist, Emil Kowalski's animation skills, seo-skills, Hallmark, Checka11y.css,
-A11Y.css and stylelint-a11y. Checks for prose, code and leftover tool files are next. No dependencies, Node 18 or later.
+A11Y.css and stylelint-a11y. No dependencies, Node 18 or later.
 
 It is built to grow: each new tell is one small rule file, and you can propose one without writing code. See
 [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -23,9 +24,29 @@ checked, and neither is CSS that a build generates from classes at run time.
 
 Point it at the source folder, not a build output next to it, or each finding shows up twice.
 
+It also reads Markdown and text files (the prose, not code blocks) and the comments in code files (JavaScript,
+TypeScript, Python, Go, Rust, Java, C, Ruby, shell and more). In a git checkout it skips whatever `.gitignore`
+leaves out, plus minified scripts and anything over 1 MB. Dot folders are read only for the tool files below.
+
 Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a deploy or a CI step.
 
 ## Rules
+
+### Prose, code and tool leftovers
+
+| Severity | Rule | Catches |
+|---|---|---|
+| P0 | `chat-preamble` | `Certainly! Here is...`, `Sure! Here's...`, or `Here's the updated README:` in a file's first three lines |
+| P0 | `ai-self-reference` | `As an AI language model`, `my knowledge cutoff`, `as of my last update` |
+| P0 | `chatgpt-citation` | ChatGPT citation markers: `【4†source】`, `:contentReference[oaicite:0]`, `citeturn0search3`, `utm_source=chatgpt.com` |
+| P0 | `elided-code` | A comment standing in for missing code: `// ... existing code ...`, `# rest of the function remains the same` |
+| P1 | `chat-signoff` | `I hope this helps`, `Let me know if you need any changes`, `Would you like me to...` |
+| P1 | `ai-tool-file` | A personal tool file committed: `.aider.chat.history.md`, `.claude/settings.local.json`, `CLAUDE.local.md`, `.specstory/history/` (shared files such as `CLAUDE.md`, `AGENTS.md` and `.cursorrules` are fine) |
+| P1 | `stub-comment` | A bare placeholder: `// TODO: implement`, `# Your code here`, `// Replace with actual API call` |
+| P2 | `prose-ai-phrases` | Three or more in one file: `in today's fast-paced world`, `let's dive in`, `a testament to`, `plays a crucial role`, and the `slop-copy` words |
+| P2 | `md-emoji-heading` | A Markdown heading that opens with an emoji: `## 🚀 Getting started` |
+
+### Sites (HTML and CSS)
 
 | Severity | Rule | Catches |
 |---|---|---|
@@ -43,7 +64,7 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P1 | `gradient-text` | `background-clip: text` over a gradient |
 | P1 | `caps-tracking` | `text-transform: uppercase` with less than 0.06em letter-spacing |
 | P1 | `long-dash` | Em-dash, or an en-dash with spaces round it, in visible copy, alt or title text |
-| P1 | `slop-copy` | seamless, unlock, elevate, streamline, delve, "it's not just X, it's Y"... |
+| P1 | `slop-copy` | `seamless`, `unlock`, `elevate`, `streamline`, `delve`, `it's not just X, it's Y`... |
 | P1 | `placeholder-image` | Unsplash, picsum, placehold.co and the like |
 | P1 | `clickable-div` | `onclick` on a div, span or other element a keyboard cannot reach, or an `<a>` with no href |
 | P1 | `focus-removed` | `outline: none` or `0` when the site has no `:focus-visible` style anywhere |
@@ -144,7 +165,8 @@ Exit code 1 when anything must be fixed (P0), 0 otherwise, so it can gate a depl
 | P2 | `text-justify` | `text-align: justify` |
 
 To keep something on purpose, put a comment holding `tellsweep-ok <rule>` (one or more rule names, then any reason)
-on the finding's line or the line above it: `/* tellsweep-ok gradient-text: the house neon fade */` in CSS,
+on the finding's line or the line above it, or `tellsweep-ok-file <rule>` anywhere in a file to pass those rules
+in the whole file (for a document that lists tells on purpose): `/* tellsweep-ok gradient-text: the house neon fade */` in CSS,
 `<!-- tellsweep-ok slop-copy: a real door -->` in HTML. It passes only the rules it names. The older
 `deslop-ok` spelling still works.
 
@@ -156,6 +178,7 @@ change anything: "the door is unlocked" in a bar's opening hours is not marketin
 - `tellsweep.mjs`: the command line. It finds the files, runs the checks and prints the report.
 - `src/site.mjs`: the HTML and CSS checks, which share one pass over the whole site.
 - `src/rules/`: every other check, one file per rule, listed in `src/rules/index.mjs`.
+- `src/text.mjs`: helpers the rules share for reading prose and code comments.
 - `src/engine.mjs`: runs both kinds and merges the findings.
 - `test/`: a test for every rule, plus a catalog test that fails when a rule is malformed, unlisted, untested or
   missing from the table above.

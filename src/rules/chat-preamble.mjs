@@ -1,0 +1,19 @@
+// A chatbot's opening line pasted in with the answer. The first form is near-certain anywhere; the second
+// ("Here is the updated README:") only counts in the first three lines, where a pasted reply starts.
+import { PROSE, CODE, proseOf, commentLines, hits } from '../text.mjs';
+
+const OPENER = /^[ \t>*-]*(?:Certainly|Sure|Absolutely|Of course|Great question|Good question|Got it)[!,.] *(?:Here(?:'s|’s| is| are)|Below (?:is|are)|I(?:'ve|’ve| have| will|'ll|’ll))\b[^\n]*/gim;
+const HERE_IS = /^[ \t]*Here(?:'s|’s| is| are) (?:the|an?|your) (?:updated|revised|rewritten|improved|refactored|complete|full|corrected|modified|polished|cleaned-up)\b[^\n]{0,80}:[ \t]*$/gim;
+
+export default {
+  id: 'chat-preamble',
+  severity: 'P0',
+  what: 'A chatbot reply pasted in as it came ("Certainly! Here is...", "Here\'s the updated version:").',
+  fix: 'Delete the preamble and keep the content.',
+  files: new RegExp(`${PROSE.source}|${CODE.source}`, 'i'),
+  check(file) {
+    if (CODE.test(file.path)) return hits(commentLines(file.path, file.text), OPENER);
+    const prose = proseOf(file.text), top = prose.split('\n').slice(0, 3).join('\n');
+    return [...hits([{ at: 0, text: prose }], OPENER), ...hits([{ at: 0, text: top }], HERE_IS)];
+  },
+};

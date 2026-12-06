@@ -56,6 +56,11 @@ test('deslop-ok keeps a finding from a rule in src/rules/ as well', () => {
   assert.deepEqual(lintFiles(now, { rules: [shout] }).map((f) => f.line), [4]);
 });
 
+test('tellsweep-ok-file keeps the rules it names in the whole file', () => {
+  const files = [{ path: 'a.md', text: 'THIS IS LOUD\n\n\nTHIS TOO IS LOUD\n<!-- tellsweep-ok-file test-shout: a list of tells -->\n' }];
+  assert.deepEqual(lintFiles(files, { rules: [shout] }), []);
+});
+
 test('lint sends only HTML and CSS to the site checks, and sorts P0 first', () => {
   const files = [{ path: 'a.md', text: 'THIS IS LOUD' }, { path: 'a.css', text: '.x { background: #4f46e5; }' }];
   const found = lint(files, { rules: [shout] });

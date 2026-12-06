@@ -1,0 +1,80 @@
+// Helpers the rules in src/rules/ share: which files are prose or code, and the parts of them a rule should read.
+// Every helper keeps positions: what it hides is blanked in place, so an offset still gives the right line.
+
+export const PROSE = /\.(?:md|mdx|markdown|txt|rst|adoc)$/i;
+export const CODE = /\.(?:[cm]?[jt]sx?|py|pyi|rb|go|rs|java|kts?|swift|c|cc|cpp|cxx|h|hpp|cs|php|sh|bash|zsh|ps1|sql|lua|dart|scala|r|ex|exs|vue|svelte|astro)$/i;
+const HASH = /\.(?:py|pyi|rb|sh|bash|zsh|ps1|r|ex|exs)$/i;
+const DASHES = /\.(?:sql|lua)$/i;
+const MARKUP = /\.(?:vue|svelte|astro)$/i;
+
+const blank = (s) => s.replace(/[^\n]/g, ' ');
+
+/* Markdown and plain text with code blocks and inline code blanked, so a rule reads only the prose */
+export function proseOf(text) {
+  let fence = null;
+  const lines = text.split('\n').map((line) => {
+    const m = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (fence) { if (m && m[1][0] === fence[0] && m[1].length >= fence.length) fence = null; return blank(line); }
+    if (m) { fence = m[1]; return blank(line); }
+    return line.replace(/`[^`]+`/g, blank);
+  });
+  return lines.join('\n');
+}
+
+/* the comments in a code file, as [{ at, text }]; at is where the comment starts in the file. A small scanner,
+   not a regex, so that "// in a string" or 'http://x' is not taken for a comment. */
+export function commentsOf(path, text) {
+  const hash = HASH.test(path), dashes = DASHES.test(path), markup = MARKUP.test(path), python = /\.pyi?$/i.test(path);
+  const out = [];
+  let i = 0;
+  const toEnd = (from) => { const e = text.indexOf('\n', from); return e < 0 ? text.length : e; };
+  while (i < text.length) {
+    const c = text[i], two = text.slice(i, i + 2);
+    if (python && (text.startsWith('"""', i) || text.startsWith("'''", i))) { // docstrings are strings
+      const q = text.slice(i, i + 3), e = text.indexOf(q, i + 3); i = e < 0 ? text.length : e + 3; continue;
+    }
+    if (c === '"' || c === "'" || (c === '`' && !hash && !dashes)) {
+      let j = i + 1;
+      while (j < text.length && text[j] !== c && (c === '`' || text[j] !== '\n')) j += text[j] === '\\' ? 2 : 1;
+      i = j + 1; continue;
+    }
+    if (markup && text.startsWith('<!--', i)) { const e = text.indexOf('-->', i); const end = e < 0 ? text.length : e + 3; out.push({ at: i, text: text.slice(i, end) }); i = end; continue; }
+    if (hash ? c === '#' && text[i + 1] !== '!' && text[i + 1] !== '{' : dashes ? two === '--' : two === '//') {
+      const end = toEnd(i); out.push({ at: i, text: text.slice(i, end) }); i = end; continue;
+    }
+    if (!hash && two === '/*') {
+      const e = text.indexOf('*/', i + 2), end = e < 0 ? text.length : e + 2; out.push({ at: i, text: text.slice(i, end) }); i = end; continue;
+    }
+    i++;
+  }
+  return out;
+}
+
+/* each line of each comment with its marker stripped, as [{ at, text }], for rules that look at one remark at a time */
+export function commentLines(path, text) {
+  const out = [];
+  for (const c of commentsOf(path, text)) {
+    let at = c.at;
+    for (const line of c.text.split('\n')) {
+      const lead = /^\s*(?:\/\/+|\/\*+|\*+\/?|#+|--+|<!--)?\s*/.exec(line)[0].length;
+      const body = line.slice(lead).replace(/\s*(?:\*\/|-->)\s*$/, '');
+      if (body) out.push({ at: at + lead, text: body });
+      at += line.length + 1;
+    }
+  }
+  return out;
+}
+
+/* the text a rule should read in a file: the prose of a document, or the comments of a code file */
+export function wordsOf(file) {
+  if (PROSE.test(file.path)) return [{ at: 0, text: proseOf(file.text) }];
+  if (CODE.test(file.path)) return commentsOf(file.path, file.text);
+  return [];
+}
+
+/* every match of a pattern (it must have the g flag) in the given pieces, as findings */
+export function hits(pieces, pattern) {
+  const out = [];
+  for (const p of pieces) for (const m of p.text.matchAll(pattern)) out.push({ at: p.at + m.index, snippet: m[0] });
+  return out;
+}
