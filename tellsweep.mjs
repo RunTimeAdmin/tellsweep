@@ -8,24 +8,41 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { RULES, lint, lintSite, lintFiles, isSiteFile, fileRules } from './src/engine.mjs';
 
 export { RULES, lint, lintSite, lintFiles };
 
-/* the files a target holds that some check reads: HTML and CSS, and whatever a rule in src/rules/ asks for */
+/* the files git would commit under a folder (tracked, or new and not ignored); null when it is not a git checkout */
+function gitFiles(dir) {
+  const r = spawnSync('git', ['-C', dir, 'ls-files', '-co', '--exclude-standard', '-z'], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  return r.status === 0 ? new Set(r.stdout.split('\0').filter(Boolean)) : null;
+}
+
+/* the files a target holds that some check reads. HTML and CSS are read as before: everywhere but dot folders and
+   node_modules. Other files go to the rules in src/rules/ that ask for them, minus what .gitignore leaves out and
+   anything over 1 MB (generated); dot folders only for rules marked dotfiles, since that is where tools keep state. */
 function targetFiles(target) {
-  const list = [];
-  const wanted = (rel) => isSiteFile(rel) || fileRules.some((r) => r.files.test(rel));
   const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..');
-  const walk = (dir) => {
+  if (!isDir) return [{ path: basename(target), text: readFileSync(target, 'utf8') }];
+  const committed = gitFiles(target), list = [];
+  const walk = (dir, inDot) => {
     for (const name of readdirSync(dir)) {
-      if (name.startsWith('.') || name === 'node_modules') continue;
-      const p = join(dir, name), st = statSync(p);
-      if (st.isDirectory()) walk(p); else if (wanted(relative(root, p).split('\\').join('/'))) list.push(p);
+      if (name === '.git' || name === 'node_modules') continue;
+      const p = join(dir, name), rel = relative(root, p).split('\\').join('/'), dot = inDot || name.startsWith('.');
+      const st = statSync(p);
+      if (st.isDirectory()) { walk(p, dot); continue; }
+      if (!dot && isSiteFile(rel)) { list.push({ path: rel, text: readFileSync(p, 'utf8') }); continue; }
+      if (/\.min\.[cm]?js$/i.test(name) || (committed && !committed.has(rel))) continue;
+      const rules = fileRules.filter((r) => r.files.test(rel) && (!dot || r.dotfiles));
+      if (!rules.length) continue;
+      const pathOnly = rules.every((r) => r.pathOnly);
+      if (!pathOnly && st.size > 1 << 20) continue;
+      list.push({ path: rel, text: pathOnly ? '' : readFileSync(p, 'utf8') });
     }
   };
-  if (isDir) walk(target); else list.push(target);
-  return list.map((p) => ({ path: relative(root, p).split('\\').join('/') || basename(p), text: readFileSync(p, 'utf8') }));
+  walk(target, false);
+  return list;
 }
 
 /* what a folder target keeps at its root for crawlers; a single file has no root */
@@ -57,7 +74,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!targets.length) { console.log('node tellsweep.mjs <folder or file>... [--json]'); process.exit(2); }
   const all = [];
   for (const t of targets) {
-    const files = targetFiles(t), findings = lint(files, { root: siteRoot(t) });
+    const files = targetFiles(t), findings = lint(files, { root: files.some((f) => /\.html?$/i.test(f.path)) ? siteRoot(t) : undefined });
     all.push({ target: t, files: files.length, findings });
     if (!json) report(t, files, findings);
   }
@@ -66,5 +83,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const seen = [...new Set(all.flatMap((s) => s.findings.map((f) => f.id)))];
     if (seen.length) { console.log('\nWhat they mean:'); for (const id of Object.keys(RULES).filter((k) => seen.includes(k))) console.log(`  ${id}: ${RULES[id][1]} ${RULES[id][2]}`); }
   }
-  process.exit(all.some((s) => s.findings.some((f) => f.severity === 'P0')) ? 1 : 0);
+  process.exitCode = all.some((s) => s.findings.some((f) => f.severity === 'P0')) ? 1 : 0; // not process.exit(): it cuts off output still going down a pipe
 }

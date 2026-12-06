@@ -37,17 +37,17 @@ export function lintFiles(files, { rules = fileRules } = {}) {
     }
   }
   const ids = new Set(rules.map((r) => r.id)), kept = new Set();
-  for (const f of files) for (const m of f.text.matchAll(/(?:tellsweep|deslop)-ok((?:[\s,]+[a-z0-9]+(?:-[a-z0-9]+)+)+)/g)) {
-    const line = lineOf(f, m.index);
-    for (const id of m[1].split(/[\s,]+/).filter((x) => ids.has(x))) kept.add(`${f.path}|${id}|${line}`).add(`${f.path}|${id}|${line + 1}`);
+  for (const f of files) for (const m of f.text.matchAll(/(?:tellsweep|deslop)-ok(-file)?((?:[\s,]+[a-z0-9]+(?:-[a-z0-9]+)+)+)/g)) {
+    const line = m[1] ? '*' : lineOf(f, m.index); // tellsweep-ok-file passes the rules it names in the whole file
+    for (const id of m[2].split(/[\s,]+/).filter((x) => ids.has(x))) kept.add(`${f.path}|${id}|${line}`).add(`${f.path}|${id}|${line + 1}`);
   }
-  return out.filter((x) => !kept.has(`${x.file}|${x.id}|${x.line}`));
+  return out.filter((x) => !kept.has(`${x.file}|${x.id}|${x.line}`) && !kept.has(`${x.file}|${x.id}|*`));
 }
 
 /* every check over every file; site.mjs only sees HTML and CSS */
 export function lint(files, { root, rules = fileRules } = {}) {
   const site = files.filter((f) => isSiteFile(f.path));
-  const all = [...(site.length || root ? lintSite(site, { root }) : []), ...lintFiles(files, { rules })];
+  const all = [...(site.length ? lintSite(site, { root }) : []), ...lintFiles(files, { rules })];
   return all.sort((a, b) => RANK[a.severity] - RANK[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));
 }
 

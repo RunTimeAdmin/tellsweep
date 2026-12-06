@@ -26,32 +26,42 @@ there only if it needs that shared view.
 `src/rules/index.mjs`:
 
 ```js
-// src/rules/chat-preamble.mjs
+// src/rules/chat-apology.mjs
+import { PROSE, wordsOf, hits } from '../text.mjs';
+
 export default {
-  id: 'chat-preamble',                 // two or more lowercase words joined by hyphens
+  id: 'chat-apology',                  // two or more lowercase words joined by hyphens
   severity: 'P1',                      // P0 must fix, P1 should fix, P2 nice to fix
-  what: 'A chatbot reply pasted in as it came ("Certainly! Here is...").',
-  fix: 'Delete the preamble and keep the content.',
-  files: /\.(?:md|txt)$/i,             // which file paths it reads
-  check(file) {                        // file is { path, text }
-    return [...file.text.matchAll(/^(?:Certainly|Sure|Absolutely)! Here(?:'s| is)\b.*$/gim)]
-      .map((m) => ({ at: m.index, snippet: m[0] }));   // at: where it starts in file.text, for the line number
+  what: 'A chatbot apology left in the text ("I apologize for the confusion").',
+  fix: 'Delete it.',
+  files: PROSE,                        // which file paths it reads (a regular expression)
+  check(file) {                        // file is { path, text }; return [{ at, snippet }]
+    // at: where the match starts in file.text, for the line number
+    return hits(wordsOf(file), /\bI apologi[sz]e for (?:the|any) (?:confusion|oversight)\b/gi);
   },
 };
 ```
 
 ```js
 // src/rules/index.mjs
-import chatPreamble from './chat-preamble.mjs';
+import chatApology from './chat-apology.mjs';
 export default [
-  chatPreamble,
+  // ...the rules already there
+  chatApology,
 ];
 ```
+
+`src/text.mjs` has helpers most rules want: `proseOf(text)` blanks code blocks and inline code out of Markdown,
+`commentLines(path, text)` gives the comments of a code file one line at a time, `wordsOf(file)` gives whichever of
+the two fits the file, and `hits(pieces, pattern)` turns regex matches into findings. Two optional flags:
+`dotfiles: true` lets the rule see files inside dot folders (where tools keep their state), and `pathOnly: true`
+says the rule needs only the path, so the file is not read.
 
 Then:
 
 1. Add a test in `test/` with at least one case it catches and one near miss it leaves alone. Name the rule in
-   quotes (`'chat-preamble'`) so the catalog test can find it.
+   quotes (`'chat-apology'`) so the catalog test can find it. Before you open the PR, run the rule over a few
+   repos written before 2022 and read every hit: each one is a false positive to fix.
 2. Add a row for it to the rule table in `README.md`.
 3. Run `node --test`. The catalog test fails if the rule is malformed, missing from `index.mjs`, the README or the
    tests, so it tells you what's left.
