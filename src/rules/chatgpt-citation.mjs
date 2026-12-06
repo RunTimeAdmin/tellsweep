@@ -1,6 +1,6 @@
 // Citation markers ChatGPT puts in its answers, which survive a copy and paste as literal text.
 // tellsweep-ok-file chatgpt-citation: the pattern and its examples name the markers on purpose
-import { PROSE, proseOf } from '../text.mjs';
+import { PROSE, proseOf, cut } from '../text.mjs';
 
 const MARKER = /【\d+(?::\d+)?†[^】\n]{0,40}】|:contentReference\[oaicite:\d+\](?:\{index=\d+\})?|\boaicite:\d+\b|\b(?:cite|navlist|filecite)?turn\d+(?:search|view|news|file|image|product)\d+\b|[?&]utm_source=chatgpt\.com\b/g;
 
@@ -12,4 +12,16 @@ export default {
   files: /\.(?:md|mdx|markdown|txt|rst|adoc|html?|[cm]?[jt]sx?|py|json|ya?ml)$/i,
   // in a document, markers quoted as code are documentation; anywhere else they are debris
   check: (file) => [...(PROSE.test(file.path) ? proseOf(file.text) : file.text).matchAll(MARKER)].map((m) => ({ at: m.index, snippet: m[0] })),
+  // debris: the marker goes, with the space before it; ?utm_source=chatgpt.com goes from the link, keeping other parameters
+  remove(file, keep) {
+    const read = PROSE.test(file.path) ? proseOf(file.text) : file.text, spans = [];
+    for (const m of read.matchAll(MARKER)) {
+      if (keep(m.index)) continue;
+      let a = m.index, b = a + m[0].length;
+      if (m[0][0] === '?') { if (file.text[b] === '&') { a++; b++; } } // ?utm_source=chatgpt.com&x=1 becomes ?x=1
+      else if (m[0][0] !== '&') while (a > 0 && /[ \t]/.test(file.text[a - 1])) a--; // the space before a marker
+      spans.push([a, b]);
+    }
+    return cut(file.text, spans);
+  },
 };

@@ -78,6 +78,7 @@ test('elided-code', () => {
   has('api.py', '# ... remaining routes unchanged ...\n', 'elided-code');
   has('reducer.js', '// handle the other actions similarly\n', 'elided-code');
   has('app.go', '// implementation omitted for brevity\n', 'elided-code');
+  has('reducer.js', '// add more cases as needed\n', 'elided-code');
   hasNot('app.js', '// other fields are copied as is from the request\n', 'elided-code');
   hasNot('log.js', '// stack traces are omitted for brevity in production logs\n', 'elided-code');
   hasNot('app.js', '// remaining options here control the retry budget\n', 'elided-code');

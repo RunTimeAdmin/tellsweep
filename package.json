@@ -2,7 +2,6 @@
   "name": "tellsweep",
   "version": "0.1.0",
   "description": "Finds the tells that a site, a repo or a document was made with AI, and the debris AI tools leave behind",
-  "private": true,
   "license": "MIT",
   "author": "RunTimeAdmin",
   "repository": {
@@ -37,6 +36,15 @@
   "bin": {
     "tellsweep": "tellsweep.mjs"
   },
+  "exports": "./tellsweep.mjs",
+  "files": [
+    "tellsweep.mjs",
+    "src/",
+    "action.yml",
+    "LICENSE",
+    "LICENSES/",
+    "README.md"
+  ],
   "engines": {
     "node": ">=18"
   },

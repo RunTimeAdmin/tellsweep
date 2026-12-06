@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 // tellsweep: finds the tells that a site, a repo or a document was made with AI, and the debris the tools leave behind.
 //
-//   node tellsweep.mjs <folder or file>... [--json]
+//   node tellsweep.mjs <folder or file>... [--fix [--dry-run]] [--fail-on P0|P1|P2|none] [--format text|json|github]
 //
-// Exit code 1 when anything must be fixed (P0), 0 otherwise. The checks live in src/: site.mjs holds the HTML and
-// CSS checks, src/rules/ holds the ones that read one file at a time. CONTRIBUTING.md says how to add one.
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+// Exit code 1 when anything must be fixed (P0, or the --fail-on level), 0 otherwise, 2 for a usage mistake.
+// The checks live in src/: site.mjs holds the HTML and CSS checks, src/rules/ holds the ones that read one file
+// at a time. CONTRIBUTING.md says how to add one.
+import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { join, relative, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { RULES, lint, lintSite, lintFiles, isSiteFile, fileRules } from './src/engine.mjs';
+import { RULES, lint, lintSite, lintFiles, fixFiles, isSiteFile, fileRules } from './src/engine.mjs';
 
-export { RULES, lint, lintSite, lintFiles };
+export { RULES, lint, lintSite, lintFiles, fixFiles };
 
 /* the files git would commit under a folder (tracked, or new and not ignored); null when it is not a git checkout */
 function gitFiles(dir) {
@@ -69,19 +70,125 @@ function report(target, files, findings) {
   console.log(findings.length ? `  ${findings.length} findings: ${count('P0')} must fix (P0), ${count('P1')} should fix (P1), ${count('P2')} nice to fix (P2)` : '  clean');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const args = process.argv.slice(2), json = args.includes('--json'), targets = args.filter((a) => a !== '--json');
-  if (!targets.length) { console.log('node tellsweep.mjs <folder or file>... [--json]'); process.exit(2); }
-  const all = [];
-  for (const t of targets) {
-    const files = targetFiles(t), findings = lint(files, { root: files.some((f) => /\.html?$/i.test(f.path)) ? siteRoot(t) : undefined });
-    all.push({ target: t, files: files.length, findings });
-    if (!json) report(t, files, findings);
+const USAGE = `tellsweep <folder or file>... [options]
+
+  --fix            remove debris: chat preambles and sign-off lines, ChatGPT citation markers, comments
+                   written to the chat, box-drawing banners, and committed AI-tool and .env files
+                   (untracked and added to .gitignore, never deleted). Copy and design are left alone.
+  --dry-run        with --fix, say what would change and change nothing
+  --fail-on <P>    exit 1 when there is a finding at this level or worse: P0 (default), P1, P2 or none
+  --format <f>     text (default), json, or github (annotations on a pull request)
+  --json           the same as --format json
+  --changed <ref>  report only lines changed since <ref> (a branch, tag or commit), plus uncommitted
+                   changes: the way to adopt tellsweep on an old repository`;
+
+const UNTRACK = new Set(['ai-tool-file', 'committed-env-file']);
+
+/* --changed: the lines each file gained since ref (its merge base with HEAD), counting uncommitted work, keyed by
+   path relative to the target. A new file maps to null: every line counts. Returns null when git can't answer. */
+function changedLines(target, ref) {
+  const dir = statSync(target).isDirectory() ? target : join(target, '..');
+  const git = (...a) => spawnSync('git', ['-C', dir, ...a], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  const base = git('merge-base', ref, 'HEAD');
+  if (base.status !== 0) return null;
+  const from = base.stdout.trim(), out = new Map();
+  const diff = git('diff', '-U0', '--no-color', '--no-renames', '--relative', from);
+  if (diff.status !== 0) return null;
+  let file = null;
+  for (const line of diff.stdout.split('\n')) {
+    if (line.startsWith('+++ ')) { file = line === '+++ /dev/null' ? null : line.slice(6); if (file) out.set(file, new Set()); continue; }
+    const m = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
+    if (m && file) for (let i = 0, n = m[2] === undefined ? 1 : +m[2]; i < n; i++) out.get(file).add(+m[1] + i);
   }
-  if (json) console.log(JSON.stringify(all, null, 1));
-  else {
+  // new files git doesn't track yet
+  for (const f of git('ls-files', '--others', '--exclude-standard').stdout.split('\n').filter(Boolean)) out.set(f, null);
+  return out;
+}
+
+const onChanged = (changed) => (f) => {
+  if (!f.file || !changed.has(f.file)) return false;
+  const lines = changed.get(f.file);
+  return lines === null || !f.line || lines.has(f.line);
+};
+
+/* --fix: write the cleaned files and untrack committed tool files. Returns lines for the report. */
+function applyFixes(target, files, findings, dryRun) {
+  const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..'), notes = [];
+  for (const f of fixFiles(files)) {
+    notes.push(`${dryRun ? 'would clean' : 'cleaned'} ${f.path} (${f.removed} removed)`);
+    if (!dryRun) writeFileSync(join(root, f.path), f.text);
+  }
+  const tools = [...new Set(findings.filter((x) => UNTRACK.has(x.id)).map((x) => x.file))];
+  if (tools.length && isDir) {
+    const ignore = join(root, '.gitignore'), had = existsSync(ignore) ? readFileSync(ignore, 'utf8') : '';
+    const add = tools.filter((t) => !had.split(/\r?\n/).includes(t) && !had.split(/\r?\n/).includes('/' + t));
+    for (const t of tools) {
+      const env = findings.some((x) => x.file === t && x.id === 'committed-env-file');
+      notes.push(`${dryRun ? 'would untrack' : 'untracked'} ${t} (the file stays on disk${env ? '; rotate any secret in it, git history still has it' : ''})`);
+      if (!dryRun) spawnSync('git', ['-C', root, 'rm', '--cached', '-q', '--', t]);
+    }
+    if (add.length && !dryRun) writeFileSync(ignore, had + (had && !had.endsWith('\n') ? '\n' : '') + '# AI tool and .env files (tellsweep --fix)\n' + add.map((t) => '/' + t).join('\n') + '\n');
+  }
+  return notes;
+}
+
+const LEVEL = { P0: 0, P1: 1, P2: 2 };
+const ANNOTATION = { P0: 'error', P1: 'warning', P2: 'notice' };
+const esc = (s) => String(s).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+const escProp = (s) => esc(s).replace(/:/g, '%3A').replace(/,/g, '%2C');
+
+// run as a command, including through npm's bin link (a symlink), but not when imported
+const isMain = () => { try { return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href; } catch { return false; } };
+if (process.argv[1] && isMain()) {
+  const args = process.argv.slice(2), targets = [];
+  let format = 'text', failOn = 'P0', fix = false, dryRun = false, changedRef = null, bad = null;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i], value = () => (a.includes('=') ? a.split('=')[1] : args[++i]);
+    if (a === '--json') format = 'json';
+    else if (a.startsWith('--format')) format = value();
+    else if (a.startsWith('--fail-on')) failOn = value();
+    else if (a === '--fix') fix = true;
+    else if (a === '--dry-run') dryRun = true;
+    else if (a.startsWith('--changed')) changedRef = value();
+    else if (a === '--help' || a === '-h') { console.log(USAGE); process.exit(0); }
+    else if (a.startsWith('--')) bad = `unknown option ${a}`;
+    else targets.push(a);
+  }
+  if (!['text', 'json', 'github'].includes(format)) bad = `--format is text, json or github, not ${format}`;
+  if (!['P0', 'P1', 'P2', 'none'].includes(failOn)) bad = `--fail-on is P0, P1, P2 or none, not ${failOn}`;
+  if (changedRef && fix) bad = '--fix works on whole files, so it does not combine with --changed; run it on its own';
+  if (changedRef === undefined || changedRef === '') bad = '--changed needs a branch, tag or commit to compare with';
+  if (bad || !targets.length) { console.log((bad ? bad + '\n\n' : '') + USAGE); process.exit(2); }
+
+  const all = [];
+  const scan = (t) => { const files = targetFiles(t); return { files, findings: lint(files, { root: files.some((f) => /\.html?$/i.test(f.path)) ? siteRoot(t) : undefined }) }; };
+  for (const t of targets) {
+    let { files, findings } = scan(t);
+    const changed = changedRef ? changedLines(t, changedRef) : null;
+    if (changedRef && !changed) { console.error(`tellsweep: can't compare ${t} with ${changedRef} (is it a git checkout with that ref fetched?)`); process.exit(2); }
+    const only = changed ? onChanged(changed) : () => true;
+    findings = findings.filter(only);
+    let fixed = [];
+    if (fix) {
+      fixed = applyFixes(t, files, findings, dryRun);
+      if (!dryRun && fixed.length) { ({ files, findings } = scan(t)); findings = findings.filter(only); }
+    }
+    all.push({ target: t, files: files.length, findings, ...(fix ? { fixed } : {}) });
+    if (format === 'text') {
+      if (fixed.length) { console.log(`\n${t}  --fix${dryRun ? ' --dry-run' : ''}`); for (const n of fixed) console.log(`  ${n}`); }
+      report(t, files, findings);
+    }
+    if (format === 'github') for (const f of findings) {
+      const file = f.file ? join(statSync(t).isDirectory() ? t : join(t, '..'), f.file).split('\\').join('/') : null;
+      const where = file ? ` file=${escProp(file)}${f.line ? `,line=${f.line}` : ''},` : ' ';
+      console.log(`::${ANNOTATION[f.severity]}${where}title=${escProp(`tellsweep ${f.id} (${f.severity})`)}::${esc(`${RULES[f.id][1]} ${RULES[f.id][2]}\n${f.snippet}`)}`);
+    }
+  }
+  if (format === 'json') console.log(JSON.stringify(all, null, 1));
+  if (format === 'text') {
     const seen = [...new Set(all.flatMap((s) => s.findings.map((f) => f.id)))];
     if (seen.length) { console.log('\nWhat they mean:'); for (const id of Object.keys(RULES).filter((k) => seen.includes(k))) console.log(`  ${id}: ${RULES[id][1]} ${RULES[id][2]}`); }
   }
-  process.exitCode = all.some((s) => s.findings.some((f) => f.severity === 'P0')) ? 1 : 0; // not process.exit(): it cuts off output still going down a pipe
+  const failing = failOn !== 'none' && all.some((s) => s.findings.some((f) => LEVEL[f.severity] <= LEVEL[failOn]));
+  process.exitCode = failing ? 1 : 0; // not process.exit(): it cuts off output still going down a pipe
 }

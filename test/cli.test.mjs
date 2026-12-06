@@ -1,0 +1,112 @@
+// The command line: --fix, --dry-run, --fail-on, --format and --changed, run against throwaway git repositories.
+// tellsweep-ok-file chat-preamble chat-signoff prompt-echo-comment box-drawing-divider emoji-log ai-tool-file: examples
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { fixFiles } from '../src/engine.mjs';
+
+const cli = join(dirname(fileURLToPath(import.meta.url)), '..', 'tellsweep.mjs');
+// git with no global or system config and an empty home, so the user's own ignores and hooks stay out of it
+const home = mkdtempSync(join(tmpdir(), 'tellsweep-home-')), gitconfig = join(home, 'gitconfig');
+writeFileSync(gitconfig, ''); // an empty file: Git for Windows can't read the null device as a config file
+const env = { ...process.env, HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: home, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: gitconfig };
+const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', env });
+const git = (dir, ...args) => spawnSync('git', ['-C', dir, '-c', 'user.email=t@example.com', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8', env });
+const hasGit = spawnSync('git', ['--version']).status === 0;
+process.on('exit', () => rmSync(home, { recursive: true, force: true }));
+
+function repo(files) {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-cli-'));
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), text);
+  }
+  git(dir, 'init', '-q', '-b', 'main');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'start');
+  return dir;
+}
+
+test('--fix removes debris, keeps copy, and untracks tool and .env files without deleting them', { skip: !hasGit }, () => {
+  const dir = repo({
+    'README.md': 'Certainly! Here is the README you asked for.\n\n# Tool\n\nIt ships fast.\n\nI hope this helps!\n',
+    'app.js': '// ── Routes ──────────\napp.get("/", h);\n// added per your request\nconst retries = 3;\n',
+    '.claude/settings.local.json': '{}',
+    '.env': 'STRIPE_SECRET_KEY=sk_' + 'q'.repeat(10) + '7Hd9Kx2mPz\n',
+  });
+  try {
+    const dry = run(dir, '--fix', '--dry-run');
+    assert.match(dry.stdout, /would clean README\.md/);
+    assert.match(dry.stdout, /would untrack \.env .*rotate/);
+    assert.match(readFileSync(join(dir, 'README.md'), 'utf8'), /Certainly/); // nothing written
+
+    const r = run(dir, '--fix');
+    assert.equal(readFileSync(join(dir, 'README.md'), 'utf8'), '# Tool\n\nIt ships fast.\n\n');
+    assert.equal(readFileSync(join(dir, 'app.js'), 'utf8'), '// Routes\napp.get("/", h);\nconst retries = 3;\n');
+    assert.ok(existsSync(join(dir, '.env')) && existsSync(join(dir, '.claude/settings.local.json')), 'files stay on disk');
+    const tracked = git(dir, 'ls-files').stdout;
+    assert.ok(!tracked.includes('.env') && !tracked.includes('settings.local.json'), tracked);
+    assert.match(readFileSync(join(dir, '.gitignore'), 'utf8'), /^\/\.env$/m);
+    assert.match(r.stdout, /clean/); // nothing left to report
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('--fix leaves emoji logs, emoji headings and comments that share a line with code alone', () => {
+  const [out] = fixFiles([
+    { path: 'app.js', text: 'console.log("🚀 up");\nx(); // fixed the bug you mentioned\nconst b = 2; // ── inline ──────\n' },
+    { path: 'README.md', text: '## 🚀 Start\n' },
+  ]);
+  assert.equal(out, undefined);
+});
+
+test('--fail-on sets the exit code; bad options exit 2', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-cli-'));
+  try {
+    writeFileSync(join(dir, 'notes.md'), 'I hope this helps!\n'); // P1
+    assert.equal(run(dir).status, 0);
+    assert.equal(run(dir, '--fail-on', 'P1').status, 1);
+    assert.equal(run(dir, '--fail-on=P2').status, 1);
+    assert.equal(run(dir, '--fail-on', 'none').status, 0);
+    assert.equal(run(dir, '--fail-on', 'P9').status, 2);
+    assert.equal(run(dir, '--wat').status, 2);
+    assert.equal(run(dir, '--fix', '--changed', 'main').status, 2);
+    assert.equal(run().status, 2);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('--format github writes annotations', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-cli-'));
+  try {
+    writeFileSync(join(dir, 'notes.md'), 'Intro.\n\nI hope this helps!\n');
+    const out = run(dir, '--format', 'github').stdout.trim().split('\n');
+    assert.equal(out.length, 1);
+    assert.match(out[0], /^::warning file=.*notes\.md,line=3,title=tellsweep chat-signoff \(P1\)::/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('--changed reports only lines changed since a ref, and new files', { skip: !hasGit }, () => {
+  const dir = repo({ 'old.js': '// added per your request\nconst a = 1;\n' });
+  try {
+    git(dir, 'checkout', '-q', '-b', 'feature');
+    writeFileSync(join(dir, 'old.js'), '// added per your request\nconst a = 1;\n// ── Routes ──────\n');
+    writeFileSync(join(dir, 'new.js'), 'console.log("🚀 up");\n');
+    const all = JSON.parse(run(dir, '--json').stdout)[0].findings.map((f) => f.id).sort();
+    const changed = JSON.parse(run(dir, '--json', '--changed', 'main').stdout)[0].findings.map((f) => `${f.id} ${f.file}:${f.line}`).sort();
+    assert.deepEqual(all, ['box-drawing-divider', 'emoji-log', 'prompt-echo-comment']);
+    assert.deepEqual(changed, ['box-drawing-divider old.js:3', 'emoji-log new.js:1']);
+    assert.equal(run(dir, '--changed', 'no-such-branch').status, 2);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('runs through a symlink, the way npm links the tellsweep command', { skip: process.platform === 'win32' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-cli-'));
+  try {
+    symlinkSync(cli, join(dir, 'tellsweep'));
+    const r = spawnSync(process.execPath, [join(dir, 'tellsweep'), '--help'], { encoding: 'utf8' });
+    assert.match(r.stdout, /--fail-on/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
