@@ -31,6 +31,9 @@ import builderReadme from './builder-readme.mjs';
 import emdashProse from './emdash-prose.mjs';
 import boldLabelList from './bold-label-list.mjs';
 import titleCaseHeading from './title-case-heading.mjs';
+import mcpInlineSecret from './mcp-inline-secret.mjs';
+import mcpUnpinnedServer from './mcp-unpinned-server.mjs';
+import mcpShellWrapper from './mcp-shell-wrapper.mjs';
 
 export default [
   // left behind by AI tools
@@ -48,6 +51,10 @@ export default [
   backupFile,
   aiReportDoc,
   builderReadme,
+  // MCP server configs
+  mcpInlineSecret,
+  mcpUnpinnedServer,
+  mcpShellWrapper,
   // code
   elidedCode,
   placeholderValue,

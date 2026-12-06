@@ -49,7 +49,7 @@ export function lintFiles(files, { rules = fileRules, requireReason = false } = 
   for (const rule of rules) for (const file of files) {
     if (!rule.files.test(file.path) || (!rule.dotfiles && inDotFolder(file.path))) continue;
     for (const hit of rule.check(file, ctx) || []) {
-      out.push({ severity: rule.severity, id: rule.id, file: file.path, line: hit.at != null ? lineOf(file, hit.at) : null, snippet: clip(hit.snippet ?? '') });
+      out.push({ severity: rule.severity, id: rule.id, file: file.path, line: hit.at != null ? lineOf(file, hit.at) : null, snippet: clip(hit.snippet ?? ''), ...(hit.untrack && { untrack: hit.untrack }) });
     }
   }
   const isKept = keeper(files, rules, requireReason);
