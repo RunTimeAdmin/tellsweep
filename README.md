@@ -160,7 +160,7 @@ Pull requests that add releases to `bench/corpus.json` are welcome.
 The other direction matters too: a tell has to show up in AI-built code, not just stay quiet on human code. The
 eight rules from `backup-file` to `builder-readme` in the table below were mined from 139 public repos tied to an AI
 builder (a committed `.cursorrules`, `.windsurfrules` or root `CLAUDE.md`, a Lovable or Bolt project, or commits
-co-authored by Claude). Each fires in 6% to 45% of those repos, and none fires anywhere in the 8 releases above or
+co-authored by Claude). Each fires in 6 to 41 of those repos (4% to 29%), and none fires anywhere in the 8 releases above or
 in five more from before 2022 (create-react-app 4.0.3, Excalidraw 0.10.0, FastAPI 0.65.0, Gin 1.7.0, Next.js
 10.0.0). Patterns that human code also uses were dropped: "for now" comments, `CRITICAL:` labels, `Step 1:` comments,
 arrows in comments, `[Tag]` log prefixes, "production-ready" in a README.
