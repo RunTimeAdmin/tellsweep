@@ -1,0 +1,3 @@
+# tellsweep skips these: the benchmark samples are full of tells on purpose
+bench/samples/
+bench/.cache/

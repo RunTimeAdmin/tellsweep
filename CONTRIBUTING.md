@@ -82,6 +82,17 @@ Then:
 - If the rule adapts someone else's list or code, say so in the README's Credit section and put their license in
   `LICENSES/`.
 
+## Prove it on real code
+
+Two checks keep the rule set honest (README, "How well it works"):
+
+- Add a sample: `bench/samples/<rule-id>/before/...` with the tell and `after/...` as a person would ship it, plus
+  an entry in `bench/samples/manifest.json` (`"fix": true` when `--fix` should turn before into after exactly).
+  `node bench/samples.mjs` prints the table; `node --test` runs it too.
+- Run `node bench/corpus.mjs --check`. It runs tellsweep over pre-2022 releases of human projects and fails if any
+  tell rule fires more often than `bench/corpus-results.json` records. A new rule should add no hits there. If it
+  adds one that is a real problem rather than a false alarm, say so in the pull request and rerun with `--write`.
+
 ## Removing debris
 
 Some findings are pure leftovers, like a pasted chat preamble or a tool's scratch file. A rule may offer a

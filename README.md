@@ -67,7 +67,9 @@ Point it at the source folder, not a build output next to it, or each finding sh
 It also reads Markdown and text files (the prose, not code blocks) and the comments in code files (JavaScript,
 TypeScript, Python, Go, Rust, Java, C, Ruby, shell and more). In a git checkout it skips whatever `.gitignore`
 leaves out, plus minified scripts and anything over 1 MB. Dot folders are read only by the rules that need them
-(tool files, keys and placeholders in `.env` or CI config).
+(tool files, keys and placeholders in `.env` or CI config). To skip paths such as test fixtures that are full
+of tells on purpose, list them in a `.tellsweepignore` at the folder's root, one per line (`fixtures/`,
+`**/*.snap`).
 
 ### Pair it with
 
@@ -75,6 +77,72 @@ tellsweep reads files as they are now and sends nothing anywhere. It doesn't do 
 does: secrets in git history (Gitleaks, TruffleHog), vulnerable dependencies (OSV-Scanner, `npm audit`), code
 security (Semgrep, CodeQL), live security headers and TLS (MDN Observatory, SSL Labs), and rendered-page checks
 (Lighthouse, axe).
+
+## How well it works
+
+Two checks, both in `bench/`, both run in CI.
+
+### It catches what it should
+
+`bench/samples/` holds a "before" for each tell, written the way an AI tool leaves it, and the "after" a person
+would ship. Every "before" must be caught and every "after" must come back clean. Where `--fix` applies, it must
+turn the "before" into exactly the "after". Run `node bench/samples.mjs` for this table:
+
+| Sample | Caught | After is clean | --fix |
+|---|---|---|---|
+| `chat-preamble` | `chat-preamble` | yes | yes, exact |
+| `chat-signoff` | `chat-signoff` | yes | yes, exact |
+| `ai-self-reference` | `ai-self-reference` | yes | no (a person decides) |
+| `chatgpt-citation` | `chatgpt-citation` | yes | yes, exact |
+| `ai-tool-file` | `ai-tool-file` | yes | untracks the file |
+| `committed-env-file` | `committed-env-file` | yes | untracks the file |
+| `prompt-echo-comment` | `prompt-echo-comment` | yes | yes, exact |
+| `box-drawing-divider` | `box-drawing-divider` | yes | yes, exact |
+| `emoji-log` | `emoji-log` | yes | no (a person decides) |
+| `elided-code` | `elided-code` | yes | no (a person decides) |
+| `stub-comment` | `stub-comment` | yes | no (a person decides) |
+| `placeholder-value` | `placeholder-value` | yes | no (a person decides) |
+| `phantom-import` | `phantom-import` | yes | no (a person decides) |
+| `py-undeclared-import` | `py-undeclared-import` | yes | no (a person decides) |
+| `prose-ai-phrases` | `prose-ai-phrases` | yes | no (a person decides) |
+| `md-emoji-heading` | `md-emoji-heading` | yes | no (a person decides) |
+| `landing-page` | `purple-gradient`, `slop-copy`, `fake-urgency`, `gradient-text` | yes | no (a person decides) |
+
+17 of 17 samples pass.
+
+`secret-in-code` isn't in the set because a key-shaped string in a public repo trips every secret scanner. Its tests
+build fake keys at run time instead.
+
+### It doesn't cry wolf
+
+`bench/corpus.mjs` runs tellsweep over releases of eight well-known projects tagged before 2022, before AI coding
+tools were common, so every finding there was earned by human code.
+
+| Project | Release | Files read | Tell findings | Site findings |
+|---|---|---|---|---|
+| Django | 3.2 | 3,774 | 1 | 382 |
+| Flask | 2.0.1 | 213 | 0 | 4 |
+| Requests | 2.26.0 | 71 | 1 | 15 |
+| Express | 4.17.1 | 186 | 0 | 19 |
+| Vue | 2.6.14 | 535 | 1 | 146 |
+| Commander.js | 8.0.0 | 148 | 0 | 0 |
+| Cobra | 1.2.1 | 73 | 0 | 0 |
+| ripgrep | 13.0.0 | 123 | 0 | 0 |
+
+Across 5,123 files, the 17 tell rules for code, docs and repos report 3 findings. None is P0. All three are
+imports that really are undeclared: `sphinx` in Django's docs extension, `pygments` in the docs theme for
+Requests, and `memory-fs` in one Vue test. So there are no outright false alarms, though none of the three is AI
+debris either.
+
+The site rules report 566 findings, mostly in Django's admin and Vue's examples. They check HTML and CSS quality
+(missing labels, straight quotes, no meta description) as well as the stock AI look. Most of those findings are
+real problems in hand-written pages. The look rules are signals, not proof that a page was generated: human
+designers use tracked caps and `transition: all` too.
+
+The CI job fails if a tell rule fires more often on this corpus than `bench/corpus-results.json` records. Run it
+yourself with `node bench/corpus.mjs --check`. The first run makes shallow clones of about 100 MB. The corpus is
+small and dated, and it leans toward Python and JavaScript, so treat zero hits as evidence rather than proof.
+Pull requests that add releases to `bench/corpus.json` are welcome.
 
 ## Rules
 

@@ -1,0 +1,143 @@
+{
+ "tellsweep": "0.1.0",
+ "files": 5123,
+ "tellRules": 17,
+ "tells": [
+  {
+   "severity": "P2",
+   "id": "py-undeclared-import",
+   "file": "docs/_ext/djangodocs.py",
+   "line": 11,
+   "repo": "django"
+  },
+  {
+   "severity": "P2",
+   "id": "py-undeclared-import",
+   "file": "docs/_themes/flask_theme_support.py",
+   "line": 2,
+   "repo": "requests"
+  },
+  {
+   "severity": "P1",
+   "id": "phantom-import",
+   "file": "test/ssr/compile-with-webpack.js",
+   "line": 3,
+   "repo": "vue"
+  }
+ ],
+ "siteTotals": {
+  "focus-removed": 11,
+  "caps-tracking": 8,
+  "low-contrast": 6,
+  "italic-word-heading": 1,
+  "input-no-label": 45,
+  "no-doctype": 8,
+  "bad-dir": 3,
+  "zoom-disabled": 2,
+  "noindex-left-on": 3,
+  "no-lang": 12,
+  "no-viewport": 28,
+  "clickable-div": 3,
+  "no-title": 8,
+  "unnamed-control": 2,
+  "positive-tabindex": 3,
+  "img-no-alt": 4,
+  "duplicate-id": 5,
+  "oops-error": 1,
+  "sticky-hover": 4,
+  "tiny-text": 4,
+  "tight-line-height": 4,
+  "pure-black-white": 18,
+  "font-display": 5,
+  "font-not-woff2": 5,
+  "vw-width": 1,
+  "vh-height": 1,
+  "straight-quotes": 134,
+  "link-as-button": 18,
+  "charset-missing": 11,
+  "no-description": 31,
+  "no-canonical": 33,
+  "no-og-image": 32,
+  "h1-count": 23,
+  "img-no-size": 5,
+  "broken-idref": 20,
+  "heading-skip": 5,
+  "title-length": 17,
+  "new-tab-unannounced": 2,
+  "accesskey": 2,
+  "too-many-families": 2,
+  "robots-sitemap": 10,
+  "vague-button": 2,
+  "template-punctuation": 1,
+  "three-dot-ellipsis": 1,
+  "section-no-heading": 2,
+  "iframe-no-title": 2,
+  "list-markup": 5,
+  "transition-all": 4,
+  "few-weights": 2,
+  "long-dash": 1,
+  "duplicate-title": 1,
+  "mixed-content": 1,
+  "hidden-until-js": 1,
+  "svg-no-label": 2,
+  "button-no-type": 1
+ },
+ "repos": [
+  {
+   "name": "django",
+   "ref": "3.2",
+   "files": 3774,
+   "tells": 1,
+   "site": 382
+  },
+  {
+   "name": "flask",
+   "ref": "2.0.1",
+   "files": 213,
+   "tells": 0,
+   "site": 4
+  },
+  {
+   "name": "requests",
+   "ref": "v2.26.0",
+   "files": 71,
+   "tells": 1,
+   "site": 15
+  },
+  {
+   "name": "express",
+   "ref": "4.17.1",
+   "files": 186,
+   "tells": 0,
+   "site": 19
+  },
+  {
+   "name": "vue",
+   "ref": "v2.6.14",
+   "files": 535,
+   "tells": 1,
+   "site": 146
+  },
+  {
+   "name": "commander.js",
+   "ref": "v8.0.0",
+   "files": 148,
+   "tells": 0,
+   "site": 0
+  },
+  {
+   "name": "cobra",
+   "ref": "v1.2.1",
+   "files": 73,
+   "tells": 0,
+   "site": 0
+  },
+  {
+   "name": "ripgrep",
+   "ref": "13.0.0",
+   "files": 123,
+   "tells": 0,
+   "site": 0
+  }
+ ]
+}

@@ -7,3 +7,5 @@ node_modules/
 Thumbs.db
 *.log
 coverage/
+bench/.cache/
+!bench/samples/**/.env

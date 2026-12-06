@@ -1,0 +1,114 @@
+{
+  "chat-preamble": {
+    "expect": [
+      "chat-preamble"
+    ],
+    "fix": true
+  },
+  "chat-signoff": {
+    "expect": [
+      "chat-signoff"
+    ],
+    "fix": true
+  },
+  "ai-self-reference": {
+    "expect": [
+      "ai-self-reference"
+    ],
+    "fix": false,
+    "note": "Needs a person: the fix is to check the fact and date it."
+  },
+  "chatgpt-citation": {
+    "expect": [
+      "chatgpt-citation"
+    ],
+    "fix": true
+  },
+  "ai-tool-file": {
+    "expect": [
+      "ai-tool-file"
+    ],
+    "fix": "untrack",
+    "note": "--fix untracks the file and adds it to .gitignore; it stays on disk."
+  },
+  "committed-env-file": {
+    "expect": [
+      "committed-env-file"
+    ],
+    "fix": "untrack",
+    "note": "--fix untracks .env and adds it to .gitignore. Rotate the secret: git history still has it."
+  },
+  "prompt-echo-comment": {
+    "expect": [
+      "prompt-echo-comment"
+    ],
+    "fix": true
+  },
+  "box-drawing-divider": {
+    "expect": [
+      "box-drawing-divider"
+    ],
+    "fix": true
+  },
+  "emoji-log": {
+    "expect": [
+      "emoji-log"
+    ],
+    "fix": false,
+    "note": "No auto-fix: the log text is the author's to word."
+  },
+  "elided-code": {
+    "expect": [
+      "elided-code"
+    ],
+    "fix": false,
+    "note": "Code is missing: put it back from the earlier version."
+  },
+  "stub-comment": {
+    "expect": [
+      "stub-comment"
+    ],
+    "fix": false
+  },
+  "placeholder-value": {
+    "expect": [
+      "placeholder-value"
+    ],
+    "fix": false
+  },
+  "phantom-import": {
+    "expect": [
+      "phantom-import"
+    ],
+    "fix": false,
+    "note": "Check the package exists and is the one you meant before installing anything."
+  },
+  "py-undeclared-import": {
+    "expect": [
+      "py-undeclared-import"
+    ],
+    "fix": false
+  },
+  "prose-ai-phrases": {
+    "expect": [
+      "prose-ai-phrases"
+    ],
+    "fix": false
+  },
+  "md-emoji-heading": {
+    "expect": [
+      "md-emoji-heading"
+    ],
+    "fix": false
+  },
+  "landing-page": {
+    "expect": [
+      "purple-gradient",
+      "slop-copy",
+      "fake-urgency",
+      "gradient-text"
+    ],
+    "fix": false,
+    "note": "Site rules flag the stock look and copy; rewriting it is the author's call, so none of these have an auto-fix."
+  }
+}
