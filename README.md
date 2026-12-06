@@ -119,8 +119,9 @@ turn the "before" into exactly the "after". Run `node bench/samples.mjs` for thi
 | `emdash-prose` | `emdash-prose` | yes | no (a person decides) |
 | `bold-label-list` | `bold-label-list` | yes | no (a person decides) |
 | `title-case-heading` | `title-case-heading` | yes | no (a person decides) |
+| `section-label-comment` | `section-label-comment` | yes | no (a person decides) |
 
-30 of 30 samples pass.
+31 of 31 samples pass.
 
 `secret-in-code` isn't in the set because a key-shaped string in a public repo trips every secret scanner. Its tests
 build fake keys at run time instead.
@@ -141,7 +142,7 @@ tools were common, so every finding there was earned by human code.
 | Cobra | 1.2.1 | 73 | 0 | 0 |
 | ripgrep | 13.0.0 | 123 | 0 | 0 |
 
-Across 5,123 files, the 30 tell rules for code, docs and repos report 6 findings. None is P0. Three are imports
+Across 5,123 files, the 31 tell rules for code, docs and repos report 6 findings. None is P0. Three are imports
 that really are undeclared: `sphinx` in Django's docs extension, `pygments` in the docs theme for Requests, and
 `memory-fs` in one Vue test. The other three are `local-path-leak` (P2) in Django's `django-admin` docs, which show
 a real Django developer's home folder (`/Users/<name>/Code/...`). So there are no outright false alarms, though none
@@ -168,7 +169,9 @@ The prose patterns from Humanizer went through the same test on a second sample:
 `IMPLEMENTATION_SUMMARY.md`, `SESSION_SUMMARY.md`, root `CLAUDE.md`, `.cursorrules` or `.windsurfrules`, or
 `lovable-tagger`, against the same 13 human releases. That sample leans toward repos with a lot of generated docs. `bold-label-list` fires in 85 of the 200 (the most any human file had was
 19 such bullets, in Vue's CONTRIBUTING), `title-case-heading` in 17, and the wider `emdash-prose`, `chat-signoff`
-and `prose-ai-phrases` add 3, 2 and 1 repos. None fires in the human releases. Curly quotes, spaced `--` and "at its
+and `prose-ai-phrases` add 3, 2 and 1 repos. None fires in the human releases. Later, `section-label-comment` (from
+anti-slop) fired in 45 of the 200, and the stop-slop and SlopMonster phrases took `prose-ai-phrases` from 39 to 43,
+again with nothing in the human releases. Curly quotes, spaced `--` and "at its
 core" were dropped: human docs use them too.
 
 ## Rules
@@ -195,12 +198,13 @@ core" were dropped: human docs use them too.
 | P1 | `ai-report-doc` | An agent's report on its own session, committed: `IMPLEMENTATION_SUMMARY.md`, `BUG_FIXES_APPLIED.md`, `INTEGRATION_COMPLETE.md`, `VERCEL_FIX.md` |
 | P1 | `stand-in-comment` | A comment that admits the code is a stand-in: `// In a real application, this would call the API`, `# in production you'd use a proper parser` (examples, docs and tests aside) |
 | P1 | `fake-latency` | A made-up delay for a backend: `// Simulate API call` over `await new Promise(r => setTimeout(r, 1000))`, or `asyncio.sleep(1)  # simulate processing` (mocks, stories and tests aside) |
-| P2 | `prose-ai-phrases` | Three or more in one file: `in today's fast-paced world`, `let's dive in`, `a testament to`, `it's worth noting`, `let that sink in`, `isn't X. It's Y`, `here's the thing`, `plot twist:`, `experts agree`, `without further ado`, `setting the stage for`, `nestled in`, `meticulous`, and the `slop-copy` words |
+| P2 | `prose-ai-phrases` | Three or more in one file: `in today's fast-paced world`, `let's dive in`, `a testament to`, `it's worth noting`, `let that sink in`, `isn't X. It's Y`, `here's the thing`, `plot twist:`, `experts agree`, `without further ado`, `setting the stage for`, `nestled in`, `meticulous`, `Full stop.`, `next-level`, `synergy`, and the `slop-copy` words |
 | P2 | `md-emoji-heading` | A Markdown heading that opens with an emoji, `## 🚀 Getting started`, or three or more bullets that do, `- ✅ Fast` |
 | P2 | `py-undeclared-import` | A Python import no requirements file, `pyproject.toml`, `setup.py`, `setup.cfg` or `Pipfile` declares (once a run; it may be optional) |
 | P2 | `local-path-leak` | A path on someone's own computer: `/Users/<name>/Projects/...`, `/home/<name>/code/...`, `C:\Users\<name>\Documents\...` (stand-in names such as `user` or `runner`, and tests, aside) |
 | P2 | `hedging-comment` | A comment that hopes instead of explains: `// This should work now`, `# hopefully this fixes it`, `# not sure if this is right`, `# you may need to adjust this` (tests aside) |
 | P2 | `change-label-comment` | A comment that labels an edit instead of explaining the code: `// FIX: Removed the status card`, `# NEW: prefer shorter holds`, `// CRITICAL FIX: ...` |
+| P2 | `section-label-comment` | A comment that is only a section label: `// Helper functions`, `# Constants`, `// Error handling`, `// Main logic` (tests aside) |
 | P2 | `emdash-comment` | Three or more code comments in one file with an em dash between words. Few people type one into an editor; models do. Reported once a file |
 | P2 | `done-heading` | A Markdown heading or status line reporting a task done: `### Configuration Applied ✅`, `## Implementation Complete`, `**Status:** ✅ Complete` |
 | P2 | `builder-readme` | An app builder's README, never replaced: `Welcome to your Lovable project`, a `lovable.dev/projects/` or `v0.dev/chat/` link |
@@ -441,7 +445,7 @@ from [stop-slop](https://github.com/hardikpandya/stop-slop) by Hardik Pandya (co
 [skill-deslop](https://github.com/stephenturner/skill-deslop) by Stephen D. Turner (commit a906154) and
 [humanizer](https://github.com/blader/humanizer) by Siqi Chen (commit a32f244), and the `say goodbye to`,
 `we've got you covered`, `everything you need to` and `all in one place` lines in `slop-copy` come from check 19 in
-Hallmark's `sloplint.mjs` (commit 04977e1). The contrast (`isn't X. It's Y`), setup and sourceless-claim phrases in `prose-ai-phrases`, and the five-a-file line of `emdash-prose`, come from the pattern list in `skills/no-ai-slop/SKILL.md` of [no-ai-slop](https://github.com/petergyang/no-ai-slop) by Peter Yang (commit 000650b); all MIT License. `bold-label-list`, `title-case-heading`, the spaced en dash in `emdash-prose`, `You're absolutely right` and `Want me to...?` in `chat-signoff`, the knowledge-limit lines in `ai-self-reference`, and the closer, saying, run-up, inflation, sales and overused-word phrases in `prose-ai-phrases` turn sections 2 to 5, 8, 12, 13, 16, 19, 20, 22, 23 and 25 of Humanizer's `SKILL.md` (same commit, MIT License) into static checks. The code and thresholds are new. Copies of the licenses whose lists or patterns are reused are in
+Hallmark's `sloplint.mjs` (commit 04977e1). The contrast (`isn't X. It's Y`), setup and sourceless-claim phrases in `prose-ai-phrases`, and the five-a-file line of `emdash-prose`, come from the pattern list in `skills/no-ai-slop/SKILL.md` of [no-ai-slop](https://github.com/petergyang/no-ai-slop) by Peter Yang (commit 000650b); all MIT License. `bold-label-list`, `title-case-heading`, the spaced en dash in `emdash-prose`, `You're absolutely right` and `Want me to...?` in `chat-signoff`, the knowledge-limit lines in `ai-self-reference`, and the closer, saying, run-up, inflation, sales and overused-word phrases in `prose-ai-phrases` turn sections 2 to 5, 8, 12, 13, 16, 19, 20, 22, 23 and 25 of Humanizer's `SKILL.md` (same commit, MIT License) into static checks. The code and thresholds are new. `section-label-comment` turns the "empty labels" entry of `skills/antislop-code/SKILL.md` in [anti-slop](https://github.com/miqdadbadjuber/anti-slop) by Miqdad Badjuber (commit aff9f88, MIT License) into a check, and the `supercharge`, `next-level`, `unparalleled`, `synergy`, `holistic`, `bespoke`, `look no further`, `buckle up` and `secret sauce` phrases in `prose-ai-phrases` come from the word lists in `tools/deslop.py` of [SlopMonster](https://github.com/ItsssssJack/SlopMonster) by Jack Roberts (commit 3fc9787, MIT License); the stop-slop phrases added at the same time (`here's why`, `Full stop.`, `this matters because`) are from the commit credited above. The code is new. Copies of the licenses whose lists or patterns are reused are in
 `LICENSES/`.
 
 ## Security

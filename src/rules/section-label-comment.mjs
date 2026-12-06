@@ -1,0 +1,20 @@
+// A comment that only names a section: "// Helper functions", "# Constants", "// Error handling", "// Main logic".
+// The label is a category the code already shows. anti-slop's antislop-code skill (Miqdad Badjuber, MIT) calls these
+// empty labels. One turned up in 45 of 200 AI-built repos we sampled and in no code of 13 pre-2022 human projects,
+// but plenty of people write "// Constants" by hand, so it stays P2. A label with something after it ("// Helper
+// functions for the date picker") is left alone. Tests are skipped.
+import { CODE, commentLines } from '../text.mjs';
+
+const LABEL = /^(?:(?:main|core|business) logic|helper functions?|utility functions?|entry point|error handling|note: this is important|constants|styles|main function|imports)\.?$/i;
+const TEST = /(?:^|\/)(?:tests?|__tests__|spec|e2e|testing)\/|[._-](?:test|spec)\.[a-z]+$|(?:^|\/)test_[^/]+\.py$|_test\.(?:go|py|rs)$/i;
+
+export default {
+  id: 'section-label-comment',
+  severity: 'P2',
+  what: 'A comment that is only a section label: "// Helper functions", "# Constants", "// Error handling", "// Main logic".',
+  fix: 'Delete it, or say something the code doesn\'t: why these sit together, or what the section is for.',
+  files: CODE,
+  check: (file) => TEST.test(file.path) ? [] : commentLines(file.path, file.text)
+    .filter((c) => LABEL.test(c.text.trim()))
+    .map((c) => ({ at: c.at, snippet: c.text.trim() })),
+};
