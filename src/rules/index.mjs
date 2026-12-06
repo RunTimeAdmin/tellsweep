@@ -28,6 +28,8 @@ import emdashComment from './emdash-comment.mjs';
 import doneHeading from './done-heading.mjs';
 import builderReadme from './builder-readme.mjs';
 import emdashProse from './emdash-prose.mjs';
+import boldLabelList from './bold-label-list.mjs';
+import titleCaseHeading from './title-case-heading.mjs';
 
 export default [
   // left behind by AI tools
@@ -61,4 +63,6 @@ export default [
   mdEmojiHeading,
   doneHeading,
   emdashProse,
+  boldLabelList,
+  titleCaseHeading,
 ];

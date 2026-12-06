@@ -13,7 +13,7 @@ Things worth reporting:
 
 ## What tellsweep is not
 
-tellsweep is a static linter. It reads files as they are now and sends nothing anywhere. It is not a secret
+tellsweep is a static linter. It reads files as they are now and sends nothing anywhere. It isn't a secret
 scanner for git history, a dependency auditor or a vulnerability scanner. For those, pair it with Gitleaks or
 TruffleHog (history), OSV-Scanner or `npm audit` (dependencies), and Semgrep or CodeQL (code).
 
