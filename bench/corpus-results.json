@@ -1,7 +1,7 @@
 {
  "tellsweep": "0.3.0",
  "files": 5123,
- "tellRules": 30,
+ "tellRules": 31,
  "tells": [
   {
    "severity": "P2",

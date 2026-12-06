@@ -159,6 +159,8 @@ test('prose-ai-phrases', () => {
   has('post.md', 'Without further ado, the setup.\n\nThe release marks a step in the right direction, setting the stage for 2.0.\n', 'prose-ai-phrases');
   has('town.md', 'Nestled in the hills, the town boasts a vibrant market.\n', 'prose-ai-phrases');
   has('post.md', "Don't get me wrong, the meticulous interplay of parts matters.\n", 'prose-ai-phrases');
+  has('post.md', "Here's why. The truth is, it's next-level. Full stop.\n", 'prose-ai-phrases');
+  hasNot('post.md', 'It turns out the cache is more than just a map.\n\nPeriod is a column.\n', 'prose-ai-phrases');
   hasNot('post.md', 'A pivotal moment for the team.\n\nIt was a vibrant week.\n', 'prose-ai-phrases'); // "pivotal" inside "pivotal moment" counts once
   hasNot('GUIDE.md', 'The type is not\npart of the defaults.\n\nIt is important to stress here that it works. Experts agree.\n', 'prose-ai-phrases');
 });
@@ -391,3 +393,14 @@ test('title-case-heading', () => {
   hasNot('docs/guide.md', '## Getting Started With It\n\n## How To Configure It\n\n## Run The Tests\n\n## Usage\n', 'title-case-heading'); // three long ones
   hasNot('docs/guide.md', '```\n' + doc + '```\n', 'title-case-heading');
 });
+
+test('section-label-comment', () => {
+  has('src/utils.ts', 'import x from "x";\n\n// Helper functions\nexport const f = () => 1;\n', 'section-label-comment');
+  has('app/config.py', '# Constants\nMAX = 3\n', 'section-label-comment');
+  has('src/main.go', '/* Error handling */\nif err != nil { return err }\n', 'section-label-comment');
+  hasNot('src/utils.ts', '// Helper functions for the date picker\nexport const f = () => 1;\n', 'section-label-comment'); // says what for
+  hasNot('src/utils.test.ts', '// Helper functions\nconst f = () => 1;\n', 'section-label-comment'); // tests aside
+  hasNot('src/a.js', 'const s = "// Constants";\n', 'section-label-comment'); // a string
+  hasNot('README.md', 'Constants\n', 'section-label-comment'); // code comments only
+});
+

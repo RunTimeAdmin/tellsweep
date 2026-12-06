@@ -25,6 +25,7 @@ import standInComment from './stand-in-comment.mjs';
 import fakeLatency from './fake-latency.mjs';
 import changeLabelComment from './change-label-comment.mjs';
 import emdashComment from './emdash-comment.mjs';
+import sectionLabelComment from './section-label-comment.mjs';
 import doneHeading from './done-heading.mjs';
 import builderReadme from './builder-readme.mjs';
 import emdashProse from './emdash-prose.mjs';
@@ -58,6 +59,7 @@ export default [
   fakeLatency,
   changeLabelComment,
   emdashComment,
+  sectionLabelComment,
   // prose
   proseAiPhrases,
   mdEmojiHeading,

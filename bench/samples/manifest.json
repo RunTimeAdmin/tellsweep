@@ -201,5 +201,12 @@
     ],
     "fix": false,
     "note": "No auto-fix: --fix never rewrites copy."
+  },
+  "section-label-comment": {
+    "expect": [
+      "section-label-comment"
+    ],
+    "fix": false,
+    "note": "No auto-fix: a person decides whether the section needs a real comment."
   }
 }
