@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir, devNull } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -163,6 +163,7 @@ test('prose-ai-phrases: phrases from the writing guides', () => {
 
 test('the command line reads dot folders only for tool files, and skips what .gitignore leaves out', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tellsweep-')), cli = join(dirname(fileURLToPath(import.meta.url)), '..', 'tellsweep.mjs');
+  const home = mkdtempSync(join(tmpdir(), 'tellsweep-home-'));
   try {
     mkdirSync(join(dir, '.claude')); mkdirSync(join(dir, '.github')); mkdirSync(join(dir, 'build'));
     writeFileSync(join(dir, '.claude', 'settings.local.json'), '{}');
@@ -172,15 +173,17 @@ test('the command line reads dot folders only for tool files, and skips what .gi
     writeFileSync(join(dir, '.gitignore'), 'build/\n');
     // the user's own git config can ignore files too (Claude Code users often ignore settings.local.json
     // everywhere), so run git with an empty home and no global or system config
-    const env = { ...process.env, HOME: dir, USERPROFILE: dir, XDG_CONFIG_HOME: dir, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: devNull };
-    const git = spawnSync('git', ['init', '-q', dir], { env });
+    const gitconfig = join(home, 'gitconfig');
+    writeFileSync(gitconfig, ''); // an empty file: Git for Windows can't read the null device as a config file
+    const env = { ...process.env, HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: home, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: gitconfig };
+    const git = spawnSync('git', ['init', '-q', dir], { env, encoding: 'utf8' });
     const r = spawnSync(process.execPath, [cli, dir, '--json'], { encoding: 'utf8', env });
     const ids = JSON.parse(r.stdout)[0].findings.map((f) => `${f.id} ${f.file}`).sort();
     const expected = ['ai-tool-file .claude/settings.local.json', 'chat-signoff README.md'];
-    if (git.status !== 0) expected.push('elided-code build/out.js'); // no git: nothing to read .gitignore with
+    assert.equal(git.status, 0, `git init failed: ${git.stderr}`);
     assert.deepEqual(ids, expected.sort());
     assert.equal(r.status, 0, r.stderr + r.stdout); // P1 only
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally { rmSync(dir, { recursive: true, force: true }); rmSync(home, { recursive: true, force: true }); }
 });
 
 test('secret-in-code', () => {
