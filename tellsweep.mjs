@@ -172,7 +172,11 @@ const escProp = (s) => esc(s).replace(/:/g, '%3A').replace(/,/g, '%2C');
 
 // run as a command, including through npm's bin link (a symlink), but not when imported
 const isMain = () => { try { return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href; } catch { return false; } };
-if (process.argv[1] && isMain()) {
+if (process.argv[1] && isMain()) main();
+
+// process.exit() only for usage mistakes; elsewhere set exitCode and return, since exit cuts off output still going
+// down a pipe (macOS drops long JSON that way)
+function main() {
   const args = process.argv.slice(2), targets = [];
   let format = 'text', failOn = 'P0', fix = false, dryRun = false, changedRef = null, requireReason = false, bad = null;
   let baselineFile = null, writeBaseline = null, listRules = false, explain = null;
@@ -198,13 +202,13 @@ if (process.argv[1] && isMain()) {
     const rows = Object.entries(RULES).map(([id, [severity, what, fix]]) => ({ id, severity, what, fix }))
       .sort((a, b) => a.severity.localeCompare(b.severity) || a.id.localeCompare(b.id));
     console.log(format === 'json' ? JSON.stringify(rows, null, 1) : rows.map((r) => `${r.severity}  ${r.id.padEnd(26)} ${r.what}`).join('\n') + `\n\n${rows.length} rules. tellsweep --explain <rule> for one.`);
-    process.exit(0);
+    return;
   }
   if (explain !== null) {
     const r = RULES[explain];
-    if (!r) { console.log(`no rule called "${explain}". tellsweep --list-rules shows them all.`); process.exit(2); }
+    if (!r) { console.log(`no rule called "${explain}". tellsweep --list-rules shows them all.`); process.exitCode = 2; return; }
     console.log(`${explain} (${r[0]})\n\n${r[1]}\n\nFix: ${r[2]}`);
-    process.exit(0);
+    return;
   }
   if (baselineFile === undefined || baselineFile === '' || writeBaseline === undefined || writeBaseline === '') bad = '--baseline and --write-baseline need a file name';
   if (writeBaseline && fix) bad = '--write-baseline records findings; run --fix on its own';
@@ -255,7 +259,8 @@ if (process.argv[1] && isMain()) {
     writeFileSync(writeBaseline, JSON.stringify(b, null, 1) + '\n');
     const n = Object.values(b.findings).reduce((a, c) => a + c, 0), p0 = all.reduce((a, s) => a + s.findings.filter((f) => f.severity === 'P0').length, 0);
     console.log(`wrote ${writeBaseline}: ${n} known finding${n === 1 ? '' : 's'}${p0 ? `. ${p0} P0 finding${p0 === 1 ? ' was' : 's were'} left out: fix ${p0 === 1 ? 'it' : 'them'}, a baseline won't hide ${p0 === 1 ? 'it' : 'them'}` : ''}`);
-    process.exit(0);
+    process.exitCode = 0;
+    return;
   }
   if (format === 'json') console.log(JSON.stringify(all.map(({ prefix, ...s }) => s), null, 1));
   if (format === 'sarif') console.log(JSON.stringify(sarif(all, RULES, JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version), null, 1));
