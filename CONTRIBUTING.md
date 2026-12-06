@@ -1,7 +1,7 @@
 # Contributing
 
-tellsweep gets better one tell at a time. If you have seen something that gives away AI-made work, a phrase, a
-layout habit or a file a tool left behind, it belongs here.
+tellsweep gets better one tell at a time. If you've spotted something that gives away AI-made work (a phrase, a
+layout habit, a file a tool left behind), it belongs here.
 
 ## Propose a tell
 
@@ -81,6 +81,9 @@ Then:
 - No dependencies. tellsweep runs on plain Node 18 or later and should stay that way.
 - If the rule adapts someone else's list or code, say so in the README's Credit section and put their license in
   `LICENSES/`.
+- Docs here get the same scan as code. CI runs tellsweep on this repository at `--fail-on P2`, so a README change
+  full of `**Label:**` bullets or em dashes fails like any other finding. Run `node tellsweep.mjs . --fail-on P2`
+  before you push.
 
 ## Prove it on real code
 

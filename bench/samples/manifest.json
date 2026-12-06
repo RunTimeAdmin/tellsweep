@@ -187,5 +187,19 @@
     ],
     "fix": false,
     "note": "No auto-fix: prose is copy, and --fix never rewrites copy."
+  },
+  "bold-label-list": {
+    "expect": [
+      "bold-label-list"
+    ],
+    "fix": false,
+    "note": "No auto-fix: whether a label helps is a call for a person."
+  },
+  "title-case-heading": {
+    "expect": [
+      "title-case-heading"
+    ],
+    "fix": false,
+    "note": "No auto-fix: --fix never rewrites copy."
   }
 }

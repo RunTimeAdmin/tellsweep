@@ -34,6 +34,11 @@ test('chat-signoff', () => {
   hasNot('README.md', 'Questions? Open an issue and let us know.\n', 'chat-signoff');
   hasNot('app.js', 'const msg = "I hope this helps";\n', 'chat-signoff'); // a string, not a comment
   hasNot('docs/cli.txt', 'Do you want me to do it for you [Y/n]? y\n', 'chat-signoff'); // a program's prompt (Django docs)
+  has('docs/plan.md', "You're absolutely right! The cache was never cleared.\n", 'chat-signoff');
+  has('NOTES.md', '**You\'re absolutely right about the hybrid issue**:\n', 'chat-signoff');
+  has('docs/plan.md', 'The logs are in /var/log.\n\nWant me to pull the last hour too?\n', 'chat-signoff');
+  hasNot('docs/plan.md', 'If you think the reviewer is absolutely right, say so.\n', 'chat-signoff');
+  hasNot('docs/cli.md', 'The installer asks: want me to do it for you?\n', 'chat-signoff'); // not alone on its line
 });
 
 test('ai-self-reference', () => {
@@ -43,6 +48,9 @@ test('ai-self-reference', () => {
   hasNot('README.md', 'As an AI researcher, I built this for my lab.', 'ai-self-reference');
   has('history.md', 'While specific details are limited, the town grew after 1850.', 'ai-self-reference');
   has('rates.md', 'I cannot provide real-time exchange rates.', 'ai-self-reference');
+  has('bio.md', 'Up to my last training update, the company had 40 staff.', 'ai-self-reference');
+  has('bio.md', 'Her early life is not extensively documented in readily available sources.', 'ai-self-reference');
+  hasNot('bio.md', 'Up to my last count, the company had 40 staff.', 'ai-self-reference');
   hasNot('essay.md', 'Chatbots used to start with "As an AI language model". <!-- tellsweep-ok ai-self-reference: quoted on purpose -->', 'ai-self-reference');
 });
 
@@ -148,6 +156,10 @@ test('prose-ai-phrases', () => {
   has('post.md', 'The question isn\'t the model. It\'s the eval.\n\nHere\'s the thing: experts agree it works.\n', 'prose-ai-phrases');
   has('post.md', 'Plot twist: it was cached.\n\nThink about it: what nobody tells you is simple.\n', 'prose-ai-phrases');
   hasNot('docs/forms.md', 'This is not a limitation of FastAPI, it\'s part of the HTTP protocol.\n', 'prose-ai-phrases');
+  has('post.md', 'Without further ado, the setup.\n\nThe release marks a step in the right direction, setting the stage for 2.0.\n', 'prose-ai-phrases');
+  has('town.md', 'Nestled in the hills, the town boasts a vibrant market.\n', 'prose-ai-phrases');
+  has('post.md', "Don't get me wrong, the meticulous interplay of parts matters.\n", 'prose-ai-phrases');
+  hasNot('post.md', 'A pivotal moment for the team.\n\nIt was a vibrant week.\n', 'prose-ai-phrases'); // "pivotal" inside "pivotal moment" counts once
   hasNot('GUIDE.md', 'The type is not\npart of the defaults.\n\nIt is important to stress here that it works. Experts agree.\n', 'prose-ai-phrases');
 });
 
@@ -357,4 +369,25 @@ test('emdash-prose', () => {
   hasNot('README.md', '```\n' + five + '```\n', 'emdash-prose'); // code block
   hasNot('docs/zh.md', '\u8d77\u2014\u2014\u8dd1\n\u4e00\u2014\u2014\u4e8c\n\u4e09\u2014\u2014\u56db\n\u4e94\u2014\u2014\u516d\n\u4e03\u2014\u2014\u516b\n', 'emdash-prose'); // Chinese dashes
   hasNot('src/a.js', '// ' + five.split('\n').join('\n// '), 'emdash-prose'); // Markdown only
+  has('README.md', five.replaceAll('\u2014', '\u2013').replace('Free\u2013MIT', 'Free \u2013 MIT'), 'emdash-prose'); // spaced en dashes count too
+  hasNot('README.md', 'Pages 1\u20135.\nItems 2\u20134.\nRows 3\u20139.\nYears 2019\u20132021.\nSteps 1\u20132.\n', 'emdash-prose'); // ranges
+});
+
+test('bold-label-list', () => {
+  const list = (n) => Array.from({ length: n }, (_, i) => `- **Item ${i}:** does a thing.`).join('\n') + '\n';
+  has('docs/FEATURES.md', list(25), 'bold-label-list');
+  has('docs/FEATURES.md', list(25).replaceAll(':**', '**:'), 'bold-label-list');
+  hasNot('CONTRIBUTING.md', list(19), 'bold-label-list'); // Vue's CONTRIBUTING has 19
+  hasNot('README.md', Array.from({ length: 30 }, (_, i) => `- **Item ${i}** does a thing.`).join('\n'), 'bold-label-list'); // bold with no colon
+  hasNot('README.md', '```\n' + list(30) + '```\n', 'bold-label-list');
+  hasNot('notes.txt', list(30), 'bold-label-list'); // Markdown only
+});
+
+test('title-case-heading', () => {
+  const doc = '## Getting Started With The Tool\n\n## How To Configure Your Project\n\n## Running The Test Suite\n\n## Deploying To Production Servers\n';
+  has('docs/guide.md', doc, 'title-case-heading');
+  hasNot('docs/guide.md', doc + '## How the cache works\n', 'title-case-heading'); // four of five is under 90%
+  hasNot('docs/guide.md', '## Getting started with the tool\n\n## How to configure your project\n\n## Running the test suite\n\n## Deploying to production servers\n', 'title-case-heading');
+  hasNot('docs/guide.md', '## Getting Started With It\n\n## How To Configure It\n\n## Run The Tests\n\n## Usage\n', 'title-case-heading'); // three long ones
+  hasNot('docs/guide.md', '```\n' + doc + '```\n', 'title-case-heading');
 });

@@ -10,14 +10,12 @@ A linter for the stuff AI leaves in your repo. Formerly deslop.
 
 ![tellsweep finding 15 AI tells in a sample project, then --fix removing the debris and leaving 8 for a person](docs/demo.gif)
 
-Finds the tells that something was made with AI, and the debris AI tools leave behind: pasted chatbot replies,
-ChatGPT citation markers, code a model left out, personal tool files committed by mistake, stock phrases in
-docs, and the look and wording of generated sites. For sites it reads the HTML and CSS, using the author's de-slop rules plus checks
-adapted from OpenDesign's artifact linter, unslop-anything's detector, ui-ux-pro-max's UX guidelines, the Front-End
-Checklist, the Front-End Performance Checklist, Emil Kowalski's animation skills, seo-skills, Hallmark, Checka11y.css,
-A11Y.css and stylelint-a11y. No dependencies, Node 18 or later.
+It finds the tells that something was made with AI, and the debris AI tools leave behind: pasted chatbot replies,
+ChatGPT citation markers, code a model left out, personal tool files committed by mistake, stock phrases in docs,
+and the look and wording of generated sites. Site checks read the HTML and CSS. Many are adapted from other
+open-source linters and checklists, each named under [Credit](#credit). No dependencies, Node 18 or later.
 
-It is built to grow: each new tell is one small rule file, and you can propose one without writing code. See
+Each new tell is one small rule file, and you can propose one without writing code. See
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Run it
@@ -119,8 +117,10 @@ turn the "before" into exactly the "after". Run `node bench/samples.mjs` for thi
 | `emdash-comment` | `emdash-comment` | yes | no (a person decides) |
 | `done-heading` | `done-heading` | yes | no (a person decides) |
 | `emdash-prose` | `emdash-prose` | yes | no (a person decides) |
+| `bold-label-list` | `bold-label-list` | yes | no (a person decides) |
+| `title-case-heading` | `title-case-heading` | yes | no (a person decides) |
 
-28 of 28 samples pass.
+30 of 30 samples pass.
 
 `secret-in-code` isn't in the set because a key-shaped string in a public repo trips every secret scanner. Its tests
 build fake keys at run time instead.
@@ -141,11 +141,11 @@ tools were common, so every finding there was earned by human code.
 | Cobra | 1.2.1 | 73 | 0 | 0 |
 | ripgrep | 13.0.0 | 123 | 0 | 0 |
 
-Across 5,123 files, the 28 tell rules for code, docs and repos report 6 findings. None is P0. Three are imports
+Across 5,123 files, the 30 tell rules for code, docs and repos report 6 findings. None is P0. Three are imports
 that really are undeclared: `sphinx` in Django's docs extension, `pygments` in the docs theme for Requests, and
 `memory-fs` in one Vue test. The other three are `local-path-leak` (P2) in Django's `django-admin` docs, which show
 a real Django developer's home folder (`/Users/<name>/Code/...`). So there are no outright false alarms, though none
-of the six is AI debris either. The rules catch the mistake, not who made it.
+of the six is AI debris either: a rule flags the mistake whoever made it.
 
 The site rules report 566 findings, mostly in Django's admin and Vue's examples. They check HTML and CSS quality
 (missing labels, straight quotes, no meta description) as well as the stock AI look. Most of those findings are
@@ -157,13 +157,19 @@ yourself with `node bench/corpus.mjs --check`. The first run makes shallow clone
 small and dated, and it leans toward Python and JavaScript, so treat zero hits as evidence rather than proof.
 Pull requests that add releases to `bench/corpus.json` are welcome.
 
-The other direction matters too: a tell has to show up in AI-built code, not just stay quiet on human code. The
-eight rules from `backup-file` to `builder-readme` in the table below were mined from 139 public repos tied to an AI
+Then the other direction: does a tell show up in AI-built code at all? The eight rules from `backup-file` to `builder-readme` in the table below were mined from 139 public repos tied to an AI
 builder (a committed `.cursorrules`, `.windsurfrules` or root `CLAUDE.md`, a Lovable or Bolt project, or commits
 co-authored by Claude). Each fires in 6 to 41 of those repos (4% to 29%), and none fires anywhere in the 8 releases above or
 in five more from before 2022 (create-react-app 4.0.3, Excalidraw 0.10.0, FastAPI 0.65.0, Gin 1.7.0, Next.js
 10.0.0). Patterns that human code also uses were dropped: "for now" comments, `CRITICAL:` labels, `Step 1:` comments,
 arrows in comments, `[Tag]` log prefixes, "production-ready" in a README.
+
+The prose patterns from Humanizer went through the same test on a second sample: 200 repos with a committed
+`IMPLEMENTATION_SUMMARY.md`, `SESSION_SUMMARY.md`, root `CLAUDE.md`, `.cursorrules` or `.windsurfrules`, or
+`lovable-tagger`, against the same 13 human releases. That sample leans toward repos with a lot of generated docs. `bold-label-list` fires in 85 of the 200 (the most any human file had was
+19 such bullets, in Vue's CONTRIBUTING), `title-case-heading` in 17, and the wider `emdash-prose`, `chat-signoff`
+and `prose-ai-phrases` add 3, 2 and 1 repos. None fires in the human releases. Curly quotes, spaced `--` and "at its
+core" were dropped: human docs use them too.
 
 ## Rules
 
@@ -172,7 +178,7 @@ arrows in comments, `[Tag]` log prefixes, "production-ready" in a README.
 | Severity | Rule | Catches |
 |---|---|---|
 | P0 | `chat-preamble` | `Certainly! Here is...`, `Sure! Here's...`, or `Here's the updated README:` in a file's first three lines |
-| P0 | `ai-self-reference` | `As an AI language model`, `my knowledge cutoff`, `as of my last update` |
+| P0 | `ai-self-reference` | `As an AI language model`, `my knowledge cutoff`, `as of my last update`, `not extensively documented in readily available sources` |
 | P0 | `chatgpt-citation` | ChatGPT citation markers: `【4†source】`, `:contentReference[oaicite:0]`, `citeturn0search3`, `utm_source=chatgpt.com` |
 | P0 | `elided-code` | A comment standing in for missing code: `// ... existing code ...`, `# rest of the function remains the same`, `// other methods remain the same`, `// implementation omitted for brevity` |
 | P0 | `secret-in-code` | A key that looks live: Anthropic, OpenAI, AWS, GitHub, Stripe, Slack or Hugging Face tokens, or a private key. Masked in the report |
@@ -180,7 +186,7 @@ arrows in comments, `[Tag]` log prefixes, "production-ready" in a README.
 | P1 | `prompt-echo-comment` | A comment written to the person in the chat: `// added per your request`, `# fixes the bug you mentioned` |
 | P1 | `box-drawing-divider` | A comment banner drawn with box-drawing lines: `// ── Helpers ──────────` (directory trees are fine) |
 | P1 | `emoji-log` | A log or print line decorated with emoji: `console.log("🚀 Server running")`, `print("✅ Done")` (tests aside) |
-| P1 | `chat-signoff` | `I hope this helps`, `Let me know if you need any changes`, `Would you like me to...` |
+| P1 | `chat-signoff` | `I hope this helps`, `Let me know if you need any changes`, `Would you like me to...`, `You're absolutely right!`, a line that's only `Want me to...?` |
 | P1 | `ai-tool-file` | A personal tool file committed: `.aider.chat.history.md`, `.claude/settings.local.json`, `CLAUDE.local.md`, `.specstory/history/` (shared files such as `CLAUDE.md`, `AGENTS.md` and `.cursorrules` are fine) |
 | P1 | `stub-comment` | A bare placeholder: `// TODO: implement`, `# Your code here`, `// Replace with actual API call`, or a Rust `todo!()` / `unimplemented!()` outside tests |
 | P1 | `placeholder-value` | A value never filled in: `YOUR_API_KEY`, `<your-token>`, `postgres://user:password@`, `changeme` (example, sample and test files aside) |
@@ -189,7 +195,7 @@ arrows in comments, `[Tag]` log prefixes, "production-ready" in a README.
 | P1 | `ai-report-doc` | An agent's report on its own session, committed: `IMPLEMENTATION_SUMMARY.md`, `BUG_FIXES_APPLIED.md`, `INTEGRATION_COMPLETE.md`, `VERCEL_FIX.md` |
 | P1 | `stand-in-comment` | A comment that admits the code is a stand-in: `// In a real application, this would call the API`, `# in production you'd use a proper parser` (examples, docs and tests aside) |
 | P1 | `fake-latency` | A made-up delay for a backend: `// Simulate API call` over `await new Promise(r => setTimeout(r, 1000))`, or `asyncio.sleep(1)  # simulate processing` (mocks, stories and tests aside) |
-| P2 | `prose-ai-phrases` | Three or more in one file: `in today's fast-paced world`, `let's dive in`, `a testament to`, `it's worth noting`, `let that sink in`, `isn't X. It's Y`, `here's the thing`, `plot twist:`, `experts agree`, and the `slop-copy` words |
+| P2 | `prose-ai-phrases` | Three or more in one file: `in today's fast-paced world`, `let's dive in`, `a testament to`, `it's worth noting`, `let that sink in`, `isn't X. It's Y`, `here's the thing`, `plot twist:`, `experts agree`, `without further ado`, `setting the stage for`, `nestled in`, `meticulous`, and the `slop-copy` words |
 | P2 | `md-emoji-heading` | A Markdown heading that opens with an emoji, `## 🚀 Getting started`, or three or more bullets that do, `- ✅ Fast` |
 | P2 | `py-undeclared-import` | A Python import no requirements file, `pyproject.toml`, `setup.py`, `setup.cfg` or `Pipfile` declares (once a run; it may be optional) |
 | P2 | `local-path-leak` | A path on someone's own computer: `/Users/<name>/Projects/...`, `/home/<name>/code/...`, `C:\Users\<name>\Documents\...` (stand-in names such as `user` or `runner`, and tests, aside) |
@@ -198,7 +204,9 @@ arrows in comments, `[Tag]` log prefixes, "production-ready" in a README.
 | P2 | `emdash-comment` | Three or more code comments in one file with an em dash between words. Few people type one into an editor; models do. Reported once a file |
 | P2 | `done-heading` | A Markdown heading or status line reporting a task done: `### Configuration Applied ✅`, `## Implementation Complete`, `**Status:** ✅ Complete` |
 | P2 | `builder-readme` | An app builder's README, never replaced: `Welcome to your Lovable project`, a `lovable.dev/projects/` or `v0.dev/chat/` link |
-| P2 | `emdash-prose` | Five or more em dashes between words in one Markdown file. One or two are a writer's choice; a cluster is a rhythm generated docs fall into. Reported once a file |
+| P2 | `emdash-prose` | Five or more em dashes (or spaced en dashes) between words in one Markdown file. One or two are a writer's choice; a cluster is a rhythm generated docs fall into. Reported once a file |
+| P2 | `bold-label-list` | 25 or more `- **Label:** text` bullets in one Markdown file. Reported once a file |
+| P2 | `title-case-heading` | A Markdown file whose long headings are nearly all In Title Case (four or more, 90% of those with four words or more). Reported once a file |
 | P1 | `waiver-no-reason` | Only with `--require-reason`: a `tellsweep-ok` waiver that doesn't say why |
 
 ### Sites (HTML and CSS)
@@ -433,7 +441,7 @@ from [stop-slop](https://github.com/hardikpandya/stop-slop) by Hardik Pandya (co
 [skill-deslop](https://github.com/stephenturner/skill-deslop) by Stephen D. Turner (commit a906154) and
 [humanizer](https://github.com/blader/humanizer) by Siqi Chen (commit a32f244), and the `say goodbye to`,
 `we've got you covered`, `everything you need to` and `all in one place` lines in `slop-copy` come from check 19 in
-Hallmark's `sloplint.mjs` (commit 04977e1). The contrast (`isn't X. It's Y`), setup and sourceless-claim phrases in `prose-ai-phrases`, and the five-a-file line of `emdash-prose`, come from the pattern list in `skills/no-ai-slop/SKILL.md` of [no-ai-slop](https://github.com/petergyang/no-ai-slop) by Peter Yang (commit 000650b); all MIT License. Copies of the licenses whose lists or patterns are reused are in
+Hallmark's `sloplint.mjs` (commit 04977e1). The contrast (`isn't X. It's Y`), setup and sourceless-claim phrases in `prose-ai-phrases`, and the five-a-file line of `emdash-prose`, come from the pattern list in `skills/no-ai-slop/SKILL.md` of [no-ai-slop](https://github.com/petergyang/no-ai-slop) by Peter Yang (commit 000650b); all MIT License. `bold-label-list`, `title-case-heading`, the spaced en dash in `emdash-prose`, `You're absolutely right` and `Want me to...?` in `chat-signoff`, the knowledge-limit lines in `ai-self-reference`, and the closer, saying, run-up, inflation, sales and overused-word phrases in `prose-ai-phrases` turn sections 2 to 5, 8, 12, 13, 16, 19, 20, 22, 23 and 25 of Humanizer's `SKILL.md` (same commit, MIT License) into static checks. The code and thresholds are new. Copies of the licenses whose lists or patterns are reused are in
 `LICENSES/`.
 
 ## Security
