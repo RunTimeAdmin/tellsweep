@@ -1,11 +1,46 @@
 {
-  "private": true,
-  "type": "module",
-  "description": "Finds the tells that a site, a repo or a document was made with AI, and the debris AI tools leave behind",
   "name": "tellsweep",
   "version": "0.1.0",
+  "description": "Finds the tells that a site, a repo or a document was made with AI, and the debris AI tools leave behind",
+  "private": true,
   "license": "MIT",
-  "bin": { "tellsweep": "tellsweep.mjs" },
-  "engines": { "node": ">=18" },
-  "scripts": { "test": "node --test" }
+  "author": "RunTimeAdmin",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RunTimeAdmin/tellsweep.git"
+  },
+  "homepage": "https://github.com/RunTimeAdmin/tellsweep#readme",
+  "bugs": "https://github.com/RunTimeAdmin/tellsweep/issues",
+  "keywords": [
+    "ai",
+    "ai-slop",
+    "slop",
+    "deslop",
+    "ai-detection",
+    "ai-generated",
+    "llm",
+    "chatgpt",
+    "claude",
+    "copilot",
+    "cursor",
+    "lint",
+    "linter",
+    "cli",
+    "code-quality",
+    "secrets",
+    "dotenv",
+    "accessibility",
+    "seo",
+    "markdown"
+  ],
+  "type": "module",
+  "bin": {
+    "tellsweep": "tellsweep.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
 }

@@ -283,6 +283,11 @@ from [stop-slop](https://github.com/hardikpandya/stop-slop) by Hardik Pandya (co
 Hallmark's `sloplint.mjs` (commit 04977e1); all MIT License. Copies of the licenses whose lists or patterns are reused are in
 `LICENSES/`.
 
+## Security
+
+Report security problems privately, as [SECURITY.md](SECURITY.md) explains. Everyone taking part follows the
+[code of conduct](CODE_OF_CONDUCT.md).
+
 ## License
 
 MIT, in `LICENSE`. Code adapted from other projects keeps its own license, listed under Credit with copies in `LICENSES/`.
