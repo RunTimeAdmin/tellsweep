@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir, devNull } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -170,8 +170,11 @@ test('the command line reads dot folders only for tool files, and skips what .gi
     writeFileSync(join(dir, 'README.md'), 'I hope this helps!');
     writeFileSync(join(dir, 'build', 'out.js'), '// ... existing code ...');
     writeFileSync(join(dir, '.gitignore'), 'build/\n');
-    const git = spawnSync('git', ['init', '-q', dir]);
-    const r = spawnSync(process.execPath, [cli, dir, '--json'], { encoding: 'utf8' });
+    // the user's own git config can ignore files too (Claude Code users often ignore settings.local.json
+    // everywhere), so run git with an empty home and no global or system config
+    const env = { ...process.env, HOME: dir, USERPROFILE: dir, XDG_CONFIG_HOME: dir, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: devNull };
+    const git = spawnSync('git', ['init', '-q', dir], { env });
+    const r = spawnSync(process.execPath, [cli, dir, '--json'], { encoding: 'utf8', env });
     const ids = JSON.parse(r.stdout)[0].findings.map((f) => `${f.id} ${f.file}`).sort();
     const expected = ['ai-tool-file .claude/settings.local.json', 'chat-signoff README.md'];
     if (git.status !== 0) expected.push('elided-code build/out.js'); // no git: nothing to read .gitignore with
