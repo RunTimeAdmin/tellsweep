@@ -67,3 +67,44 @@ export function sarif(scans, rules, version) {
     }],
   };
 }
+
+const xml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c])
+  .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+const RANKED = { P0: 0, P1: 1, P2: 2 };
+
+/* JUnit XML, for CI systems that show test results (GitLab, Jenkins, Azure Pipelines, CircleCI). Each file with
+   findings is a test suite and each finding a test case. A finding at the fail-on level or worse is a failure;
+   one below it passes, with the finding in its output, so the counts match whether the run failed. A scan with no
+   findings is one passing case, so the report is never empty. */
+export function junit(scans, rules, failOn = 'P0') {
+  const fails = (f) => failOn !== 'none' && RANKED[f.severity] <= RANKED[failOn];
+  const suites = [];
+  for (const { target, prefix, findings } of scans) {
+    const byFile = new Map();
+    for (const f of findings) {
+      const file = f.file ? (prefix && prefix !== '.' ? `${prefix}/${f.file}` : f.file) : prefix || target || '.';
+      if (!byFile.has(file)) byFile.set(file, []);
+      byFile.get(file).push(f);
+    }
+    if (!byFile.size) suites.push({ name: target || '.', cases: [`    <testcase classname="tellsweep" name="${xml(target || '.')}: no findings"/>`], failures: 0, tests: 1 });
+    for (const [file, list] of byFile) {
+      const cases = list.map((f) => {
+        const name = `${f.id}${f.line ? ` (line ${f.line})` : ''}`;
+        const r = rules[f.id] || {};
+        const text = `${f.severity} ${f.id} in ${file}${f.line ? `:${f.line}` : ''}\n${f.snippet || ''}\n${r.what || ''} ${r.fix || ''}`.trim();
+        const inner = fails(f)
+          ? `<failure type="${f.severity}" message="${xml(`${f.severity} ${f.id}: ${f.snippet || r.what || ''}`.slice(0, 300))}">${xml(text)}</failure>`
+          : `<system-out>${xml(text)}</system-out>`;
+        return `    <testcase classname="${xml(file)}" name="${xml(name)}" file="${xml(file)}">${inner}</testcase>`;
+      });
+      suites.push({ name: file, cases, failures: list.filter(fails).length, tests: list.length });
+    }
+  }
+  const tests = suites.reduce((n, s) => n + s.tests, 0), failures = suites.reduce((n, s) => n + s.failures, 0);
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    `<testsuites name="tellsweep" tests="${tests}" failures="${failures}">`,
+    ...suites.map((s) => `  <testsuite name="${xml(s.name)}" tests="${s.tests}" failures="${s.failures}" errors="0" skipped="0">\n${s.cases.join('\n')}\n  </testsuite>`),
+    '</testsuites>',
+  ].join('\n') + '\n';
+}

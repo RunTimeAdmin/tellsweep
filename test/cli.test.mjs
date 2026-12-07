@@ -309,3 +309,21 @@ test('--quiet prints only findings; --stdin checks piped text; --stats reports e
     assert.match(sarifRun.stderr, /chat-signoff/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('--format junit: findings at the fail-on level fail, the rest pass with their text', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-junit-'));
+  try {
+    writeFileSync(join(dir, 'notes.md'), 'Intro.\n\nI hope this helps!\n');       // chat-signoff, P1
+    writeFileSync(join(dir, 'a.js'), '// Helper functions\nrun();\n');          // section-label-comment, P2
+    const r = run(dir, '--format', 'junit', '--fail-on', 'P1');
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<testsuites name="tellsweep" tests="2" failures="1">/);
+    assert.match(r.stdout, /name="chat-signoff \(line 3\)"[^>]*><failure type="P1"/);
+    assert.match(r.stdout, /name="section-label-comment \(line 1\)"[^>]*><system-out>P2 section-label-comment/);
+    rmSync(join(dir, 'notes.md')); rmSync(join(dir, 'a.js'));
+    writeFileSync(join(dir, 'ok.md'), 'Fine & <plain>.\n');
+    const clean = run(dir, '--format', 'junit');
+    assert.equal(clean.status, 0);
+    assert.match(clean.stdout, /tests="1" failures="0"/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

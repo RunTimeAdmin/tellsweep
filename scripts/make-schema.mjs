@@ -28,7 +28,7 @@ export function schema() {
       $schema: { type: 'string' },
       '//': { description: 'A comment; ignored.' },
       failOn: { enum: ['P0', 'P1', 'P2', 'none'], description: 'Exit 1 on a finding at this level or worse (--fail-on). Default P0.' },
-      format: { enum: ['text', 'json', 'github', 'sarif'], description: 'Report format (--format). Default text.' },
+      format: { enum: ['text', 'json', 'github', 'sarif', 'junit'], description: 'Report format (--format). Default text.' },
       maxWarnings: { type: 'integer', minimum: 0, description: 'Also exit 1 when more findings than this sit below failOn (--max-warnings).' },
       baseline: { type: 'string', minLength: 1, description: 'A baseline file from --write-baseline, relative to this file (--baseline).' },
       requireReason: { type: 'boolean', description: 'A tellsweep-ok waiver counts only when it says why (--require-reason).' },

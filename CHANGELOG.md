@@ -13,6 +13,8 @@ release's (scripts/sync-version.mjs).
 - `bench/ai-sample.mjs` and [docs/ai-sample.md](docs/ai-sample.md): how often each rule fires on 200 AI-built repos,
   next to the human releases, with the site rules split into look and copy signals and accessibility and search checks.
 - `phantom-import` skips build-time modules from Docusaurus, VuePress, Qwik City and k6.
+- `--format junit`: JUnit XML for GitLab, Jenkins, Azure Pipelines and CircleCI test reports. Findings at the
+  `--fail-on` level are failed tests; the rest pass with their text attached.
 - `npm version` also keeps the README's pre-commit `rev:` in step with the release.
 
 ## [0.9.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.9.0) - 2026-12-07: rule index and measured precision

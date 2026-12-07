@@ -37,7 +37,7 @@ node tellsweep.mjs <folder or file>...        # from a clone
 | `--fix` | Removes debris: chat preambles and sign-off lines, ChatGPT citation markers, comments written to the chat, box-drawing banners (the section name stays). Committed AI-tool, backup (`.bak`, `.orig`) and `.env` files are untracked and added to `.gitignore`, never deleted. Copy and design are never touched |
 | `--dry-run` | With `--fix`: say what would change, change nothing |
 | `--fail-on P0\|P1\|P2\|none` | Exit 1 on a finding at this level or worse. Default `P0` |
-| `--format text\|json\|github\|sarif` | `github` prints annotations that show on a pull request's lines. `sarif` is for GitHub code scanning and other dashboards. `--json` is short for `--format json` |
+| `--format text\|json\|github\|sarif\|junit` | `github` prints annotations that show on a pull request's lines. `sarif` is for GitHub code scanning and other dashboards. `junit` is the test-report XML that GitLab, Jenkins, Azure Pipelines and CircleCI show: a finding at the `--fail-on` level is a failed test, one below it passes with its text attached. `--json` is short for `--format json` |
 | `--changed <ref>` | Report only lines changed since a branch, tag or commit (from where it forked off), plus uncommitted work and new files. The way to adopt tellsweep on an old repository without a wall of findings |
 | `--write-baseline <file>` | Record today's findings in a baseline file, all but P0. Commit it |
 | `--baseline <file>` | Leave out findings the baseline already has, so CI fails only on new ones. Findings match by rule, file and text, not line number, so moving code around doesn't make them new. P0 findings always show. Run with the same path you wrote the baseline with |
@@ -45,7 +45,7 @@ node tellsweep.mjs <folder or file>...        # from a clone
 | `--max-warnings <n>` | Also exit 1 when more than `n` findings sit below the `--fail-on` level (with `--fail-on none`, every finding counts). Set it to today's count and lower it as you clean up, so the number can only go down |
 | `--config <file>` / `--no-config` | Read settings from another file than `./.tellsweeprc.json`, or from none. See [Sharing settings](#sharing-settings-with-your-team) |
 | `--quiet` (`-q`) | Only the findings: no headers, counts or "What they mean" |
-| `--stats` | How long each rule took, how many files it read and how many findings it made, slowest first. In JSON each target gets a `stats` object; with `github` or `sarif` the table goes to stderr |
+| `--stats` | How long each rule took, how many files it read and how many findings it made, slowest first. In JSON each target gets a `stats` object; with `github`, `sarif` or `junit` the table goes to stderr |
 | `--stdin --stdin-filename <path>` | Check text piped in instead of files on disk, for editors and other tools. The path (it needn't exist) decides which rules read it and which `.tellsweeprc.json` overrides apply: `cat draft.md \| tellsweep --stdin --stdin-filename docs/draft.md` |
 | `--list-rules` | Every rule with its severity, category and what it catches. `--category mcp` (or `chat`, `tool-files`, `secrets`, `agent`, `code`, `prose`, `site`, `waivers`) lists one kind. `--format json` adds whether `--fix` handles it, the release that added it and a docs link |
 | `--explain <rule>` | What one rule catches, how to fix it, what `--fix` does with it, and its entry in [docs/rules.md](docs/rules.md) |
@@ -88,6 +88,19 @@ For GitHub code scanning, write SARIF and upload it:
 
 Findings show as annotations on the pull request. A full workflow is in
 [examples/tellsweep.yml](examples/tellsweep.yml).
+
+On GitLab, or any CI that reads JUnit test reports:
+
+```yaml
+tellsweep:
+  image: node:22
+  script:
+    - npx tellsweep . --format junit --output tellsweep.xml
+  artifacts:
+    when: always
+    reports:
+      junit: tellsweep.xml
+```
 
 ### Sharing settings with your team
 

@@ -26,7 +26,8 @@
         "text",
         "json",
         "github",
-        "sarif"
+        "sarif",
+        "junit"
       ],
       "description": "Report format (--format). Default text."
     },

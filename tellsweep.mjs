@@ -2,7 +2,7 @@
 // tellsweep: finds the tells that a site, a repo or a document was made with AI, and the debris the tools leave behind.
 //
 //   node tellsweep.mjs <folder or file>... [--fix [--dry-run]] [--fail-on P0|P1|P2|none]
-//                      [--format text|json|github|sarif] [--changed <ref>] [--require-reason]
+//                      [--format text|json|github|sarif|junit] [--changed <ref>] [--require-reason]
 //                      [--staged] [--baseline <file>] [--write-baseline <file>] [--output <file>] [--max-warnings <n>]
 //                      [--config <file> | --no-config] [--quiet] [--stats]
 //   node tellsweep.mjs --stdin --stdin-filename <path> [options]   (text from standard input, for editors)
@@ -18,7 +18,7 @@ import { join, relative, basename, resolve, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { RULES, RULE_INFO, CATEGORIES, lint, lintSite, lintFiles, fixFiles, isSiteFile, fileRules, SITE_RULES } from './src/engine.mjs';
-import { sarif, makeBaseline, baselineFilter } from './src/report-formats.mjs';
+import { sarif, junit, makeBaseline, baselineFilter } from './src/report-formats.mjs';
 import { ignoreMatcher, configProblems, levelFor } from './src/config.mjs';
 
 export { RULES, lint, lintSite, lintFiles, fixFiles, ignoreMatcher };
@@ -96,8 +96,9 @@ const USAGE = `tellsweep <folder or file>... [options]
                    files (untracked and added to .gitignore, never deleted). Copy and design are left alone.
   --dry-run        with --fix, say what would change and change nothing
   --fail-on <P>    exit 1 when there is a finding at this level or worse: P0 (default), P1, P2 or none
-  --format <f>     text (default), json, github (annotations on a pull request), or sarif (for
-                   GitHub code scanning and other dashboards)
+  --format <f>     text (default), json, github (annotations on a pull request), sarif (for
+                   GitHub code scanning and other dashboards), or junit (test reports in GitLab,
+                   Jenkins, Azure Pipelines and CircleCI)
   --json           the same as --format json
   --changed <ref>  report only lines changed since <ref> (a branch, tag or commit), plus uncommitted
                    changes: the way to adopt tellsweep on an old repository
@@ -259,7 +260,7 @@ function main() {
   requireReason ??= config.requireReason ?? false;
   if (maxWarnings === null && config.maxWarnings !== undefined) maxWarnings = config.maxWarnings;
   if (baselineFile === null && config.baseline && !writeBaseline) baselineFile = resolve(configDir, config.baseline);
-  if (!['text', 'json', 'github', 'sarif'].includes(format)) bad = `--format is text, json, github or sarif, not ${format}`;
+  if (!['text', 'json', 'github', 'sarif', 'junit'].includes(format)) bad = `--format is text, json, github, sarif or junit, not ${format}`;
   if (category !== null && !CATEGORIES[category]) { console.log(`--category is one of ${Object.keys(CATEGORIES).join(', ')}, not ${category}`); process.exit(2); }
   if (listRules) {
     const rows = Object.values(RULE_INFO).filter((r) => category === null || r.category === category)
@@ -359,8 +360,9 @@ function main() {
     return;
   }
   if (format === 'json') print(JSON.stringify(all.map(({ prefix, ...s }) => s), null, 1));
+  if (format === 'junit') print(junit(all, RULE_INFO, failOn).trimEnd());
   if (format === 'sarif') print(JSON.stringify(sarif(all, RULE_INFO, JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version), null, 1));
-  // --stats in a report that isn't text or JSON goes to stderr, so the SARIF or annotations stay clean
+  // --stats in a report that isn't text or JSON goes to stderr, so the SARIF, JUnit or annotations stay clean
   if (stats && format !== 'json') {
     const say = format === 'text' ? print : (line) => console.error(line);
     for (const s of all) {
