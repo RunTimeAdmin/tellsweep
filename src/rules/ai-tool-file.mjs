@@ -14,6 +14,9 @@ const DIR = /^((?:.*?\/)?(?:\.aider\.tags\.cache\.v\d+|\.specstory\/history|\.cl
 export default {
   id: 'ai-tool-file',
   severity: 'P1',
+  category: 'tool-files',
+  since: '0.1.0',
+  untracks: true, // --fix untracks the file and adds it to .gitignore
   what: 'A personal AI-tool file committed with the project: a chat history, a local settings file, a session log, or a folder of plans, memory or cache.',
   fix: 'Delete it and add it to .gitignore.',
   files: new RegExp(`${FILE.source}|${DIR.source}`),

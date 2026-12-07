@@ -29,6 +29,8 @@ const pinned = (pkg) => /^@?[^@]+@(?!latest$|next$)\S+/.test(pkg) || /==|===|@gi
 export default {
   id: 'mcp-unpinned-server',
   severity: 'P2',
+  category: 'mcp',
+  since: '0.5.0',
   what: 'An MCP server launched with npx, uvx or bunx and no version, so each start runs whatever the registry serves that day.',
   fix: 'Pin the version: "@modelcontextprotocol/server-github@2025.4.8" for npx, "mcp-server-fetch==2025.4.7" for uvx.',
   files: MCP_FILES,

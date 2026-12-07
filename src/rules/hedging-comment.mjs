@@ -21,6 +21,8 @@ const TEST = /(?:^|\/)(?:tests?|__tests__|spec|e2e|testing)\/|[._-](?:test|spec)
 export default {
   id: 'hedging-comment',
   severity: 'P2',
+  category: 'code',
+  since: '0.2.0',
   what: 'A comment that hopes instead of explains: "this should work now", "hopefully this fixes it", "not sure if this is right", "you may need to adjust this".',
   fix: 'Find out whether it works (a test), then say what the code does, or delete the comment.',
   files: CODE,

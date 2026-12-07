@@ -77,6 +77,8 @@ function codex(file) {
 export default {
   id: 'agent-permission-bypass',
   severity: 'P1',
+  category: 'agent',
+  since: '0.6.0',
   what: 'A coding agent\'s permission prompts turned off for everyone who opens the repository: "defaultMode": "bypassPermissions" or "Bash" allowed outright in .claude/settings.json, sandbox_mode = "danger-full-access" in .codex/config.toml, "chat.tools.autoApprove": true or "roo-cline.allowedCommands": ["*"] in .vscode/settings.json, or "Shell(*)" in .cursor/cli.json.',
   fix: 'Take it out of the shared file and allow the specific commands the project needs ("Bash(npm test:*)", "Shell(npm test)"). Anyone who wants it for themselves can set it in their own user settings (.claude/settings.local.json, ~/.codex/config.toml, VS Code\'s user settings, ~/.cursor/cli-config.json), which stay on their own machine.',
   files: FILES,

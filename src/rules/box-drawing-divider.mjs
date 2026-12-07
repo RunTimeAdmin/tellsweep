@@ -10,6 +10,8 @@ const TREE = /[├└┌┐┘┤┬┴┼│┃╭╮╯╰]/u;
 export default {
   id: 'box-drawing-divider',
   severity: 'P1',
+  category: 'code',
+  since: '0.1.0',
   what: 'A comment banner drawn with box-drawing characters ("// ── Helpers ──────────", "# ═══════").',
   fix: 'Delete the banner; a blank line, a plain comment or a new file separates sections.',
   files: CODE,

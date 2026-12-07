@@ -23,6 +23,8 @@ const MIN = 3;
 export default {
   id: 'prose-ai-phrases',
   severity: 'P2',
+  category: 'prose',
+  since: '0.1.0',
   what: 'Three or more stock phrases of generated prose in one file ("in today\'s fast-paced world", "let\'s dive in", "a testament to", "seamless", "unlock").',
   fix: 'Say the specific thing, or cut the sentence.',
   files: PROSE,

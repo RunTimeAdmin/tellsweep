@@ -15,6 +15,8 @@ const WIDE = new RegExp([
 export default {
   id: 'elided-code',
   severity: 'P0',
+  category: 'code',
+  since: '0.1.0',
   what: 'A comment where code was left out ("// ... existing code ...", "# rest of the function remains the same").',
   fix: 'Put the real code back from the earlier version, or delete the comment if nothing is missing.',
   files: CODE,

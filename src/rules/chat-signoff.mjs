@@ -15,6 +15,8 @@ const OFFER = /^(?:[ \t]*(?:[-*>]|\/\/+|#+)?[ \t]*)Want me to [^\n?]{1,80}\?[ \t
 export default {
   id: 'chat-signoff',
   severity: 'P1',
+  category: 'chat',
+  since: '0.1.0',
   what: 'A chatbot\'s sign-off or flattery left in the text ("I hope this helps", "Would you like me to...", "Great question!").',
   fix: 'Delete it.',
   files: new RegExp(`${PROSE.source}|${CODE.source}`, 'i'),

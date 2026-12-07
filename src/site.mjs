@@ -11,6 +11,9 @@
 import { keeper } from './waivers.mjs';
 
 // id: [severity, what it is, what to do]
+// the release that added each site rule, when later than 0.1.0 (the first release had all the others)
+export const SITE_SINCE = {};
+
 export const SITE_RULES = {
   'purple-gradient': ['P0', 'Violet or indigo gradient, the stock AI palette.', 'Use a flat surface or one brand color.'],
   'trust-gradient': ['P0', 'Two-stop blue to cyan "trust" gradient.', 'Use a flat surface or one brand color.'],

@@ -10,6 +10,8 @@ const ECHO = /\b(?:as (?:you |the user )(?:requested|asked(?: for)?|wanted|sugge
 export default {
   id: 'prompt-echo-comment',
   severity: 'P1',
+  category: 'chat',
+  since: '0.1.0',
   what: 'A comment written to the person in the chat ("// added per your request", "# fixes the bug you mentioned").',
   fix: 'Delete it, or say why the code is the way it is.',
   files: CODE,

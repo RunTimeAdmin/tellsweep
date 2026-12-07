@@ -32,6 +32,8 @@ import { PROSE, wordsOf, hits } from '../text.mjs';
 export default {
   id: 'chat-apology',                  // two or more lowercase words joined by hyphens
   severity: 'P1',                      // P0 must fix, P1 should fix, P2 nice to fix
+  category: 'chat',                    // chat, tool-files, secrets, mcp, agent, code or prose
+  since: '0.8.0',                      // the next release: the first one that will have the rule
   what: 'A chatbot apology left in the text ("I apologize for the confusion").',
   fix: 'Delete it.',
   files: PROSE,                        // which file paths it reads (a regular expression)
@@ -55,7 +57,8 @@ export default [
 `commentLines(path, text)` gives the comments of a code file one line at a time, `wordsOf(file)` gives whichever of
 the two fits the file, and `hits(pieces, pattern)` turns regex matches into findings. Two optional flags:
 `dotfiles: true` lets the rule see files inside dot folders (where tools keep their state), and `pathOnly: true`
-says the rule needs only the path, so the file is not read. `check` also gets a second argument, `{ files }`: every file the run read, for a rule that
+says the rule needs only the path, so the file is not read. `untracks: true` tells `--fix` to untrack a
+committed file the rule reports rather than edit it. `check` also gets a second argument, `{ files }`: every file the run read, for a rule that
 has to compare files (a module against the `package.json` that should declare it).
 
 Then:
@@ -64,7 +67,8 @@ Then:
    quotes (`'chat-apology'`) so the catalog test can find it. Before you open the PR, run the rule over a few
    repos written before 2022 and read every hit: each one is a false positive to fix.
 2. Add a row for it to the rule table in `README.md`.
-3. Run `node scripts/make-schema.mjs` so `.tellsweeprc.schema.json` knows the new rule's name, then run `node --test`. The catalog test fails if the rule is malformed, missing from `index.mjs`, the README or the
+3. Run `node scripts/make-schema.mjs` and `node scripts/make-rule-index.mjs`, so `.tellsweeprc.schema.json` and
+   [docs/rules.md](docs/rules.md) know the new rule, then run `node --test`. The catalog test fails if the rule is malformed, missing from `index.mjs`, the README or the
    tests, so it tells you what's left.
 
 ### Picking a severity

@@ -28,6 +28,8 @@ const SETTING = /^[ \t]*(?:export[ \t]+)?["']?[\w.-]+["']?[ \t]*[:=][ \t]*["']?(
 export default {
   id: 'placeholder-value',
   severity: 'P1',
+  category: 'code',
+  since: '0.1.0',
   what: 'A placeholder value that was never filled in ("YOUR_API_KEY", "<your-token>", "postgres://user:password@...", "changeme").',
   fix: 'Read the real value from configuration or an environment variable, and keep the placeholder in an .example file.',
   files: new RegExp(`${CODE.source}|${CONFIG.source}`, 'i'),

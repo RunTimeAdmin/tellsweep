@@ -8,6 +8,8 @@ const SELF = /\bAs an AI(?: language model\b| assistant\b| model\b| developed by
 export default {
   id: 'ai-self-reference',
   severity: 'P0',
+  category: 'chat',
+  since: '0.1.0',
   what: 'The model talking about itself ("As an AI language model", "my knowledge cutoff").',
   fix: 'Delete the sentence. If the text is about AI and quotes this on purpose, mark it with tellsweep-ok.',
   files: new RegExp(`${PROSE.source}|${CODE.source}`, 'i'),

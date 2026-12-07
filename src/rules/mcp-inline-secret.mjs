@@ -16,6 +16,8 @@ const mask = (v) => { const s = v.replace(/^Bearer\s+/i, ''); return `${s.slice(
 export default {
   id: 'mcp-inline-secret',
   severity: 'P1',
+  category: 'mcp',
+  since: '0.5.0',
   what: 'An API key or token written into an MCP server config (.mcp.json, .cursor/mcp.json, .vscode/mcp.json) instead of read from the environment.',
   fix: 'Revoke the key, then pass it in from the environment: "env": { "API_KEY": "${API_KEY}" } (or ${env:API_KEY} in VS Code).',
   files: MCP_FILES,

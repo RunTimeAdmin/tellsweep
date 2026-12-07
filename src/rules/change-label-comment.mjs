@@ -11,6 +11,8 @@ const TEST = /(?:^|\/)(?:tests?|__tests__|spec|e2e)\/|[._-](?:test|spec)\.[a-z]+
 export default {
   id: 'change-label-comment',
   severity: 'P2',
+  category: 'code',
+  since: '0.3.0',
   what: 'A comment that labels an edit instead of explaining the code: "// FIX: Removed the status card", "# NEW: prefer shorter holds", "// CRITICAL FIX: ...".',
   fix: 'Put the change in the commit message; keep a comment only if it says why the code is this way.',
   files: CODE,
