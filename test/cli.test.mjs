@@ -207,3 +207,23 @@ test('--output writes the report to a file; --max-warnings caps what --fail-on l
     assert.equal(run(dir, '--max-warnings', 'lots').status, 2);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('--staged reports only what the next commit adds, as it stands in the index', { skip: !hasGit }, () => {
+  const dir = repo({ 'notes.md': 'I hope this helps!\n\nIntro.\n' }); // an old finding, already committed
+  try {
+    const ids = (...a) => JSON.parse(run(dir, '--staged', '--json', ...a).stdout)[0].findings.map((f) => `${f.id} ${f.file}:${f.line}`);
+    assert.deepEqual(ids(), []);
+    writeFileSync(join(dir, 'notes.md'), 'I hope this helps!\n\nIntro.\n\nHope this helps!\n');
+    assert.deepEqual(ids(), [], 'not staged yet');
+    git(dir, 'add', 'notes.md');
+    writeFileSync(join(dir, 'notes.md'), 'I hope this helps!\n\nIntro.\n'); // the working copy changes back; the commit would not
+    assert.deepEqual(ids(), ['chat-signoff notes.md:5']);
+    writeFileSync(join(dir, 'new.js'), 'console.log("🚀 up");\n');
+    assert.deepEqual(ids(), ['chat-signoff notes.md:5'], 'untracked files are not in the commit');
+    git(dir, 'add', 'new.js');
+    assert.deepEqual(ids().sort(), ['chat-signoff notes.md:5', 'emoji-log new.js:1']);
+    assert.equal(run(dir, '--staged', '--fail-on', 'P1').status, 1);
+    assert.equal(run(dir, '--staged', '--changed', 'main').status, 2);
+    assert.equal(run(dir, '--staged', '--fix').status, 2);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

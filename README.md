@@ -39,6 +39,7 @@ node tellsweep.mjs <folder or file>...        # from a clone
 | `--max-warnings <n>` | Also exit 1 when more than `n` findings sit below the `--fail-on` level (with `--fail-on none`, every finding counts). Set it to today's count and lower it as you clean up, so the number can only go down |
 | `--list-rules` | Every rule with its severity and what it catches (`--format json` for JSON) |
 | `--explain <rule>` | What one rule catches and how to fix it |
+| `--staged` | Report only what the next commit adds: staged lines, read from git's index. For a pre-commit hook; see [Before each commit](#before-each-commit) |
 | `--require-reason` | For strict CI: a `tellsweep-ok` waiver keeps a finding only when it says why, in three words or more. One that doesn't keeps nothing and is reported as `waiver-no-reason` (P1). See [Keeping something on purpose](#keeping-something-on-purpose) |
 
 Exit code 1 when a finding reaches the `--fail-on` level, 2 for a usage mistake, 0 otherwise, so it can gate a
@@ -73,6 +74,26 @@ For GitHub code scanning, write SARIF and upload it:
 
 Findings show as annotations on the pull request. A full workflow is in
 [examples/tellsweep.yml](examples/tellsweep.yml).
+
+### Before each commit
+
+`--staged` checks only what the next commit adds: the lines you staged with `git add`, read from git's index
+rather than the working copy. With [pre-commit](https://pre-commit.com), add this to `.pre-commit-config.yaml`:
+
+```yaml
+- repo: https://github.com/RunTimeAdmin/tellsweep
+  rev: v0.7.0           # --staged needs 0.7.0 or later
+  hooks:
+    - id: tellsweep
+      # args: [--fail-on, P1]   # stricter than the default P0
+```
+
+Without pre-commit, put this in `.git/hooks/pre-commit` and make it executable (`chmod +x`):
+
+```sh
+#!/bin/sh
+exec npx --yes tellsweep . --staged
+```
 
 ### What it reads
 

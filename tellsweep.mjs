@@ -3,7 +3,7 @@
 //
 //   node tellsweep.mjs <folder or file>... [--fix [--dry-run]] [--fail-on P0|P1|P2|none]
 //                      [--format text|json|github|sarif] [--changed <ref>] [--require-reason]
-//                      [--baseline <file>] [--write-baseline <file>] [--output <file>] [--max-warnings <n>]
+//                      [--staged] [--baseline <file>] [--write-baseline <file>] [--output <file>] [--max-warnings <n>]
 //   node tellsweep.mjs --list-rules | --explain <rule>
 //
 // Exit code 1 when anything must be fixed (P0, or the --fail-on level), 0 otherwise, 2 for a usage mistake.
@@ -39,9 +39,12 @@ export function ignoreMatcher(text) {
   return (rel) => res.some((re) => re.test(rel));
 }
 
-function targetFiles(target) {
+/* staged: with --staged, a function that gives a file's text as it stands in git's index (what the commit will hold),
+   or undefined for a file that isn't staged */
+function targetFiles(target, staged) {
   const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..');
-  if (!isDir) return [{ path: basename(target), text: readFileSync(target, 'utf8') }];
+  const read = (p, rel) => staged?.(rel) ?? readFileSync(p, 'utf8');
+  if (!isDir) return [{ path: basename(target), text: read(target, basename(target)) }];
   const committed = gitFiles(target), list = [];
   const ignoreFile = join(target, '.tellsweepignore');
   const ignored = existsSync(ignoreFile) ? ignoreMatcher(readFileSync(ignoreFile, 'utf8')) : () => false;
@@ -55,13 +58,13 @@ function targetFiles(target) {
       // folder points at a file the walk reads anyway
       if (st.isSymbolicLink()) continue;
       if (st.isDirectory()) { walk(p, dot); continue; }
-      if (!dot && isSiteFile(rel)) { list.push({ path: rel, text: readFileSync(p, 'utf8') }); continue; }
+      if (!dot && isSiteFile(rel)) { list.push({ path: rel, text: read(p, rel) }); continue; }
       if (/\.min\.[cm]?js$/i.test(name) || (committed && !committed.has(rel))) continue;
       const rules = fileRules.filter((r) => r.files.test(rel) && (!dot || r.dotfiles));
       if (!rules.length) continue;
       const pathOnly = rules.every((r) => r.pathOnly);
       if (!pathOnly && st.size > 1 << 20) continue;
-      list.push({ path: rel, text: pathOnly ? '' : readFileSync(p, 'utf8') });
+      list.push({ path: rel, text: pathOnly ? '' : read(p, rel) });
     }
   };
   walk(target, false);
@@ -104,6 +107,8 @@ const USAGE = `tellsweep <folder or file>... [options]
   --json           the same as --format json
   --changed <ref>  report only lines changed since <ref> (a branch, tag or commit), plus uncommitted
                    changes: the way to adopt tellsweep on an old repository
+  --staged         report only what the next commit adds: the lines staged with git add, read from git's
+                   index rather than the working copy. For a pre-commit hook
   --require-reason a tellsweep-ok waiver keeps a finding only when it says why, in three words or more
                    (tellsweep-ok emoji-log: the emoji are the brand); one that doesn't is a P1 finding
                    of its own (waiver-no-reason). For strict CI.
@@ -123,20 +128,28 @@ const UNTRACK = new Set(['ai-tool-file', 'committed-env-file', 'backup-file']);
 
 /* --changed: the lines each file gained since ref (its merge base with HEAD), counting uncommitted work, keyed by
    path relative to the target. A new file maps to null: every line counts. Returns null when git can't answer. */
+/* --staged (ref null): the lines each file gains in the next commit, from git's index; new files count whole */
 function changedLines(target, ref) {
   const dir = statSync(target).isDirectory() ? target : join(target, '..');
   const git = (...a) => spawnSync('git', ['-C', dir, ...a], { encoding: 'utf8', maxBuffer: 1 << 28 });
-  const base = git('merge-base', ref, 'HEAD');
-  if (base.status !== 0) return null;
-  const from = base.stdout.trim(), out = new Map();
-  const diff = git('diff', '-U0', '--no-color', '--no-renames', '--relative', from);
-  if (diff.status !== 0) return null;
+  let diff;
+  if (ref === null) {
+    diff = git('diff', '--cached', '-U0', '--no-color', '--no-renames', '--relative');
+    if (diff.status !== 0) return null;
+  } else {
+    const base = git('merge-base', ref, 'HEAD');
+    if (base.status !== 0) return null;
+    diff = git('diff', '-U0', '--no-color', '--no-renames', '--relative', base.stdout.trim());
+    if (diff.status !== 0) return null;
+  }
+  const out = new Map();
   let file = null;
   for (const line of diff.stdout.split('\n')) {
     if (line.startsWith('+++ ')) { file = line === '+++ /dev/null' ? null : line.slice(6); if (file) out.set(file, new Set()); continue; }
     const m = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
     if (m && file) for (let i = 0, n = m[2] === undefined ? 1 : +m[2]; i < n; i++) out.get(file).add(+m[1] + i);
   }
+  if (ref === null) return out; // an untracked file isn't in the commit
   // new files git doesn't track yet
   for (const f of git('ls-files', '--others', '--exclude-standard').stdout.split('\n').filter(Boolean)) out.set(f, null);
   return out;
@@ -147,6 +160,16 @@ const onChanged = (changed) => (f) => {
   const lines = changed.get(f.file);
   return lines === null || !f.line || lines.has(f.line);
 };
+
+/* --staged: (path relative to the target) => the file's text in git's index, for the files the commit changes */
+function indexReader(target, changed) {
+  const dir = statSync(target).isDirectory() ? target : join(target, '..');
+  return (rel) => {
+    if (!changed.has(rel)) return undefined;
+    const r = spawnSync('git', ['-C', dir, 'show', `:./${rel}`], { encoding: 'utf8', maxBuffer: 1 << 28 });
+    return r.status === 0 ? r.stdout : undefined;
+  };
+}
 
 /* --fix: write the cleaned files and untrack committed tool files. Returns lines for the report. */
 function applyFixes(target, files, findings, dryRun, requireReason) {
@@ -182,7 +205,7 @@ if (process.argv[1] && isMain()) main();
 // down a pipe (macOS drops long JSON that way)
 function main() {
   const args = process.argv.slice(2), targets = [];
-  let format = 'text', failOn = 'P0', fix = false, dryRun = false, changedRef = null, requireReason = false, bad = null;
+  let format = 'text', failOn = 'P0', fix = false, dryRun = false, changedRef = null, staged = false, requireReason = false, bad = null;
   let baselineFile = null, writeBaseline = null, listRules = false, explain = null, output = null, maxWarnings = null;
   for (let i = 0; i < args.length; i++) {
     const a = args[i], value = () => (a.includes('=') ? a.split('=')[1] : args[++i]);
@@ -193,6 +216,7 @@ function main() {
     else if (a === '--dry-run') dryRun = true;
     else if (a === '--require-reason') requireReason = true;
     else if (a.startsWith('--changed')) changedRef = value();
+    else if (a === '--staged') staged = true;
     else if (a.startsWith('--write-baseline')) writeBaseline = value();
     else if (a.startsWith('--baseline')) baselineFile = value();
     else if (a.startsWith('--output')) output = value();
@@ -223,6 +247,8 @@ function main() {
   if (output && writeBaseline) bad = '--write-baseline already writes a file; --output is for the report';
   if (!['P0', 'P1', 'P2', 'none'].includes(failOn)) bad = `--fail-on is P0, P1, P2 or none, not ${failOn}`;
   if (changedRef && fix) bad = '--fix works on whole files, so it does not combine with --changed; run it on its own';
+  if (staged && changedRef) bad = '--staged and --changed each pick the lines to report; use one';
+  if (staged && fix) bad = '--fix edits the working copy, not what is staged; run it on its own';
   if (changedRef === undefined || changedRef === '') bad = '--changed needs a branch, tag or commit to compare with';
   if (bad || !targets.length) { console.log((bad ? bad + '\n\n' : '') + USAGE); process.exit(2); }
 
@@ -238,11 +264,12 @@ function main() {
   // a finding's path as seen from where tellsweep runs: the target folder, then the file inside it
   const prefixOf = (t) => (statSync(t).isDirectory() ? t : join(t, '..')).split('\\').join('/').replace(/^\.\/|\/$/g, '') || '.';
   const all = [];
-  const scan = (t) => { const files = targetFiles(t); return { files, findings: lint(files, { root: files.some((f) => /\.html?$/i.test(f.path)) ? siteRoot(t) : undefined, requireReason }) }; };
+  const scan = (t, staged) => { const files = targetFiles(t, staged); return { files, findings: lint(files, { root: files.some((f) => /\.html?$/i.test(f.path)) ? siteRoot(t) : undefined, requireReason }) }; };
   for (const t of targets) {
-    let { files, findings } = scan(t);
-    const changed = changedRef ? changedLines(t, changedRef) : null;
+    const changed = changedRef ? changedLines(t, changedRef) : staged ? changedLines(t, null) : null;
     if (changedRef && !changed) { console.error(`tellsweep: can't compare ${t} with ${changedRef} (is it a git checkout with that ref fetched?)`); process.exit(2); }
+    if (staged && !changed) { console.error(`tellsweep: can't read what is staged in ${t} (is it a git checkout?)`); process.exit(2); }
+    let { files, findings } = scan(t, staged ? indexReader(t, changed) : undefined);
     const only = changed ? onChanged(changed) : () => true;
     findings = findings.filter(only);
     let dropped = 0;
