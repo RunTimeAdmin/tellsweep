@@ -64,7 +64,7 @@ Then:
    quotes (`'chat-apology'`) so the catalog test can find it. Before you open the PR, run the rule over a few
    repos written before 2022 and read every hit: each one is a false positive to fix.
 2. Add a row for it to the rule table in `README.md`.
-3. Run `node --test`. The catalog test fails if the rule is malformed, missing from `index.mjs`, the README or the
+3. Run `node scripts/make-schema.mjs` so `.tellsweeprc.schema.json` knows the new rule's name, then run `node --test`. The catalog test fails if the rule is malformed, missing from `index.mjs`, the README or the
    tests, so it tells you what's left.
 
 ### Picking a severity

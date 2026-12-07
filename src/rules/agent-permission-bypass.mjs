@@ -10,6 +10,8 @@
 // and for Cursor's CLI allowed to run any shell command in a project's .cursor/cli.json. In a December 2026 code
 // search sample, 72 of 118 committed .vscode/settings.json files that mention auto-approve turn it on for every
 // tool, and 30 of 180 repositories with a .cursor/cli.json allow Shell(*) or Shell(**).
+// Agent extensions such as Roo Code, Kilo Code and Antigravity read "<extension>.allowedCommands" from the same file,
+// and ["*"] lets them run any command: 6 of 39 sampled workspaces that set one.
 // settings.local.json is ai-tool-file's: it shouldn't be committed at all.
 const FILES = /(?:^|\/)\.claude\/settings\.json$|(?:^|\/)\.codex\/config\.toml$|(?:^|\/)\.vscode\/settings\.json$|(?:^|\/)\.cursor\/cli\.json$/;
 
@@ -43,6 +45,10 @@ function vscode(file) {
   for (const key of ['chat.tools.autoApprove', 'chat.tools.global.autoApprove']) {
     if (j[key] === true) out.push({ at: at(file.text, JSON.stringify(key)), snippet: `"${key}": true` });
   }
+  // Roo Code, Kilo Code, Antigravity and other agent extensions: "<extension>.allowedCommands": ["*"]
+  for (const [key, v] of Object.entries(j)) {
+    if (/\.allowedCommands$/i.test(key) && Array.isArray(v) && v.some((c) => typeof c === 'string' && c.trim() === '*')) out.push({ at: at(file.text, JSON.stringify(key)), snippet: `"${key}": ["*"]` });
+  }
   const term = j['chat.tools.terminal.autoApprove'];
   if (term === true) out.push({ at: at(file.text, '"chat.tools.terminal.autoApprove"'), snippet: '"chat.tools.terminal.autoApprove": true' });
   else if (term && typeof term === 'object') {
@@ -71,7 +77,7 @@ function codex(file) {
 export default {
   id: 'agent-permission-bypass',
   severity: 'P1',
-  what: 'A coding agent\'s permission prompts turned off for everyone who opens the repository: "defaultMode": "bypassPermissions" or "Bash" allowed outright in .claude/settings.json, sandbox_mode = "danger-full-access" in .codex/config.toml, "chat.tools.autoApprove": true in .vscode/settings.json, or "Shell(*)" in .cursor/cli.json.',
+  what: 'A coding agent\'s permission prompts turned off for everyone who opens the repository: "defaultMode": "bypassPermissions" or "Bash" allowed outright in .claude/settings.json, sandbox_mode = "danger-full-access" in .codex/config.toml, "chat.tools.autoApprove": true or "roo-cline.allowedCommands": ["*"] in .vscode/settings.json, or "Shell(*)" in .cursor/cli.json.',
   fix: 'Take it out of the shared file and allow the specific commands the project needs ("Bash(npm test:*)", "Shell(npm test)"). Anyone who wants it for themselves can set it in their own user settings (.claude/settings.local.json, ~/.codex/config.toml, VS Code\'s user settings, ~/.cursor/cli-config.json), which stay on their own machine.',
   files: FILES,
   dotfiles: true,
