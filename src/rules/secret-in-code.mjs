@@ -3,6 +3,8 @@
 // does not leak the secret a second time. This reads the files as they are now; for git history use Gitleaks or
 // TruffleHog. Chat transcripts (Aider's histories, SpecStory's Markdown, Jupyter's .chat files) are read too: a key
 // pasted into a chat lands in its log, a point chatleak (jay-tank, MIT) makes.
+import { CODE, inDocComment } from '../text.mjs';
+
 const FORMATS = [
   ['Anthropic API key', /\bsk-ant-(?:api|admin)\d{2}-[A-Za-z0-9_-]{80,}/g],
   ['OpenAI API key', /\bsk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{40,}|\bsk-[A-Za-z0-9]{20}T3BlbkFJ[A-Za-z0-9]{20}\b/g],
@@ -15,6 +17,14 @@ const FORMATS = [
 ];
 // documentation examples and obvious stand-ins: AWS's own example key, runs of one character, the word "example"
 const FAKE = /EXAMPLE|example|(?:your|YOUR)[_-]|(.)\1{7,}|0123456789|abcdefgh/;
+
+// A private key in a test fixture, in Markdown, or in a doc comment is almost always a sample made for the purpose
+// (OkHttp's tests and KDoc carry a dozen). API keys get no such pass: a vendor key is live wherever it sits.
+const SAMPLE_KEY_PATH = /(?:^|\/)(?:tests?|__tests__|spec|testdata|fixtures?|testing)\/|[._-](?:test|spec)\.[a-z]+$|Test\.(?:java|kt|swift|cs)$|\.(?:md|mdx|markdown|rst)$/;
+const sampleKey = (file, at) => (SAMPLE_KEY_PATH.test(file.path) && !/(?:^|\/)\.specstory\//.test(file.path)) || (CODE.test(file.path) && inDocComment(file.text, at));
+
+// a real key has its base64 body right after the header; code that writes the header ("-----BEGIN...-----\n") has none
+const KEY_BODY = /^(?:\\[nr]|\s|["'`+,|])*(?:[A-Za-z0-9+/=]{16,}|Proc-Type:)/;
 
 const mask = (s) => (s.startsWith('-----') ? s : `${s.slice(0, 8)}... (${s.length} characters)`);
 
@@ -31,6 +41,7 @@ export default {
     const out = [];
     for (const [kind, re] of FORMATS) for (const m of file.text.matchAll(re)) {
       if (FAKE.test(m[0])) continue;
+      if (kind === 'private key' && (sampleKey(file, m.index) || !KEY_BODY.test(file.text.slice(m.index + m[0].length, m.index + m[0].length + 200)))) continue;
       out.push({ at: m.index, snippet: `${kind}: ${mask(m[0])}` });
     }
     return out;

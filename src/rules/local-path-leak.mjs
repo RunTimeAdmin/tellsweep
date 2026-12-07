@@ -9,7 +9,7 @@ const DEV = String.raw`(?:Desktop|Documents|Downloads|Projects?|projects?|dev|De
 const SEP = String.raw`(?:/|\\{1,2})`;
 const PATH = new RegExp(String.raw`(?:(?<![\w.~-])/(?:Users|home)/|\b[A-Za-z]:${SEP}Users${SEP})([A-Za-z][\w.-]{1,31})${SEP}${DEV}(?=${SEP}|["'\s\`)\]>,;:]|$)[^\s"'\`)\]>,;]*`, 'g');
 // names people write as stand-ins, and the users CI machines and containers run as
-const STAND_IN = /^(?:user|users|username|user-?name|your[-_.]?(?:user)?(?:name)?|you|me|my[-_]?(?:user|name)|name|runner|runneradmin|ubuntu|vagrant|node|app|admin|root|travis|circleci|jenkins|codespace|gitpod|vscode|john|jane|john[-_.]?doe|jane[-_.]?doe|jdoe|foo|bar|foobar|example|test|tester|default|public|shared|alice|bob|someone|somebody|dev|developer|www|web|html|srv|sites?|xxx+|abc|.*\.(?:com|org|net|io|dev|app))$/i;
+const STAND_IN = /^(?:user|users|username|user-?name|your[-_.]?(?:user)?(?:name)?|you|me|my[-_]?(?:user[-_]?name|user|name)|name|runner|runneradmin|ubuntu|vagrant|node|app|admin|root|travis|circleci|jenkins|codespace|gitpod|vscode|john|jane|john[-_.]?doe|jane[-_.]?doe|jdoe|foo|bar|foobar|example|test|tester|default|public|shared|alice|bob|someone|somebody|dev|developer|www|web|html|srv|sites?|xxx+|abc|.*\.(?:com|org|net|io|dev|app))$/i;
 const TEST = /(?:^|\/)(?:tests?|__tests__|spec|e2e|testing|fixtures?|testdata|mocks?)\/|[._-](?:test|spec)\.[a-z]+$|(?:^|\/)test_[^/]+\.py$|_test\.(?:go|py|rs)$/i;
 
 export default {

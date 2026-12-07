@@ -221,8 +221,9 @@ build fake keys at run time instead.
 
 ### It doesn't cry wolf
 
-`bench/corpus.mjs` runs tellsweep over releases of eight well-known projects tagged before 2022, before AI coding
-tools were common, so every finding there was earned by human code.
+`bench/corpus.mjs` runs tellsweep over 21 releases tagged before 2022, before AI coding tools were common, so every
+finding there was earned by human code. They cover Python, JavaScript, Go, Rust, PHP, Ruby, C#, Kotlin, Java,
+Swift, Scala, Elixir, Lua, Dart and C.
 
 | Project | Release | Files read | Tell findings | Site findings |
 |---|---|---|---|---|
@@ -234,21 +235,35 @@ tools were common, so every finding there was earned by human code.
 | Commander.js | 8.0.0 | 148 | 0 | 0 |
 | Cobra | 1.2.1 | 73 | 0 | 0 |
 | ripgrep | 13.0.0 | 123 | 0 | 0 |
+| Laravel | 8.40.0 | 1,693 | 0 | 4 |
+| Rails | 6.1.4 | 3,271 | 13 | 83 |
+| Sinatra | 2.1.0 | 182 | 1 | 0 |
+| Newtonsoft.Json | 13.0.1 | 959 | 0 | 0 |
+| OkHttp | 4.9.1 | 464 | 9 | 5 |
+| Gson | 2.8.9 | 245 | 0 | 0 |
+| Alamofire | 5.4.4 | 424 | 55 | 13,772 |
+| scopt | 4.0.1 | 49 | 0 | 0 |
+| Phoenix | 1.5.9 | 299 | 2 | 9 |
+| LuaRocks | 3.7.0 | 168 | 0 | 0 |
+| Dart http | 0.13.3 | 52 | 0 | 0 |
+| jq | 1.6 | 65 | 0 | 0 |
+| Bootstrap | 4.6.0 | 269 | 11 | 569 |
 
-Across 5,123 files, the 37 tell rules for code, docs and repos report 6 findings. None is P0. Three are imports
-that really are undeclared: `sphinx` in Django's docs extension, `pygments` in the docs theme for Requests, and
-`memory-fs` in one Vue test. The other three are `local-path-leak` (P2) in Django's `django-admin` docs, which show
-a real Django developer's home folder (`/Users/<name>/Code/...`). So there are no outright false alarms, though none
-of the six is AI debris either: a rule flags the mistake whoever made it.
+Across 13,263 files, the 37 tell rules report 97 findings. None is P0. 61 are real problems a person made: 58 real
+home-folder paths (`local-path-leak`, 50 of them in Alamofire's generated docset), two undeclared Python imports and
+one undeclared JavaScript import. 36 are false alarms, all but two at P2: AI-favored words like "seamlessly" in the
+Rails guides, Bootstrap's hand-drawn `Constants` banners, an emoji checkbox list in OkHttp's docs. The two P1 false
+alarms are `chat-signoff` on a friendly sentence in Sinatra and in a Phoenix guide. [docs/precision.md](docs/precision.md)
+has the count for every rule, what each finding was, and the false alarms we fixed and the ones we kept.
 
-The site rules report 566 findings, mostly in Django's admin and Vue's examples. They check HTML and CSS quality
-(missing labels, straight quotes, no meta description) as well as the stock AI look. Most of those findings are
-real problems in hand-written pages. The look rules are signals, not proof that a page was generated: human
-designers use tracked caps and `transition: all` too.
+The site rules report 15,008 findings, 13,772 of them in Alamofire's generated API docs and most of the rest in
+Django's admin. They check HTML and CSS quality (missing labels, straight quotes, no meta description)
+as well as the stock AI look. Most of those findings are real problems in hand-written or generated pages. The look
+rules are signals, not proof that a page was generated: human designers use tracked caps and `transition: all` too.
 
 The CI job fails if a tell rule fires more often on this corpus than `bench/corpus-results.json` records. Run it
-yourself with `node bench/corpus.mjs --check`. The first run makes shallow clones of about 100 MB. The corpus is
-small and dated, and it leans toward Python and JavaScript, so treat zero hits as evidence rather than proof.
+yourself with `node bench/corpus.mjs --check`. The first run makes shallow clones of about 270 MB. The corpus is
+still dated and leans toward big, well-kept projects, so treat a low count as evidence rather than proof.
 Pull requests that add releases to `bench/corpus.json` are welcome.
 
 Then the other direction: does a tell show up in AI-built code at all? The eight rules from `backup-file` to `builder-readme` in the table below were mined from 139 public repos tied to an AI

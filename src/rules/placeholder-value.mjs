@@ -2,7 +2,7 @@
 // tellsweep-ok-file placeholder-value: the examples name placeholders on purpose
 // are skipped, since that is where such values belong (.env.example, fixtures). The patterns are adapted from
 // KarpeSlop's PLACEHOLDER_VALUE_PATTERNS (MIT).
-import { CODE } from '../text.mjs';
+import { CODE, inDocComment } from '../text.mjs';
 
 const VALUE = [
   /^<\s*your[\s_-][^>]+>$/i,
@@ -25,6 +25,8 @@ const EXAMPLE_PATH = /(?:^|\/)(?:examples?|samples?|templates?|tests?|__tests__|
 const STRING = /(["'`])((?:(?!\1)[^\\\n]|\\.){3,200})\1/g;
 const SETTING = /^[ \t]*(?:export[ \t]+)?["']?[\w.-]+["']?[ \t]*[:=][ \t]*["']?([^"'#\n]{3,200}?)["']?,?[ \t]*(?:#.*)?$/gm;
 
+// A line inside a doc comment (OkHttp's KDoc: " * | `http://username:password@host/` |") shows a value's shape. A
+// commented-out line of code ("// const key = 'YOUR_API_KEY'") still counts.
 export default {
   id: 'placeholder-value',
   severity: 'P1',
@@ -39,6 +41,7 @@ export default {
     const out = [], config = CONFIG.test(file.path);
     for (const m of file.text.matchAll(config ? SETTING : STRING)) {
       const value = (config ? m[1] : m[2]).trim();
+      if (!config && inDocComment(file.text, m.index)) continue;
       if (VALUE.some((re) => re.test(value))) out.push({ at: m.index, snippet: m[0].trim() });
     }
     return out;

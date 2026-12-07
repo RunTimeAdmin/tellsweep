@@ -208,6 +208,9 @@ test('stub-comment', () => {
   hasNot('src/lib.rs', 'fn f() {}\n#[cfg(test)]\nmod tests {\n    fn later() { todo!() }\n}\n', 'stub-comment'); // unit tests
   hasNot('tests/parse.rs', 'fn later() { todo!() }\n', 'stub-comment');
   hasNot('src/lib.rs', '// todo!() panics, so never ship one\nlet s = "todo!()";\n', 'stub-comment');
+  // the tail of a wrapped sentence (Rails 6.1 cache.rb)
+  hasNot('cache.rb', '  # Reads multiple entries from the cache implementation. Subclasses MAY\n  # implement this method.\n', 'stub-comment');
+  has('api.js', '// Process the data\n// implement me\n', 'stub-comment');
 });
 
 test('prompt-echo-comment', () => {
@@ -318,10 +321,20 @@ test('secret-in-code', () => {
   has('app.py', `client = OpenAI(api_key="sk-proj-${rand(48)}")`, 'secret-in-code');
   has('.env', `AWS_ACCESS_KEY_ID=AKIA${rand(16, 'ABCDEFGHJKLMNPQRSTUVWXYZ234567')}`, 'secret-in-code');
   has('deploy.yml', `token: ghp_${rand(36)}`, 'secret-in-code');
-  has('id_rsa.txt', '-----BEGIN ' + 'OPENSSH PRIVATE KEY-----\nb3Blbg==\n', 'secret-in-code');
+  has('id_rsa.txt', '-----BEGIN ' + 'OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmU=\n', 'secret-in-code');
   hasNot('README.md', 'Set AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE as in the AWS docs.', 'secret-in-code');
   hasNot('config.js', 'const key = "sk-proj-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";', 'secret-in-code');
   hasNot('config.js', 'const key = process.env.ANTHROPIC_API_KEY;', 'secret-in-code');
+  // sample private keys: test fixtures, Markdown docs, doc comments (OkHttp 4.9)
+  const pem = '-----BEGIN ' + 'RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0t\n';
+  hasNot('src/test/java/CertTest.java', `String k = "${pem}";`, 'secret-in-code');
+  hasNot('README.md', '```\n' + pem + '```\n', 'secret-in-code');
+  hasNot('src/Held.kt', ` * ${pem}`, 'secret-in-code');
+  has('src/Held.kt', `val k = "${pem}"`, 'secret-in-code');
+  has('.specstory/history/chat.md', pem, 'secret-in-code');
+  has('src/keys.js', 'const k = "-----BEGIN ' + 'PRIVATE KEY-----\\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC";', 'secret-in-code'); // escaped newline in a string
+  hasNot('src/Held.kt', '    append("-----BEGIN ' + 'PRIVATE KEY-----\\n")\n    encodeBase64Lines(key)\n', 'secret-in-code'); // code that writes a header
+  has('tests/conftest.py', `KEY = "ghp_${rand(36)}"`, 'secret-in-code'); // vendor keys get no test pass
   const hit = lintFiles([{ path: 'a.js', text: `k = "ghp_${rand(36)}"` }]).find((f) => f.id === 'secret-in-code');
   assert.ok(!hit.snippet.includes(rand(36)), 'the report masks the key');
 });
@@ -336,6 +349,7 @@ test('placeholder-value', () => {
   hasNot('test/api.test.js', 'const key = "YOUR_API_KEY";', 'placeholder-value');
   hasNot('src/api.js', 'const label = "Your API key";', 'placeholder-value');
   hasNot('src/api.js', 'const key = process.env.API_KEY ?? "";', 'placeholder-value');
+  hasNot('src/HttpUrl.kt', '   * | `"http://username:password@host/"` | `"username"` |\n', 'placeholder-value'); // a doc comment (OkHttp)
 });
 
 test('phantom-import', () => {
@@ -345,6 +359,7 @@ test('phantom-import', () => {
   has('src/a.js', "const x = require('lodash-utils-pro');\n", 'phantom-import', pkg);
   hasNot('src/a.ts', "import React from 'react';\nimport { Button } from '@scope/ui/button';\nimport fs from 'node:fs';\nimport path from 'path';\nimport x from './x';\n", 'phantom-import', pkg);
   hasNot('src/a.ts', "import { db } from '@/lib/db';\nimport { y } from '~/y';\nimport { s } from '$lib/s';\n", 'phantom-import', pkg);
+  hasNot('installer/templates/assets/app.js', "import 'phoenix_html';\n", 'phantom-import', pkg); // a generator's template (Phoenix)
   hasNot('src/a.ts', "import { cfg } from '@app/config';\n", 'phantom-import', [...pkg, ...tsconfig]);
   hasNot('src/a.ts', "import { helper } from 'utils/helper';\n", 'phantom-import', [...pkg, { path: 'utils/helper.ts', text: '' }]); // a project folder
   hasNot('src/a.ts', "import { fetchData } from 'react-query-helpers';\n", 'phantom-import'); // no package.json: cannot tell
@@ -381,6 +396,7 @@ test('local-path-leak', () => {
   has('scripts/run.sh', 'python /home/dana/code/app/main.py\n', 'local-path-leak');
   has('notes.md', 'Saved to C:\\Users\\Dana\\AppData\\Local\\app\n', 'local-path-leak');
   hasNot('README.md', 'cd /home/user/code/app\n', 'local-path-leak'); // a stand-in name
+  hasNot('README.md', 'cd /Users/myusername/workspace/okhttp\n', 'local-path-leak'); // a stand-in name (OkHttp)
   hasNot('README.md', 'Search /home/andrew/sherlock for the word.\n', 'local-path-leak'); // no code folder after the name
   hasNot('ci.yml', 'path: /home/runner/work/app\n', 'local-path-leak'); // the CI machine
   hasNot('README.md', 'cd ~/Projects/app\n', 'local-path-leak');
@@ -510,5 +526,9 @@ test('section-label-comment', () => {
   hasNot('src/utils.test.ts', '// Helper functions\nconst f = () => 1;\n', 'section-label-comment'); // tests aside
   hasNot('src/a.js', 'const s = "// Constants";\n', 'section-label-comment'); // a string
   hasNot('README.md', 'Constants\n', 'section-label-comment'); // code comments only
+  has('src/api.ts', '// ==========================================\n// Helper Functions\n// ==========================================\n', 'section-label-comment'); // a banner still counts
+  hasNot('dist/js/app.bundle.js', '// Styles\nvar styles = {};\n', 'section-label-comment'); // a built bundle
+  hasNot('src/parser.c', '    case 72: /* Imports  */\n', 'section-label-comment'); // a note after code (jq)
+  hasNot('lib/finisher.rb', '  # Eager load the application so that we pick up all the other loaded\n  # constants.\n', 'section-label-comment'); // a wrapped sentence (Rails)
 });
 
