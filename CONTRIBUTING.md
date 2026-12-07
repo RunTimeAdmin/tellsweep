@@ -105,6 +105,12 @@ Two checks keep the rule set honest (README, "How well it works"):
   repos. A tell rule that fires on none of them needs other evidence in the pull request, such as a code search.
   Rerun with `--write` to update `bench/ai-sample-results.json`, and update `docs/ai-sample.md` to match.
 
+## Changelog
+
+Add a line under `## Unreleased` in `CHANGELOG.md` for each change a user will notice: a new rule, a new flag, a
+rule that fires less or more. Say it in plain words. When a release is cut, `npm version` turns that heading into the
+release's own.
+
 ## Waivers
 
 A `tellsweep-ok <rule>: <why>` comment keeps a finding on purpose (see the README). The engine applies waivers for
