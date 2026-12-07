@@ -21,3 +21,6 @@ jobs:
           path: .
           fail-on: P0             # P1 or P2 to be stricter, none to only annotate
           changed-only: true      # on pull requests, only the lines they change
+          # baseline: .tellsweep-baseline.json   # or fail only on findings not in this file
+          # max-warnings: 20                      # also fail past this many findings below fail-on
+          # Settings in .tellsweeprc.json at the repository root apply too; inputs set here win.

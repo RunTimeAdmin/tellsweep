@@ -12,8 +12,14 @@ A linter for the stuff AI leaves in your repo. Formerly deslop.
 
 It finds the tells that something was made with AI, and the debris AI tools leave behind: pasted chatbot replies,
 ChatGPT citation markers, code a model left out, personal tool files committed by mistake, stock phrases in docs,
-and the look and wording of generated sites. Site checks read the HTML and CSS. Many are adapted from other
+agent and MCP settings that switch off permission prompts for everyone, and the look and wording of generated
+sites. Site checks read the HTML and CSS. Many are adapted from other
 open-source linters and checklists, each named under [Credit](#credit). No dependencies, Node 18 or later.
+
+It's built to drop into a team's workflow: a pre-commit hook, a GitHub Action with pull request annotations,
+SARIF for code scanning, a baseline or changed-lines mode for old repositories, and one `.tellsweeprc.json` that
+local runs, the hook and CI all share. It is not an AI detector (no probability scores, only findings you can
+check) and not a security scanner; see [Pair it with](#pair-it-with).
 
 Each new tell is one small rule file, and you can propose one without writing code. See
 [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -43,7 +49,8 @@ node tellsweep.mjs <folder or file>...        # from a clone
 | `--staged` | Report only what the next commit adds: staged lines, read from git's index. For a pre-commit hook; see [Before each commit](#before-each-commit) |
 | `--require-reason` | For strict CI: a `tellsweep-ok` waiver keeps a finding only when it says why, in three words or more. One that doesn't keeps nothing and is reported as `waiver-no-reason` (P1). See [Keeping something on purpose](#keeping-something-on-purpose) |
 
-Exit code 1 when a finding reaches the `--fail-on` level, 2 for a usage mistake, 0 otherwise, so it can gate a
+Exit code 1 when a finding reaches the `--fail-on` level (or there are more than `--max-warnings`), 2 for a usage
+mistake or a bad config file, 0 otherwise, so it can gate a
 deploy or a CI step. Run the tests with `node --test`.
 
 ### In GitHub Actions
@@ -58,7 +65,10 @@ deploy or a CI step. Run the tests with `node --test`.
     fail-on: P0         # P1 or P2 to be stricter, none to only annotate
     changed-only: true  # on pull requests, only the lines they change
     # baseline: .tellsweep-baseline.json   # or: fail only on findings that aren't in this file
+    # max-warnings: 20                      # also fail past this many findings below fail-on
 ```
+
+Leave `fail-on` out to use the `failOn` in your `.tellsweeprc.json` (or P0 if there is none).
 
 `changed-only` and `baseline` are two ways to adopt tellsweep on an old repository. `changed-only` looks at the
 lines a pull request touches. A baseline looks at the whole repo but forgives what was there when you wrote it,
@@ -136,9 +146,10 @@ Point it at the source folder, not a build output next to it, or each finding sh
 It also reads Markdown and text files (the prose, not code blocks) and the comments in code files (JavaScript,
 TypeScript, Python, Go, Rust, Java, C, Ruby, shell and more). In a git checkout it skips whatever `.gitignore`
 leaves out, plus minified scripts and anything over 1 MB. Dot folders are read only by the rules that need them
-(tool files, MCP server configs, keys and placeholders in `.env` or CI config). Symlinks are never followed. To skip paths such as test fixtures that are full
+(tool files, MCP server configs, agent settings such as `.claude/settings.json`, `.codex/config.toml`,
+`.vscode/settings.json` and `.cursor/cli.json`, keys and placeholders in `.env` or CI config). Symlinks are never followed. To skip paths such as test fixtures that are full
 of tells on purpose, list them in a `.tellsweepignore` at the folder's root, one per line (`fixtures/`,
-`**/*.snap`).
+`**/*.snap`), or under `ignore` in [`.tellsweeprc.json`](#sharing-settings-with-your-team).
 
 ### Pair it with
 
@@ -260,6 +271,14 @@ allowing all of Bash. `hidden-instruction-char` found nothing in the 3,476 agent
 which is the point: it's a guard against an injection trick, and a hit deserves a close read. The new `per the task`
 and `per the plan` forms of `prompt-echo-comment` fire in 3 of the 194. None of the three fires in the 13 human
 releases.
+
+The VS Code, Cursor and MCP auto-approve checks came from code-search samples later that month. Of 118 committed
+`.vscode/settings.json` files that mention auto-approve, 72 turn it on for every tool (the line the prompt injection
+in CVE-2025-53773 wrote). 30 of 180 repositories with a `.cursor/cli.json` allow `Shell(*)` or `Shell(**)`. For
+`mcp-auto-approve`, 40 of 176 repositories with a `.roo/mcp.json` pre-approve a tool that runs commands, SQL or
+writes (`execute_sql` and `apply_migration` lead), as do 10 of 180 with an `autoApprove` list, and 122 of 199
+`.gemini/settings.json` files that mention `trust` set it to true. A check for MCP servers reached over plain
+`http://` was dropped: every one of 232 sampled remote URLs that used it pointed at localhost or a LAN address.
 
 ## Rules
 
@@ -434,7 +453,7 @@ those rules in the whole file (for a document that lists tells on purpose): `/* 
 in CSS, `<!-- tellsweep-ok slop-copy: a real door is unlocked here -->` in HTML. It passes only the rules it names. The
 older `deslop-ok` spelling still works.
 
-The reason is optional by default. With `--require-reason` (or `require-reason: true` in the Action, in releases after v0.1.0) a waiver keeps
+The reason is optional by default. With `--require-reason` (or `require-reason: true` in the Action, or `"requireReason": true` in `.tellsweeprc.json`) a waiver keeps
 a finding only when its reason runs to three words or more, so a reviewer can see why the rule was switched off.
 A bare waiver then keeps nothing and is a `waiver-no-reason` finding (P1) of its own. A file of tests about
 waivers can say so: `tellsweep-ok-file waiver-no-reason: tests of bare waivers`.
@@ -450,6 +469,12 @@ change anything: "the door is unlocked" in a bar's opening hours is not marketin
 - `src/text.mjs`: helpers the rules share for reading prose and code comments.
 - `src/mcp.mjs`: which files are MCP server configs, and the servers each one starts.
 - `src/engine.mjs`: runs both kinds and merges the findings.
+- `src/waivers.mjs`: reads `tellsweep-ok` comments.
+- `src/config.mjs`: reads and checks `.tellsweeprc.json`, and the path patterns it shares with `.tellsweepignore`.
+- `src/report-formats.mjs`: SARIF output and the baseline file.
+- `action.yml` and `.pre-commit-hooks.yaml`: the GitHub Action and the pre-commit hook.
+- `bench/`: the before-and-after samples and the human-code corpus check (see How well it works).
+- `scripts/sync-version.mjs`: keeps the version in the README's examples in step on `npm version`.
 - `test/`: a test for every rule, plus a catalog test that fails when a rule is malformed, unlisted, untested or
   missing from the table above.
 

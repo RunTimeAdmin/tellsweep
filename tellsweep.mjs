@@ -4,9 +4,12 @@
 //   node tellsweep.mjs <folder or file>... [--fix [--dry-run]] [--fail-on P0|P1|P2|none]
 //                      [--format text|json|github|sarif] [--changed <ref>] [--require-reason]
 //                      [--staged] [--baseline <file>] [--write-baseline <file>] [--output <file>] [--max-warnings <n>]
+//                      [--config <file> | --no-config]
 //   node tellsweep.mjs --list-rules | --explain <rule>
 //
-// Exit code 1 when anything must be fixed (P0, or the --fail-on level), 0 otherwise, 2 for a usage mistake.
+// Settings can also come from ./.tellsweeprc.json (src/config.mjs); a flag on the command line wins.
+// Exit code 1 when anything must be fixed (P0, or the --fail-on level, or past --max-warnings), 0 otherwise, 2 for a
+// usage mistake or a bad config file.
 // The checks live in src/: site.mjs holds the HTML and CSS checks, src/rules/ holds the ones that read one file
 // at a time. CONTRIBUTING.md says how to add one.
 import { readFileSync, readdirSync, statSync, lstatSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
