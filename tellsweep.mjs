@@ -4,7 +4,8 @@
 //   node tellsweep.mjs <folder or file>... [--fix [--dry-run]] [--fail-on P0|P1|P2|none]
 //                      [--format text|json|github|sarif] [--changed <ref>] [--require-reason]
 //                      [--staged] [--baseline <file>] [--write-baseline <file>] [--output <file>] [--max-warnings <n>]
-//                      [--config <file> | --no-config]
+//                      [--config <file> | --no-config] [--quiet] [--stats]
+//   node tellsweep.mjs --stdin --stdin-filename <path> [options]   (text from standard input, for editors)
 //   node tellsweep.mjs --list-rules | --explain <rule>
 //
 // Settings can also come from ./.tellsweeprc.json (src/config.mjs); a flag on the command line wins.
@@ -16,7 +17,7 @@ import { readFileSync, readdirSync, statSync, lstatSync, writeFileSync, existsSy
 import { join, relative, basename, resolve, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { RULES, lint, lintSite, lintFiles, fixFiles, isSiteFile, fileRules } from './src/engine.mjs';
+import { RULES, lint, lintSite, lintFiles, fixFiles, isSiteFile, fileRules, SITE_RULES } from './src/engine.mjs';
 import { sarif, makeBaseline, baselineFilter } from './src/report-formats.mjs';
 import { ignoreMatcher, configProblems, levelFor } from './src/config.mjs';
 
@@ -71,10 +72,11 @@ function siteRoot(target) {
   return { robots: robots ? readFileSync(join(target, robots), 'utf8') : null, sitemap: names.some((n) => /^sitemap.*\.xml$/i.test(n)) };
 }
 
-function report(target, files, findings, print) {
+/* quiet: the findings only, without the header and count lines */
+function report(target, files, findings, print, quiet = false) {
   const nHtml = files.filter((f) => /\.html?$/i.test(f.path)).length, nCss = files.filter((f) => isSiteFile(f.path)).length - nHtml;
   const nOther = files.length - nHtml - nCss;
-  print(`\n${target}  (${nHtml} HTML, ${nCss} CSS${nOther ? `, ${nOther} other` : ''})`);
+  if (!quiet) print(`\n${target}  (${nHtml} HTML, ${nCss} CSS${nOther ? `, ${nOther} other` : ''})`);
   const shown = new Map();
   for (const f of findings) {
     const key = f.file + '|' + f.id, n = (shown.get(key) || 0) + 1; shown.set(key, n);
@@ -84,7 +86,7 @@ function report(target, files, findings, print) {
     if (n === 3) { const rest = findings.filter((g) => g.file + '|' + g.id === key).length - 3; if (rest > 0) print(`      and ${rest} more ${f.id} in ${f.file}`); }
   }
   const count = (s) => findings.filter((f) => f.severity === s).length;
-  print(findings.length ? `  ${findings.length} findings: ${count('P0')} must fix (P0), ${count('P1')} should fix (P1), ${count('P2')} nice to fix (P2)` : '  clean');
+  if (!quiet) print(findings.length ? `  ${findings.length} findings: ${count('P0')} must fix (P0), ${count('P1')} should fix (P1), ${count('P2')} nice to fix (P2)` : '  clean');
 }
 
 const USAGE = `tellsweep <folder or file>... [options]
@@ -115,6 +117,11 @@ const USAGE = `tellsweep <folder or file>... [options]
                    hold the line on an old repository while the count comes down
   --config <file>  read settings from this file instead of ./.tellsweeprc.json (flags still win)
   --no-config      ignore ./.tellsweeprc.json
+  --quiet          only the findings: no headers, counts or "What they mean"
+  --stats          how long each rule took, how many files it read and what it found
+  --stdin --stdin-filename <path>
+                   check text piped in instead of files on disk; the path (it needn't exist) decides
+                   which rules apply. For editors and other tools
   --list-rules     every rule: its severity, id and what it catches (--format json for JSON)
   --explain <rule> what one rule catches and how to fix it`;
 
@@ -187,6 +194,7 @@ function applyFixes(target, files, findings, dryRun, requireReason, rulesOn) {
 }
 
 const LEVEL = { P0: 0, P1: 1, P2: 2 };
+const SITE_IDS = new Set(Object.keys(SITE_RULES));
 const ANNOTATION = { P0: 'error', P1: 'warning', P2: 'notice' };
 const esc = (s) => String(s).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
 const escProp = (s) => esc(s).replace(/:/g, '%3A').replace(/,/g, '%2C');
@@ -202,7 +210,7 @@ function main() {
   // null: not on the command line, so .tellsweeprc.json or the default decides
   let format = null, failOn = null, fix = false, dryRun = false, changedRef = null, staged = false, requireReason = null, bad = null;
   let baselineFile = null, writeBaseline = null, listRules = false, explain = null, output = null, maxWarnings = null;
-  let configFile = null, noConfig = false;
+  let configFile = null, noConfig = false, quiet = false, stats = false, stdin = false, stdinName = null;
   for (let i = 0; i < args.length; i++) {
     const a = args[i], value = () => (a.includes('=') ? a.split('=')[1] : args[++i]);
     if (a === '--json') format = 'json';
@@ -218,6 +226,10 @@ function main() {
     else if (a.startsWith('--output')) output = value();
     else if (a.startsWith('--max-warnings')) maxWarnings = value();
     else if (a === '--no-config') noConfig = true;
+    else if (a === '--quiet' || a === '-q') quiet = true;
+    else if (a === '--stats') stats = true;
+    else if (a.startsWith('--stdin-filename')) stdinName = value();
+    else if (a === '--stdin') stdin = true;
     else if (a.startsWith('--config')) configFile = value();
     else if (a === '--list-rules') listRules = true;
     else if (a.startsWith('--explain')) explain = value() ?? '';
@@ -266,7 +278,11 @@ function main() {
   if (staged && changedRef) bad = '--staged and --changed each pick the lines to report; use one';
   if (staged && fix) bad = '--fix edits the working copy, not what is staged; run it on its own';
   if (changedRef === undefined || changedRef === '') bad = '--changed needs a branch, tag or commit to compare with';
-  if (bad || !targets.length) { console.log((bad ? bad + '\n\n' : '') + USAGE); process.exit(2); }
+  if (stdinName !== null && !stdin) bad = '--stdin-filename goes with --stdin';
+  if (stdin && !stdinName) bad = '--stdin needs --stdin-filename <path>: the path decides which rules read the text';
+  if (stdin && targets.length) bad = '--stdin reads standard input; leave out the folders and files';
+  if (stdin && (fix || changedRef || staged || writeBaseline)) bad = '--stdin checks text as given; --fix, --changed, --staged and --write-baseline need files';
+  if (bad || (!targets.length && !stdin)) { console.log((bad ? bad + '\n\n' : '') + USAGE); process.exit(2); }
 
   let baseline = null;
   if (baselineFile) {
@@ -283,9 +299,11 @@ function main() {
   // the config's ignore list and rule levels, for paths relative to the config's folder
   const ignoredByConfig = config.ignore ? ignoreMatcher(config.ignore) : () => false, level = levelFor(config);
   const fromConfig = (t, file) => relative(configDir, resolve(statSync(t).isDirectory() ? t : join(t, '..'), file)).split('\\').join('/');
-  const scan = (t, staged) => {
-    const files = targetFiles(t, staged).filter((f) => !ignoredByConfig(fromConfig(t, f.path)));
-    const findings = lint(files, { root: files.some((f) => /\.html?$/i.test(f.path)) ? siteRoot(t) : undefined, requireReason })
+  // --stdin: one file, its text from standard input, as if it sat at the given path under the current folder
+  const piped = stdin ? { path: stdinName.split('\\').join('/').replace(/^\.\//, ''), text: readFileSync(0, 'utf8') } : null;
+  const scan = (t, staged, timings) => {
+    const files = (piped ? [piped] : targetFiles(t, staged)).filter((f) => !ignoredByConfig(fromConfig(t, f.path)));
+    const findings = lint(files, { root: !piped && files.some((f) => /\.html?$/i.test(f.path)) ? siteRoot(t) : undefined, requireReason, timings })
       .map((f) => { const l = level(f.id, f.file ? fromConfig(t, f.file) : null); return l === undefined ? f : { ...f, severity: l }; })
       .filter((f) => f.severity !== 'off')
       .sort((a, b) => LEVEL[a.severity] - LEVEL[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));
@@ -293,11 +311,12 @@ function main() {
   };
   // --fix: only the rules that run on each file, after the config's levels
   const rulesOn = (t, path) => fileRules.filter((r) => level(r.id, fromConfig(t, path)) !== 'off');
-  for (const t of targets) {
+  for (const t of stdin ? ['.'] : targets) {
+    const label = stdin ? piped.path : t, timings = stats ? new Map() : undefined, started = performance.now();
     const changed = changedRef ? changedLines(t, changedRef) : staged ? changedLines(t, null) : null;
     if (changedRef && !changed) { console.error(`tellsweep: can't compare ${t} with ${changedRef} (is it a git checkout with that ref fetched?)`); process.exit(2); }
     if (staged && !changed) { console.error(`tellsweep: can't read what is staged in ${t} (is it a git checkout?)`); process.exit(2); }
-    let { files, findings } = scan(t, staged ? indexReader(t, changed) : undefined);
+    let { files, findings } = scan(t, staged ? indexReader(t, changed) : undefined, timings);
     const only = changed ? onChanged(changed) : () => true;
     findings = findings.filter(only);
     let dropped = 0;
@@ -307,12 +326,17 @@ function main() {
       fixed = applyFixes(t, files, findings, dryRun, requireReason, (path) => rulesOn(t, path));
       if (!dryRun && fixed.length) { ({ files, findings } = scan(t)); findings = findings.filter(only); if (known) { const k = baselineFilter(baseline); findings = findings.filter((f) => k(f, prefixOf(t))); } }
     }
-    all.push({ target: t, prefix: prefixOf(t), files: files.length, findings, ...(fix ? { fixed } : {}), ...(known ? { inBaseline: dropped } : {}) });
+    let ruleStats;
+    if (stats) {
+      const found = new Map(); for (const f of findings) found.set(f.id, (found.get(f.id) || 0) + 1);
+      ruleStats = { ms: Math.round(performance.now() - started), rules: [...timings].map(([id, v]) => ({ id, ms: +v.ms.toFixed(1), files: v.files, findings: id === '(site checks)' ? findings.filter((f) => SITE_IDS.has(f.id)).length : found.get(id) || 0 })).sort((a, b) => b.ms - a.ms) };
+    }
+    all.push({ target: label, prefix: prefixOf(t), files: files.length, findings, ...(fix ? { fixed } : {}), ...(known ? { inBaseline: dropped } : {}), ...(stats ? { stats: ruleStats } : {}) });
     if (writeBaseline) continue;
     if (format === 'text') {
       if (fixed.length) { print(`\n${t}  --fix${dryRun ? ' --dry-run' : ''}`); for (const n of fixed) print(`  ${n}`); }
-      report(t, files, findings, print);
-      if (dropped) print(`  (${dropped} more already in the baseline)`);
+      report(label, files, findings, print, quiet);
+      if (dropped && !quiet) print(`  (${dropped} more already in the baseline)`);
     }
     if (format === 'github') for (const f of findings) {
       const file = f.file ? join(statSync(t).isDirectory() ? t : join(t, '..'), f.file).split('\\').join('/') : null;
@@ -330,7 +354,15 @@ function main() {
   }
   if (format === 'json') print(JSON.stringify(all.map(({ prefix, ...s }) => s), null, 1));
   if (format === 'sarif') print(JSON.stringify(sarif(all, RULES, JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version), null, 1));
-  if (format === 'text') {
+  // --stats in a report that isn't text or JSON goes to stderr, so the SARIF or annotations stay clean
+  if (stats && format !== 'json') {
+    const say = format === 'text' ? print : (line) => console.error(line);
+    for (const s of all) {
+      say(`\n${s.target}: ${s.files} files in ${s.stats.ms} ms (--stats; slowest first)`);
+      for (const r of s.stats.rules.filter((r) => r.files)) say(`  ${r.ms.toFixed(1).padStart(8)} ms  ${String(r.files).padStart(6)} files  ${String(r.findings).padStart(5)} found  ${r.id}`);
+    }
+  }
+  if (format === 'text' && !quiet) {
     const seen = [...new Set(all.flatMap((s) => s.findings.map((f) => f.id)))];
     if (seen.length) { print('\nWhat they mean:'); for (const id of Object.keys(RULES).filter((k) => seen.includes(k))) print(`  ${id}: ${RULES[id][1]} ${RULES[id][2]}`); }
   }

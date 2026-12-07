@@ -271,3 +271,37 @@ test('.tellsweeprc.json sets levels, ignores paths and fills in flags; the comma
     assert.equal(runIn('.', '--config', 'strict.json').status, 1);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('--quiet prints only findings; --stdin checks piped text; --stats reports each rule', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-q-'));
+  const pipe = (input, ...a) => spawnSync(process.execPath, [cli, ...a], { encoding: 'utf8', env, cwd: dir, input });
+  try {
+    writeFileSync(join(dir, 'notes.md'), 'Intro.\n\nI hope this helps!\n');
+    const q = run(dir, '--quiet');
+    assert.deepEqual(q.stdout.trim().split('\n'), ['P1  chat-signoff             notes.md:3  I hope this helps!']);
+    assert.equal(run(join(dir, 'notes.md'), '-q', '--fail-on', 'none').stdout.split('\n').filter(Boolean).length, 1);
+
+    const s = pipe('Certainly! Here is the README you asked for.\n\n# Tool\n', '--stdin', '--stdin-filename', 'docs/README.md', '--json');
+    assert.equal(s.status, 1); // P0
+    const [scan] = JSON.parse(s.stdout);
+    assert.equal(scan.target, 'docs/README.md');
+    assert.deepEqual(scan.findings.map((f) => `${f.id} ${f.file}:${f.line}`), ['chat-preamble docs/README.md:1']);
+    assert.equal(JSON.parse(pipe('Certainly! Here is it.\n', '--stdin', '--stdin-filename', 'app.png', '--json').stdout)[0].findings.length, 0, 'no rule reads a .png');
+    writeFileSync(join(dir, '.tellsweeprc.json'), JSON.stringify({ overrides: [{ files: ['docs/'], rules: { 'chat-preamble': 'off' } }] }));
+    assert.equal(pipe('Certainly! Here is it.\n', '--stdin', '--stdin-filename', 'docs/a.md').status, 0, 'the config applies to the path given');
+    assert.equal(pipe('', '--stdin').status, 2);
+    assert.equal(pipe('', '--stdin', '--stdin-filename', 'a.md', 'notes.md').status, 2);
+    assert.equal(pipe('', '--stdin', '--stdin-filename', 'a.md', '--fix').status, 2);
+    assert.equal(run(dir, '--stdin-filename', 'a.md').status, 2);
+
+    const st = JSON.parse(run(dir, '--stats', '--json', '--no-config').stdout)[0].stats;
+    assert.ok(st.ms >= 0);
+    const signoff = st.rules.find((r) => r.id === 'chat-signoff');
+    assert.equal(signoff.findings, 1);
+    assert.ok(signoff.files >= 1);
+    assert.match(run(dir, '--stats', '--no-config').stdout, /--stats; slowest first[\s\S]*chat-signoff/);
+    const sarifRun = run(dir, '--stats', '--format', 'sarif', '--no-config');
+    assert.doesNotThrow(() => JSON.parse(sarifRun.stdout), 'stats stay out of the SARIF');
+    assert.match(sarifRun.stderr, /chat-signoff/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

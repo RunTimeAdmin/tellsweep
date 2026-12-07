@@ -44,6 +44,9 @@ node tellsweep.mjs <folder or file>...        # from a clone
 | `--output <file>` | Write the report to a file instead of the screen, in whichever `--format` you chose. Saves fighting with shell redirection on Windows |
 | `--max-warnings <n>` | Also exit 1 when more than `n` findings sit below the `--fail-on` level (with `--fail-on none`, every finding counts). Set it to today's count and lower it as you clean up, so the number can only go down |
 | `--config <file>` / `--no-config` | Read settings from another file than `./.tellsweeprc.json`, or from none. See [Sharing settings](#sharing-settings-with-your-team) |
+| `--quiet` (`-q`) | Only the findings: no headers, counts or "What they mean" |
+| `--stats` | How long each rule took, how many files it read and how many findings it made, slowest first. In JSON each target gets a `stats` object; with `github` or `sarif` the table goes to stderr |
+| `--stdin --stdin-filename <path>` | Check text piped in instead of files on disk, for editors and other tools. The path (it needn't exist) decides which rules read it and which `.tellsweeprc.json` overrides apply: `cat draft.md \| tellsweep --stdin --stdin-filename docs/draft.md` |
 | `--list-rules` | Every rule with its severity and what it catches (`--format json` for JSON) |
 | `--explain <rule>` | What one rule catches and how to fix it |
 | `--staged` | Report only what the next commit adds: staged lines, read from git's index. For a pre-commit hook; see [Before each commit](#before-each-commit) |
@@ -93,6 +96,7 @@ hook and CI all use the same settings. A flag on the command line wins over the 
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/RunTimeAdmin/tellsweep/main/.tellsweeprc.schema.json",
   "failOn": "P1",
   "maxWarnings": 20,
   "baseline": ".tellsweep-baseline.json",
@@ -111,7 +115,8 @@ hook and CI all use the same settings. A flag on the command line wins over the 
 | `overrides` | Levels for some paths only. A later override wins over an earlier one, and both win over `rules` |
 
 Paths are relative to the folder the file is in. A misspelt setting or rule name stops the run with a message,
-so a typo can't quietly turn a check off. `--config <file>` reads another file; `--no-config` ignores it. The
+so a typo can't quietly turn a check off. The `$schema` line is optional; with it, VS Code and other editors complete setting
+and rule names as you type and underline mistakes. `--config <file>` reads another file; `--no-config` ignores it. The
 Action reads it too, since it runs from the repository root.
 
 ### Before each commit
@@ -280,6 +285,21 @@ writes (`execute_sql` and `apply_migration` lead), as do 10 of 180 with an `auto
 `.gemini/settings.json` files that mention `trust` set it to true. A check for MCP servers reached over plain
 `http://` was dropped: every one of 232 sampled remote URLs that used it pointed at localhost or a LAN address.
 
+### Checked and left out
+
+Ideas that were tested against real repositories and didn't make the bar (they must catch real AI repos and stay
+silent on human code), so they aren't rules. New evidence is welcome in an issue.
+
+| Idea | Why it isn't a rule |
+|---|---|
+| A remote MCP server over plain `http://` | Of 232 remote MCP URLs sampled in December 2026, every `http://` one was localhost or a LAN address, which is normal for a local server |
+| A separate rule for keys in agent settings | `secret-in-code` already reads `.claude/settings.json`, `.codex/config.toml`, `.cursor/` and other agent files and reports a live-looking key there as P0 |
+| `package.json` scripts that start an agent with prompts off (`claude --dangerously-skip-permissions`) | 125 repositories do it, but someone has to run the script on purpose, and many run the agent inside a container, which is the setup Anthropic recommends for that flag. `agent-permission-bypass` covers the settings files that apply silently |
+| Windsurf and Cline permission settings | Both keep auto-run and auto-approve in the user's own settings or the extension's storage, not in the repository: 1 of 100 sampled workspace settings files touched Windsurf's. Their MCP `alwaysAllow` lists are covered by `mcp-auto-approve` |
+| `.continue/.env` | Code search found only templates (`.env.example`). A real one with a key in it is caught by `committed-env-file` and `secret-in-code` |
+| `.opencode/package.json` and its lock file | OpenCode uses it to declare plugin dependencies, and projects that ship OpenCode plugins commit it on purpose (about 660 repositories). `node_modules` is never read |
+| Jupyter AI's `.chat` files as tool state | Other tools use the `.chat` extension too. `secret-in-code` still reads them for keys |
+
 ## Rules
 
 ### Prose, code and tool leftovers
@@ -321,7 +341,7 @@ writes (`execute_sql` and `apply_migration` lead), as do 10 of 180 with an `auto
 | P2 | `mcp-unpinned-server` | An MCP server started with `npx`, `uvx` or `bunx` and no version (`@latest` counts): each start runs whatever the registry serves that day |
 | P2 | `mcp-shell-wrapper` | An MCP server started through a shell: `cmd /c npx ...`, `bash -c ...`, `powershell -Command ...` |
 | P2 | `mcp-auto-approve` | An MCP server's tools approved in advance in a shared config: Gemini's `"trust": true`, `"*"` in `alwaysAllow` (Roo Code, Cline) or `autoApprove` (Kiro), or a pre-approved tool that runs commands or code, executes SQL or writes files (`execute_sql`, `apply_migration`, `run_command`, `write_file`). Read-only tools are fine |
-| P1 | `agent-permission-bypass` | A coding agent's permission prompts turned off for everyone who opens the repo: `"defaultMode": "bypassPermissions"`, `"Bash"` or `"Bash(*)"` allowed outright, or `--dangerously-skip-permissions` in `.claude/settings.json`; `sandbox_mode = "danger-full-access"` in `.codex/config.toml`; `"chat.tools.autoApprove": true` (or the global or any-command terminal form) in `.vscode/settings.json`; `"Shell(*)"` or `"Shell(**)"` in `.cursor/cli.json` |
+| P1 | `agent-permission-bypass` | A coding agent's permission prompts turned off for everyone who opens the repo: `"defaultMode": "bypassPermissions"`, `"Bash"` or `"Bash(*)"` allowed outright, or `--dangerously-skip-permissions` in `.claude/settings.json`; `sandbox_mode = "danger-full-access"` in `.codex/config.toml`; `"chat.tools.autoApprove": true` (or the global or any-command terminal form), or an agent extension's `allowedCommands` set to `["*"]` (Roo Code, Kilo Code, Antigravity), in `.vscode/settings.json`; `"Shell(*)"` or `"Shell(**)"` in `.cursor/cli.json` |
 | P1 | `hidden-instruction-char` | An invisible character (zero-width, bidirectional control, Unicode tag) in a file an agent reads as instructions: `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, Cursor and Copilot rules, `SKILL.md`, MCP configs. Tag characters are spelled out in the report. A leading byte order mark, emoji sequences and joiners a script needs are left alone |
 | P1 | `waiver-no-reason` | Only with `--require-reason`: a `tellsweep-ok` waiver that doesn't say why |
 

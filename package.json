@@ -44,6 +44,7 @@
     "tellsweep.mjs",
     "src/",
     "action.yml",
+    ".tellsweeprc.schema.json",
     "LICENSE",
     "LICENSES/",
     "README.md"
