@@ -92,8 +92,10 @@ of tells on purpose, list them in a `.tellsweepignore` at the folder's root, one
 
 tellsweep reads files as they are now and sends nothing anywhere. It doesn't do these, so pair it with a tool that
 does: secrets in git history (Gitleaks, TruffleHog), vulnerable dependencies (OSV-Scanner, `npm audit`), code
-security (Semgrep, CodeQL), testing a running app the way an attacker would (Strix), live security headers and TLS (MDN Observatory, SSL Labs), and rendered-page checks
-(Lighthouse, axe).
+security (Semgrep, CodeQL), testing a running app the way an attacker would (Strix), live security headers and TLS (MDN Observatory, SSL Labs), rendered-page checks
+(Lighthouse, axe), unused files and dependencies (Knip), copy-pasted code (jscpd), a full audit of agent hooks,
+skills and MCP tool descriptions (agent-config-audit, Snyk Agent Scan), and AI trailers or bot authors in commit
+history (AI Commit Check to report them, Git Repo Cleaner to rewrite them).
 
 ## How well it works
 
@@ -140,8 +142,10 @@ turn the "before" into exactly the "after". Run `node bench/samples.mjs` for thi
 | `section-label-comment` | `section-label-comment` | yes | no (a person decides) |
 | `mcp-unpinned-server` | `mcp-unpinned-server` | yes | no (a person decides) |
 | `mcp-shell-wrapper` | `mcp-shell-wrapper` | yes | no (a person decides) |
+| `agent-permission-bypass` | `agent-permission-bypass` | yes | no (a person decides) |
+| `hidden-instruction-char` | `hidden-instruction-char` | yes | no (a person decides) |
 
-33 of 33 samples pass.
+35 of 35 samples pass.
 
 `secret-in-code` and `mcp-inline-secret` aren't in the set because a key-shaped string in a public repo trips every secret scanner. Its tests
 build fake keys at run time instead.
@@ -162,7 +166,7 @@ tools were common, so every finding there was earned by human code.
 | Cobra | 1.2.1 | 73 | 0 | 0 |
 | ripgrep | 13.0.0 | 123 | 0 | 0 |
 
-Across 5,123 files, the 34 tell rules for code, docs and repos report 6 findings. None is P0. Three are imports
+Across 5,123 files, the 36 tell rules for code, docs and repos report 6 findings. None is P0. Three are imports
 that really are undeclared: `sphinx` in Django's docs extension, `pygments` in the docs theme for Requests, and
 `memory-fs` in one Vue test. The other three are `local-path-leak` (P2) in Django's `django-admin` docs, which show
 a real Django developer's home folder (`/Users/<name>/Code/...`). So there are no outright false alarms, though none
@@ -194,6 +198,16 @@ anti-slop) fired in 45 of the 200, and the stop-slop and SlopMonster phrases too
 again with nothing in the human releases. Curly quotes, spaced `--` and "at its
 core" were dropped: human docs use them too.
 
+The agent-settings rules were checked a third way, in December 2026. GitHub code search finds about 1,300 committed
+`.claude/settings.json` files containing `bypassPermissions` and about 500 `.codex/config.toml` files with
+`danger-full-access`; of 40 of the former read by hand, 34 set it as the default mode for everyone who opens the
+repo and 16 also allow every shell command. A fresh sample of 194 AI-built repos (a committed `CLAUDE.md`,
+`.cursorrules`, `.windsurfrules` or `AGENTS.md`, or `lovable-tagger`) had 20 shared Claude settings files, one of them
+allowing all of Bash. `hidden-instruction-char` found nothing in the 3,476 agent instruction files of those 194 repos,
+which is the point: it's a guard against an injection trick, and a hit deserves a close read. The new `per the task`
+and `per the plan` forms of `prompt-echo-comment` fire in 3 of the 194. None of the three fires in the 13 human
+releases.
+
 ## Rules
 
 ### Prose, code and tool leftovers
@@ -206,7 +220,7 @@ core" were dropped: human docs use them too.
 | P0 | `elided-code` | A comment standing in for missing code: `// ... existing code ...`, `# rest of the function remains the same`, `// other methods remain the same`, `// implementation omitted for brevity` |
 | P0 | `secret-in-code` | A key that looks live: Anthropic, OpenAI, AWS, GitHub, Stripe, Slack or Hugging Face tokens, or a private key, in code, config or a chat transcript (Aider history, SpecStory, `.chat`). Masked in the report |
 | P1 | `committed-env-file` | A `.env` file git doesn't ignore with a secret in it (`STRIPE_SECRET_KEY=...`, masked), or any `.env.local`. Templates such as `.env.example` are fine |
-| P1 | `prompt-echo-comment` | A comment written to the person in the chat: `// added per your request`, `# fixes the bug you mentioned` |
+| P1 | `prompt-echo-comment` | A comment written to the person in the chat: `// added per your request`, `# fixes the bug you mentioned`, `// per the task`, `// step 3 of the plan` |
 | P1 | `box-drawing-divider` | A comment banner drawn with box-drawing lines: `// ── Helpers ──────────` (directory trees are fine) |
 | P1 | `emoji-log` | A log or print line decorated with emoji: `console.log("🚀 Server running")`, `print("✅ Done")` (tests aside) |
 | P1 | `chat-signoff` | `I hope this helps`, `Let me know if you need any changes`, `Would you like me to...`, `You're absolutely right!`, `I apologize for the confusion`, a line that's only `Want me to...?` |
@@ -234,6 +248,8 @@ core" were dropped: human docs use them too.
 | P2 | `title-case-heading` | A Markdown file whose long headings are nearly all In Title Case (four or more, 90% of those with four words or more). Reported once a file |
 | P2 | `mcp-unpinned-server` | An MCP server started with `npx`, `uvx` or `bunx` and no version (`@latest` counts): each start runs whatever the registry serves that day |
 | P2 | `mcp-shell-wrapper` | An MCP server started through a shell: `cmd /c npx ...`, `bash -c ...`, `powershell -Command ...` |
+| P1 | `agent-permission-bypass` | A coding agent's permission prompts turned off for everyone who opens the repo: `"defaultMode": "bypassPermissions"`, `"Bash"` or `"Bash(*)"` allowed outright, or `--dangerously-skip-permissions` in `.claude/settings.json`; `sandbox_mode = "danger-full-access"` in `.codex/config.toml` |
+| P1 | `hidden-instruction-char` | An invisible character (zero-width, bidirectional control, Unicode tag) in a file an agent reads as instructions: `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, Cursor and Copilot rules, `SKILL.md`, MCP configs. Tag characters are spelled out in the report. A leading byte order mark, emoji sequences and joiners a script needs are left alone |
 | P1 | `waiver-no-reason` | Only with `--require-reason`: a `tellsweep-ok` waiver that doesn't say why |
 
 ### Sites (HTML and CSS)
@@ -469,7 +485,7 @@ from [stop-slop](https://github.com/hardikpandya/stop-slop) by Hardik Pandya (co
 [skill-deslop](https://github.com/stephenturner/skill-deslop) by Stephen D. Turner (commit a906154) and
 [humanizer](https://github.com/blader/humanizer) by Siqi Chen (commit a32f244), and the `say goodbye to`,
 `we've got you covered`, `everything you need to` and `all in one place` lines in `slop-copy` come from check 19 in
-Hallmark's `sloplint.mjs` (commit 04977e1). The contrast (`isn't X. It's Y`), setup and sourceless-claim phrases in `prose-ai-phrases`, and the five-a-file line of `emdash-prose`, come from the pattern list in `skills/no-ai-slop/SKILL.md` of [no-ai-slop](https://github.com/petergyang/no-ai-slop) by Peter Yang (commit 000650b); all MIT License. `bold-label-list`, `title-case-heading`, the spaced en dash in `emdash-prose`, `You're absolutely right` and `Want me to...?` in `chat-signoff`, the knowledge-limit lines in `ai-self-reference`, and the closer, saying, run-up, inflation, sales and overused-word phrases in `prose-ai-phrases` turn sections 2 to 5, 8, 12, 13, 16, 19, 20, 22, 23 and 25 of Humanizer's `SKILL.md` (same commit, MIT License) into static checks. The code and thresholds are new. `section-label-comment` turns the "empty labels" entry of `skills/antislop-code/SKILL.md` in [anti-slop](https://github.com/miqdadbadjuber/anti-slop) by Miqdad Badjuber (commit aff9f88, MIT License) into a check, and the `supercharge`, `next-level`, `unparalleled`, `synergy`, `holistic`, `bespoke`, `look no further`, `buckle up` and `secret sauce` phrases in `prose-ai-phrases` come from the word lists in `tools/deslop.py` of [SlopMonster](https://github.com/ItsssssJack/SlopMonster) by Jack Roberts (commit 3fc9787, MIT License); the stop-slop phrases added at the same time (`here's why`, `Full stop.`, `this matters because`) are from the commit credited above. The code is new. The local-state paths in `ai-tool-file` come from `examples/agent.gitignore` in [agent-gitignore](https://github.com/Leawind/agent-gitignore) by Leawind (commit 7f4a19a, MIT License) and the path table in `data.js` of [chatleak](https://github.com/jay-tank/chatleak) by Jay Tank (commit b48d1bf, MIT License), which is also where reading chat transcripts for keys comes from. The MCP rules follow the advice in OWASP's MCP security cheat sheet (pin versions, keep keys out of config); the code and the sample of 286 committed configs behind them are new. The baseline (fingerprints that ignore line numbers, so CI fails only on new findings) follows [Slopscore](https://github.com/jman4162/slopscore) by jman4162 (commit 8696326, MIT License); the code is new. Copies of the licenses whose lists or patterns are reused are in
+Hallmark's `sloplint.mjs` (commit 04977e1). The contrast (`isn't X. It's Y`), setup and sourceless-claim phrases in `prose-ai-phrases`, and the five-a-file line of `emdash-prose`, come from the pattern list in `skills/no-ai-slop/SKILL.md` of [no-ai-slop](https://github.com/petergyang/no-ai-slop) by Peter Yang (commit 000650b); all MIT License. `bold-label-list`, `title-case-heading`, the spaced en dash in `emdash-prose`, `You're absolutely right` and `Want me to...?` in `chat-signoff`, the knowledge-limit lines in `ai-self-reference`, and the closer, saying, run-up, inflation, sales and overused-word phrases in `prose-ai-phrases` turn sections 2 to 5, 8, 12, 13, 16, 19, 20, 22, 23 and 25 of Humanizer's `SKILL.md` (same commit, MIT License) into static checks. The code and thresholds are new. `section-label-comment` turns the "empty labels" entry of `skills/antislop-code/SKILL.md` in [anti-slop](https://github.com/miqdadbadjuber/anti-slop) by Miqdad Badjuber (commit aff9f88, MIT License) into a check, and the `supercharge`, `next-level`, `unparalleled`, `synergy`, `holistic`, `bespoke`, `look no further`, `buckle up` and `secret sauce` phrases in `prose-ai-phrases` come from the word lists in `tools/deslop.py` of [SlopMonster](https://github.com/ItsssssJack/SlopMonster) by Jack Roberts (commit 3fc9787, MIT License); the stop-slop phrases added at the same time (`here's why`, `Full stop.`, `this matters because`) are from the commit credited above. The code is new. The local-state paths in `ai-tool-file` come from `examples/agent.gitignore` in [agent-gitignore](https://github.com/Leawind/agent-gitignore) by Leawind (commit 7f4a19a, MIT License) and the path table in `data.js` of [chatleak](https://github.com/jay-tank/chatleak) by Jay Tank (commit b48d1bf, MIT License), which is also where reading chat transcripts for keys comes from. The MCP rules follow the advice in OWASP's MCP security cheat sheet (pin versions, keep keys out of config); the code and the sample of 286 committed configs behind them are new. The baseline (fingerprints that ignore line numbers, so CI fails only on new findings) follows [Slopscore](https://github.com/jman4162/slopscore) by jman4162 (commit 8696326, MIT License); the code is new. `agent-permission-bypass` follows checks PERM-001, PERM-003 and PERM-009, and `hidden-instruction-char` check INJ-005, of [agent-config-audit](https://github.com/basitalisandhu/agent-config-audit) by Muhammad Basit Ali (commit 8b92c45, MIT License); the invisible-character classes also follow `skills/remove-ai-marks/references/mark-classes.md` in [watermarks-remover](https://github.com/guillaumemeyer/watermarks-remover) by Guillaume Meyer (commit cc0c5ee, MIT License), and the `per the task` and `step 3 of the plan` forms of `prompt-echo-comment` follow the plan-reference patterns in `src/engines/ai-slop/meta-comment.ts` of [aislop](https://github.com/scanaislop/aislop) by heavykenny (commit 8b057f5, MIT License). The code is new. Copies of the licenses whose lists or patterns are reused are in
 `LICENSES/`.
 
 ## Security
