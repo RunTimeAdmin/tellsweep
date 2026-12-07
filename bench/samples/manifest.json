@@ -222,5 +222,19 @@
     ],
     "fix": false,
     "note": "No auto-fix: the right command differs by platform."
+  },
+  "agent-permission-bypass": {
+    "expect": [
+      "agent-permission-bypass"
+    ],
+    "fix": false,
+    "note": "No auto-fix: which commands the project really needs is a person's call."
+  },
+  "hidden-instruction-char": {
+    "expect": [
+      "hidden-instruction-char"
+    ],
+    "fix": false,
+    "note": "No auto-fix: a person should see what the hidden text said and where it came from."
   }
 }

@@ -34,6 +34,8 @@ import titleCaseHeading from './title-case-heading.mjs';
 import mcpInlineSecret from './mcp-inline-secret.mjs';
 import mcpUnpinnedServer from './mcp-unpinned-server.mjs';
 import mcpShellWrapper from './mcp-shell-wrapper.mjs';
+import agentPermissionBypass from './agent-permission-bypass.mjs';
+import hiddenInstructionChar from './hidden-instruction-char.mjs';
 
 export default [
   // left behind by AI tools
@@ -55,6 +57,9 @@ export default [
   mcpInlineSecret,
   mcpUnpinnedServer,
   mcpShellWrapper,
+  // agent settings and instruction files
+  agentPermissionBypass,
+  hiddenInstructionChar,
   // code
   elidedCode,
   placeholderValue,
