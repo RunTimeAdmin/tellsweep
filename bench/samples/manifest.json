@@ -253,5 +253,17 @@
     ],
     "fix": false,
     "note": "The same look rules, written as Tailwind classes in a React component, the way Lovable, Bolt and v0 build pages."
+  },
+  "react-copy": {
+    "expect": [
+      "purple-gradient",
+      "emoji-icon",
+      "slop-copy",
+      "invented-metric",
+      "unverified-claim",
+      "filler-copy"
+    ],
+    "fix": false,
+    "note": "The copy and inline-style rules on a React component: words between JSX tags and style={{ ... }} objects."
   }
 }

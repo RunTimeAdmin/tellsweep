@@ -179,6 +179,15 @@ class list: `purple-gradient` (`bg-gradient-to-r from-purple-600 to-indigo-600`)
 (`shadow-indigo-500/50`). `ai-default-indigo` doesn't, because `bg-indigo-600` was Tailwind UI's own default and
 human-built Tailwind apps use it all the time. A class built at run time (`` `from-${color}-500` ``) isn't seen.
 
+In React components (`.jsx`, `.tsx`) it also reads the words a reader sees: the text between JSX tags (without the
+`{expressions}`) and `alt`, `title`, `aria-label` and `placeholder` strings. The copy rules run on them
+(`slop-copy`, `filler-copy`, `invented-metric`, `unverified-claim`, `fake-urgency`, `proof-claim`), and so does
+`emoji-icon` on a heading, button, list item or `*icon*` element. Inline `style={{ background: '...' }}` objects
+are checked for `purple-gradient` and `trust-gradient`. Tests, stories and fixtures (`*.test.tsx`, `*.stories.tsx`,
+`__tests__/`, `fixtures/`) are skipped, since sample copy belongs there. It reads JSX with patterns, not a parser,
+so copy kept in a variable or built in a loop isn't seen. A waiver in JSX is a comment like any other:
+`{/* tellsweep-ok slop-copy: a real door is unlocked here */}`.
+
 Point it at the source folder, not a build output next to it, or each finding shows up twice.
 
 It also reads Markdown and text files (the prose, not code blocks) and the comments in code files (JavaScript,

@@ -97,14 +97,14 @@ go in a folder of `.mjs` files passed with `--rules`. Both are in [docs/usage.md
 
 ### What it reads
 
-Markdown and text, the comments in code files, config and agent files, `.html`/`.css` files, and the Tailwind
-classes in `.jsx`, `.tsx`, `.vue`, `.svelte` and `.astro` components. In a git checkout it skips what `.gitignore`
-leaves out. On components only five look rules run so far (purple and trust gradients, gradient text, left-accent
-cards, colored glows); copy and inline styles in JSX aren't checked yet. Details in [docs/usage.md](docs/usage.md#what-it-reads).
+Markdown and text, the comments in code files, config and agent files, `.html`/`.css` files, the Tailwind classes
+in `.jsx`, `.tsx`, `.vue`, `.svelte` and `.astro` components, and the copy and inline styles in React components. In a
+git checkout it skips what `.gitignore` leaves out. On components only the look and copy rules run, not the
+accessibility and search checks, which need a whole page. Details in [docs/usage.md](docs/usage.md#what-it-reads).
 
 ## How well it works
 
-- **It catches what it should.** 37 before-and-after samples: every "before" is caught, every "after" comes back
+- **It catches what it should.** 38 before-and-after samples: every "before" is caught, every "after" comes back
   clean, and `--fix` turns one into the other where it applies.
 - **It doesn't cry wolf.** Over 13,263 files from 21 releases tagged before 2022 (Django, Rails, Laravel, OkHttp,
   Phoenix and more), the repo and prose rules report 97 findings, none P0. 61 are real mistakes a person made, 36

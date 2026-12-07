@@ -10,6 +10,10 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- React components: the copy rules (`slop-copy`, `filler-copy`, `invented-metric`, `unverified-claim`,
+  `fake-urgency`, `proof-claim`) and `emoji-icon` read the text in `.jsx` and `.tsx` files, and `purple-gradient` and
+  `trust-gradient` read inline `style={{ background: ... }}` objects. Tests, stories and fixtures are skipped. The
+  accessibility and search checks still need a whole HTML page.
 - Tailwind classes: `purple-gradient`, `trust-gradient`, `gradient-text`, `left-accent-card` and `glow-shadow` now read
   the class lists in `.jsx`, `.tsx`, `.vue`, `.svelte` and `.astro` components and in HTML (`className`, `class`,
   `:class`, `cn()`, `clsx()`, `cva()`, `twMerge()`), so a React page built by Lovable, Bolt or v0 is checked too.

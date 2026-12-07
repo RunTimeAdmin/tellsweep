@@ -151,14 +151,14 @@ export const SITE_RULES = {
 };
 
 // Colors and patterns below are adapted from OpenDesign's lint-artifact.ts (Apache-2.0).
-const PURPLE = ['#a855f7', '#9333ea', '#7c3aed', '#6d28d9', '#581c87', '#8b5cf6', '#a78bfa', '#c4b5fd', '#ddd6fe', '#ede9fe',
+export const PURPLE = ['#a855f7', '#9333ea', '#7c3aed', '#6d28d9', '#581c87', '#8b5cf6', '#a78bfa', '#c4b5fd', '#ddd6fe', '#ede9fe',
   '#6366f1', '#4f46e5', '#4338ca', '#3730a3', '#312e81', '#818cf8', '#a5b4fc', '#c7d2fe', '#e0e7ff', '#eef2ff'];
 const INDIGO = ['#6366f1', '#4f46e5', '#4338ca', '#3730a3', '#8b5cf6', '#7c3aed', '#a855f7'];
-const BLUE = ['#3b82f6', '#2563eb', '#1d4ed8', '#1e40af', '#1e3a8a', '#60a5fa', '#93c5fd', '#bfdbfe', '#0ea5e9', '#0284c7', '#0369a1', '#38bdf8', '#7dd3fc'];
-const CYAN = ['#06b6d4', '#0891b2', '#0e7490', '#155e75', '#164e63', '#22d3ee', '#67e8f9', '#a5f3fc'];
-const EMOJI = ['✨', '🚀', '🎯', '⚡', '🔥', '💡', '📈', '🎨', '🛡', '🌟', '💪', '🎉', '👋', '🙌', '✅', '⭐', '🏆'];
-const METRIC = /\b\d+(?:×|x)\s+(?:faster|better|easier|cheaper|more\s+(?:productive|efficient))\b|\b99\.\d+%\s+uptime\b|\bzero[- ]downtime\b/gi;
-const FILLER = /\bfeature\s+(?:one|two|three|1|2|3)\b|\blorem\s+ipsum\b|\bdolor\s+sit\s+amet\b|\bplaceholder\s+text\b|\bsample\s+content\b/gi;
+export const BLUE = ['#3b82f6', '#2563eb', '#1d4ed8', '#1e40af', '#1e3a8a', '#60a5fa', '#93c5fd', '#bfdbfe', '#0ea5e9', '#0284c7', '#0369a1', '#38bdf8', '#7dd3fc'];
+export const CYAN = ['#06b6d4', '#0891b2', '#0e7490', '#155e75', '#164e63', '#22d3ee', '#67e8f9', '#a5f3fc'];
+export const EMOJI = ['✨', '🚀', '🎯', '⚡', '🔥', '💡', '📈', '🎨', '🛡', '🌟', '💪', '🎉', '👋', '🙌', '✅', '⭐', '🏆'];
+export const METRIC = /\b\d+(?:×|x)\s+(?:faster|better|easier|cheaper|more\s+(?:productive|efficient))\b|\b99\.\d+%\s+uptime\b|\bzero[- ]downtime\b/gi;
+export const FILLER = /\bfeature\s+(?:one|two|three|1|2|3)\b|\blorem\s+ipsum\b|\bdolor\s+sit\s+amet\b|\bplaceholder\s+text\b|\bsample\s+content\b/gi;
 const INSECURE = /^http:\/\/(?!(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])(?:[:/?#]|$))/i;
 const ERROR_PAGE = /(?:^|\/)(?:[45]\d\d|error)\.html?$/i; // noindex is right on an error page, and it needs no canonical
 const GENERIC_IMAGE = /^(?:(?:image|img|photo|pic|picture|hero|banner|screenshot|screen[-_]?shot|untitled|download|dsc|file)[-_. ]?\d*|\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]+)$/i;
@@ -188,9 +188,9 @@ const GENERIC = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy
 // From unslop-anything's detect.js (MIT).
 const OOPS = /\b(?:wh)?oops\b|something went wrong/gi;
 // from ai-deslop's honesty gate (MIT)
-const URGENCY = /\b\d+ (?:people|others|users|customers|shoppers) (?:are )?(?:viewing|watching|looking at|booked|bought)\b|\bonly \d+ (?:spots?|seats?|slots?|places?|left|remaining)\b|\b(?:spots?|seats?) (?:are )?(?:left|filling fast)\b|\bselling fast\b|\blimited[- ]time offer\b|\boffer ends (?:soon|today|tonight|in)\b|\bhurry[,!]|\bact now\b/gi;
-const PROOF = /\u2605{4,}|\bas (?:seen|featured) (?:on|in)\b|\baward[- ]winning\b|\bSOC ?2(?: Type (?:I|II|1|2))?(?: compliant| certified)?\b|\bHIPAA[- ]compliant\b|\bISO ?27001(?: certified)?\b|\bPCI[- ]DSS(?: compliant)?\b|\bGDPR[- ]compliant\b|\b(?:bank|military)[- ]grade (?:security|encryption)\b/gi;
-const CLAIM = /\b(?:trusted|loved|used) by (?:over |more than )?[\d,.]+\s*[kKM]?\+?\s*(?:[A-Za-z]+\s+)?(?:teams|companies|developers|users|customers|people|businesses)\b|\bjoin (?:over |more than )?[\d,.]+\s*[kKM]?\+?\s+(?:[A-Za-z]+\s+)?(?:teams|companies|developers|users|customers|people|businesses|others|creators)\b/gi;
+export const URGENCY = /\b\d+ (?:people|others|users|customers|shoppers) (?:are )?(?:viewing|watching|looking at|booked|bought)\b|\bonly \d+ (?:spots?|seats?|slots?|places?|left|remaining)\b|\b(?:spots?|seats?) (?:are )?(?:left|filling fast)\b|\bselling fast\b|\blimited[- ]time offer\b|\boffer ends (?:soon|today|tonight|in)\b|\bhurry[,!]|\bact now\b/gi;
+export const PROOF = /\u2605{4,}|\bas (?:seen|featured) (?:on|in)\b|\baward[- ]winning\b|\bSOC ?2(?: Type (?:I|II|1|2))?(?: compliant| certified)?\b|\bHIPAA[- ]compliant\b|\bISO ?27001(?: certified)?\b|\bPCI[- ]DSS(?: compliant)?\b|\bGDPR[- ]compliant\b|\b(?:bank|military)[- ]grade (?:security|encryption)\b/gi;
+export const CLAIM = /\b(?:trusted|loved|used) by (?:over |more than )?[\d,.]+\s*[kKM]?\+?\s*(?:[A-Za-z]+\s+)?(?:teams|companies|developers|users|customers|people|businesses)\b|\bjoin (?:over |more than )?[\d,.]+\s*[kKM]?\+?\s+(?:[A-Za-z]+\s+)?(?:teams|companies|developers|users|customers|people|businesses|others|creators)\b/gi;
 const TIMING = /^(?:ease(?:-in-out|-in|-out)?|linear(?:\([^)]*\))?|step-start|step-end|(?:cubic-bezier|steps)\([^)]*\)|normal|allow-discrete|-?\d*\.?\d+m?s)$/i;
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 const CARD = /^(?:[a-z0-9]+(?:-|__))*card$/i; // "card", "price-card", "lime__card"; not "card__body"

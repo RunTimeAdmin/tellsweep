@@ -1,6 +1,6 @@
 # How often each rule fires on AI-built code
 
-<!-- tellsweep-ok-file chat-signoff: this page quotes what the rule caught -->
+<!-- tellsweep-ok-file chat-signoff prose-ai-phrases: this page quotes what the rules caught -->
 
 [precision.md](precision.md) counts false alarms on human code. This page is the other half: how often each rule
 fires on code built with AI tools, side by side with the same count on the human releases.
@@ -78,7 +78,7 @@ of 118 `.vscode/settings.json` files that auto-approve every tool.
 ## Site rules
 
 The site rules read HTML and CSS, and (since 0.12.0) the Tailwind classes in `.jsx`, `.tsx`, `.vue`, `.svelte` and
-`.astro` components, so this table counts only repos that have some: 148 of the 200 AI-built repos and 11 of the 21
+`.astro` components and the copy and inline styles in React components, so this table counts only repos that have some: 148 of the 200 AI-built repos and 11 of the 21
 human releases. Eleven human sites is a small base, and they are documentation sites and admin
 templates rather than landing pages, so treat the human column as a rough guide.
 
@@ -96,31 +96,31 @@ problems whoever made the page: missing labels, no `lang`, low contrast. `src/si
 | `glow-shadow` | P2 | 38 (26%) | 0 (0%) |
 | `single-typeface` | P1 | 36 (24%) | 4 (36%) |
 | `purple-gradient` | P1 | 35 (24%) | 0 (0%) |
+| `slop-copy` | P1 | 34 (23%) | 0 (0%) |
 | `caps-tracking` | P1 | 32 (22%) | 4 (36%) |
 | `gradient-text` | P1 | 32 (22%) | 0 (0%) |
 | `hover-scale` | P2 | 31 (21%) | 0 (0%) |
 | `stock-display-font` | P1 | 26 (18%) | 0 (0%) |
 | `long-dash` | P1 | 24 (16%) | 3 (27%) |
+| `emoji-icon` | P1 | 23 (16%) | 0 (0%) |
 | `tight-headline-tracking` | P1 | 21 (14%) | 1 (9%) |
 | `left-accent-card` | P1 | 20 (14%) | 0 (0%) |
 | `status-dot` | P2 | 19 (13%) | 0 (0%) |
 | `glass-everywhere` | P2 | 16 (11%) | 0 (0%) |
 | `ai-default-indigo` | P1 | 13 (9%) | 0 (0%) |
-| `emoji-icon` | P1 | 13 (9%) | 0 (0%) |
 | `trust-gradient` | P1 | 12 (8%) | 0 (0%) |
 | `template-punctuation` | P2 | 11 (7%) | 1 (9%) |
-| `slop-copy` | P1 | 10 (7%) | 0 (0%) |
+| `proof-claim` | P2 | 8 (5%) | 0 (0%) |
 | `bounce-easing` | P2 | 7 (5%) | 0 (0%) |
 | `icon-tile` | P2 | 6 (4%) | 0 (0%) |
 | `eyebrow-label` | P2 | 6 (4%) | 0 (0%) |
 | `scale-from-zero` | P2 | 4 (3%) | 1 (9%) |
 | `nested-cards` | P1 | 3 (2%) | 0 (0%) |
-| `proof-claim` | P2 | 3 (2%) | 0 (0%) |
 | `oops-error` | P1 | 2 (1%) | 2 (18%) |
 | `italic-word-heading` | P1 | 2 (1%) | 1 (9%) |
+| `invented-metric` | P0 | 2 (1%) | 0 (0%) |
 | `placeholder-image` | P1 | 2 (1%) | 0 (0%) |
 | `filler-copy` | P0 | 1 (1%) | 1 (9%) |
-| `invented-metric` | P0 | 1 (1%) | 0 (0%) |
 | `unverified-claim` | P1 | 1 (1%) | 0 (0%) |
 | `browser-chrome` | P2 | 1 (1%) | 0 (0%) |
 | `fake-urgency` | P1 | 1 (1%) | 0 (0%) |
@@ -130,12 +130,15 @@ problems whoever made the page: missing labels, no `lang`, low contrast. `src/si
 What this shows:
 
 - The strongest signals fire on AI-built sites and never on the human ones: `decorative-pulse` (33%),
-  `glow-shadow` (26%), `purple-gradient` (24%), `gradient-text` (22%), `hover-scale` (21%), `stock-display-font`
-  (18%), `left-accent-card` (14%), `status-dot` (13%), `glass-everywhere` (11%), `ai-default-indigo` and `emoji-icon`
-  (9% each). Reading Tailwind classes took `purple-gradient` from 4% to 24% and `gradient-text` from 9% to 22%: most
-  AI-built sites write their gradients as classes in components, not in CSS. The human releases have no Tailwind
-  components, so for that side three human-built Tailwind apps from 2021 (Cal.com, Headless UI and Next.js
-  Commerce, about 1,800 files) were checked too: the class rules found nothing in them.
+  `glow-shadow` (26%), `purple-gradient` (24%), `slop-copy` (23%), `gradient-text` (22%), `hover-scale` (21%),
+  `stock-display-font` (18%), `emoji-icon` (16%), `left-accent-card` (14%), `status-dot` (13%). Reading Tailwind
+  classes took `purple-gradient` from 4% to 24% and `gradient-text` from 9% to 22%, and reading JSX took `slop-copy`
+  from 7% to 23% and `emoji-icon` from 9% to 16%: most AI-built sites keep their look and copy in components, not in
+  HTML and CSS. The human releases have no React or Tailwind components, so for that side six human-built
+  React apps from 2021 were checked too (Cal.com, Headless UI, Next.js Commerce, Supabase, Excalidraw and
+  Docusaurus). The class rules found nothing. The JSX copy rules found 7 lines, all on Supabase's marketing pages
+  ("Limited time offer", "Everything you need to scale", "Leveraging PostgreSQL's proven Row Level Security", and
+  "1.3x faster than XXX", a placeholder left in the copy): the same wording these rules flag on any HTML page.
 - Some don't separate at all. `few-weights`, `single-typeface`, `caps-tracking`, `long-dash` and `oops-error` fire on
   a larger share of the human sites than the AI ones. They are typography and copy checks that hold for any site,
   not signs of generation. Read a hit from them as a quality note.
