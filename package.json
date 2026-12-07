@@ -1,6 +1,6 @@
 {
   "name": "tellsweep",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Finds the tells that a site, a repo or a document was made with AI, and the debris AI tools leave behind",
   "license": "MIT",
   "author": "RunTimeAdmin",
