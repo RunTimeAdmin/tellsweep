@@ -1,0 +1,239 @@
+# How often each rule fires on AI-built code
+
+<!-- tellsweep-ok-file chat-signoff: this page quotes what the rule caught -->
+
+[precision.md](precision.md) counts false alarms on human code. This page is the other half: how often each rule
+fires on code built with AI tools, side by side with the same count on the human releases.
+
+`bench/ai-sample.mjs` runs tellsweep over 200 public repos pinned to a commit each (`bench/ai-sample.json`). They
+were drawn at random from about 2,300 repos that GitHub code search found with an AI-builder marker committed: a
+root `CLAUDE.md` or `AGENTS.md`, `.cursorrules`, `.windsurfrules`, `.github/copilot-instructions.md`,
+`IMPLEMENTATION_SUMMARY.md`, a `.bolt` folder or `lovable-tagger`. Repos over 60 MB were left out. Every head commit
+is from 2024 or later. The human side is the 21 releases from before 2022 in `bench/corpus.json`.
+
+Last run: December 2026, tellsweep 0.9.0.
+
+## Read these numbers with care
+
+- A hit here is not checked by hand. It says the rule fired, not that the finding is right. Spot checks of the P0
+  and P1 rules found mostly real findings (`.claude/settings.local.json` committed, keys in `.env` files, "Your
+  implementation here" stubs), and two kinds of false alarm: `chat-signoff` firing on real meeting transcripts
+  ("Let me know if you need anything"), and `phantom-import` on build-time aliases, which is now fixed.
+- A marker file says someone used an AI tool on the repo, not that every file was generated. Some repos in the
+  sample are large, long-lived projects with one `AGENTS.md` added last year.
+- The two sides differ in more than authorship. The AI side is mostly small apps and landing pages from 2025 and
+  2026. The human side is big, well-kept libraries and frameworks from before 2022. Some of the gap is that.
+- Rates are per repo: a repo counts once however many findings it has.
+
+## Tell rules
+
+166 of the 200 AI-built repos (83%) have at least one tell finding. 9 of the 21 human releases do.
+
+| Rule | Level | AI-built (of 200) | Human (of 21) |
+|---|---|---|---|
+| `md-emoji-heading` | P2 | 85 (43%) | 1 |
+| `emdash-prose` | P2 | 65 (33%) | 2 |
+| `bold-label-list` | P2 | 61 (31%) | 1 |
+| `emoji-log` | P1 | 54 (27%) | 0 |
+| `emdash-comment` | P2 | 49 (25%) | 0 |
+| `phantom-import` | P1 | 45 (23%) | 1 |
+| `box-drawing-divider` | P1 | 43 (22%) | 0 |
+| `placeholder-value` | P1 | 42 (21%) | 0 |
+| `ai-report-doc` | P1 | 35 (18%) | 0 |
+| `prose-ai-phrases` | P2 | 35 (18%) | 2 |
+| `done-heading` | P2 | 32 (16%) | 0 |
+| `stand-in-comment` | P1 | 27 (14%) | 0 |
+| `py-undeclared-import` | P2 | 25 (13%) | 2 |
+| `local-path-leak` | P2 | 23 (12%) | 3 |
+| `section-label-comment` | P2 | 21 (11%) | 1 |
+| `change-label-comment` | P2 | 12 (6%) | 0 |
+| `backup-file` | P1 | 11 (6%) | 0 |
+| `fake-latency` | P1 | 10 (5%) | 0 |
+| `committed-env-file` | P1 | 9 (5%) | 0 |
+| `builder-readme` | P2 | 9 (5%) | 0 |
+| `title-case-heading` | P2 | 9 (5%) | 1 |
+| `ai-tool-file` | P1 | 7 (4%) | 0 |
+| `stub-comment` | P1 | 7 (4%) | 0 |
+| `chat-signoff` | P1 | 6 (3%) | 2 |
+| `elided-code` | P0 | 6 (3%) | 0 |
+| `mcp-unpinned-server` | P2 | 5 (3%) | 0 |
+| `secret-in-code` | P0 | 2 (1%) | 0 |
+| `hedging-comment` | P2 | 2 (1%) | 0 |
+| `ai-self-reference` | P0 | 1 (1%) | 0 |
+| `prompt-echo-comment` | P1 | 1 (1%) | 0 |
+| `chat-preamble` | P0 | 0 (0%) | 0 |
+| `chatgpt-citation` | P0 | 0 (0%) | 0 |
+| `mcp-inline-secret` | P1 | 0 (0%) | 0 |
+| `mcp-shell-wrapper` | P2 | 0 (0%) | 0 |
+| `mcp-auto-approve` | P2 | 0 (0%) | 0 |
+| `agent-permission-bypass` | P1 | 0 (0%) | 0 |
+| `hidden-instruction-char` | P1 | 0 (0%) | 0 |
+
+Seven rules found nothing in this sample: `chat-preamble`, `chatgpt-citation`, `mcp-inline-secret`,
+`mcp-shell-wrapper`, `mcp-auto-approve`, `agent-permission-bypass` and `hidden-instruction-char`. They look for
+rarer, higher-stakes things, and their evidence comes from targeted code searches instead, described in the README
+under "How well it works": for example 1,300 committed `.claude/settings.json` files with `bypassPermissions`, and 72
+of 118 `.vscode/settings.json` files that auto-approve every tool.
+
+## Site rules
+
+The site rules only read HTML and CSS, so this table counts only repos that have some: 142 of the 200 AI-built
+repos and 11 of the 21 human releases. Eleven human sites is a small base, and they are documentation sites and admin
+templates rather than landing pages, so treat the human column as a rough guide.
+
+The rules split in two. The look and copy signals look for the stock generated look: purple gradients, glow
+shadows, emoji icons, tinted icon tiles, "seamless" copy. The accessibility, search and quality checks look for real
+problems whoever made the page: missing labels, no `lang`, low contrast. `src/site.mjs` lists the first group as
+`SITE_LOOK`.
+
+### Look and copy signals
+
+| Rule | Level | AI-built (of 142) | Human (of 11) |
+|---|---|---|---|
+| `decorative-pulse` | P2 | 49 (35%) | 0 (0%) |
+| `few-weights` | P2 | 40 (28%) | 5 (45%) |
+| `single-typeface` | P1 | 36 (25%) | 4 (36%) |
+| `caps-tracking` | P1 | 32 (23%) | 4 (36%) |
+| `hover-scale` | P2 | 31 (22%) | 0 (0%) |
+| `glow-shadow` | P2 | 27 (19%) | 0 (0%) |
+| `stock-display-font` | P1 | 26 (18%) | 0 (0%) |
+| `long-dash` | P1 | 24 (17%) | 3 (27%) |
+| `tight-headline-tracking` | P1 | 21 (15%) | 1 (9%) |
+| `status-dot` | P2 | 19 (13%) | 0 (0%) |
+| `left-accent-card` | P0 | 16 (11%) | 0 (0%) |
+| `glass-everywhere` | P2 | 16 (11%) | 0 (0%) |
+| `ai-default-indigo` | P0 | 13 (9%) | 0 (0%) |
+| `emoji-icon` | P0 | 13 (9%) | 0 (0%) |
+| `gradient-text` | P1 | 13 (9%) | 0 (0%) |
+| `template-punctuation` | P2 | 11 (8%) | 1 (9%) |
+| `slop-copy` | P1 | 10 (7%) | 0 (0%) |
+| `bounce-easing` | P2 | 7 (5%) | 0 (0%) |
+| `purple-gradient` | P0 | 6 (4%) | 0 (0%) |
+| `icon-tile` | P2 | 6 (4%) | 0 (0%) |
+| `eyebrow-label` | P2 | 6 (4%) | 0 (0%) |
+| `scale-from-zero` | P2 | 4 (3%) | 1 (9%) |
+| `nested-cards` | P1 | 3 (2%) | 0 (0%) |
+| `proof-claim` | P2 | 3 (2%) | 0 (0%) |
+| `oops-error` | P1 | 2 (1%) | 2 (18%) |
+| `italic-word-heading` | P1 | 2 (1%) | 1 (9%) |
+| `placeholder-image` | P1 | 2 (1%) | 0 (0%) |
+| `filler-copy` | P0 | 1 (1%) | 1 (9%) |
+| `trust-gradient` | P0 | 1 (1%) | 0 (0%) |
+| `invented-metric` | P0 | 1 (1%) | 0 (0%) |
+| `unverified-claim` | P1 | 1 (1%) | 0 (0%) |
+| `browser-chrome` | P2 | 1 (1%) | 0 (0%) |
+| `fake-urgency` | P1 | 1 (1%) | 0 (0%) |
+| `filler-words` | P2 | 0 (0%) | 1 (9%) |
+| `instrument-serif-italic` | P0 | 0 (0%) | 0 (0%) |
+
+What this shows:
+
+- The strongest signals fire on AI-built sites and never on the human ones: `decorative-pulse` (35%), `hover-scale`
+  (22%), `glow-shadow` (19%), `stock-display-font` (18%), `status-dot` (13%), `left-accent-card` (11%),
+  `glass-everywhere` (11%), `ai-default-indigo`, `emoji-icon` and `gradient-text` (9% each).
+- Some don't separate at all. `few-weights`, `single-typeface`, `caps-tracking`, `long-dash` and `oops-error` fire on
+  a larger share of the human sites than the AI ones. They are typography and copy checks that hold for any site,
+  not signs of generation. Read a hit from them as a quality note.
+- The rare P0 rules (`instrument-serif-italic`, `trust-gradient`, `invented-metric`) are rare here too. They're P0
+  because a hit is close to certain, not because they're common.
+
+### Accessibility, search and quality checks
+
+| Rule | Level | AI-built (of 142) | Human (of 11) |
+|---|---|---|---|
+| `robots-sitemap` | P2 | 109 (77%) | 8 (73%) |
+| `no-canonical` | P2 | 104 (73%) | 5 (45%) |
+| `sticky-hover` | P2 | 96 (68%) | 8 (73%) |
+| `h1-count` | P2 | 90 (63%) | 5 (45%) |
+| `no-og-image` | P2 | 89 (63%) | 5 (45%) |
+| `no-description` | P2 | 77 (54%) | 5 (45%) |
+| `title-length` | P2 | 76 (54%) | 5 (45%) |
+| `pure-black-white` | P2 | 65 (46%) | 10 (91%) |
+| `vh-height` | P2 | 45 (32%) | 2 (18%) |
+| `low-contrast` | P1 | 39 (27%) | 6 (55%) |
+| `transition-all` | P2 | 38 (27%) | 3 (27%) |
+| `reduced-motion` | P1 | 32 (23%) | 0 (0%) |
+| `input-no-label` | P1 | 27 (19%) | 6 (55%) |
+| `layout-animation` | P2 | 27 (19%) | 1 (9%) |
+| `svg-no-label` | P2 | 22 (15%) | 2 (18%) |
+| `three-dot-ellipsis` | P2 | 20 (14%) | 2 (18%) |
+| `huge-z-index` | P2 | 19 (13%) | 0 (0%) |
+| `focus-removed` | P1 | 18 (13%) | 5 (45%) |
+| `heading-skip` | P2 | 18 (13%) | 3 (27%) |
+| `new-tab-unannounced` | P2 | 14 (10%) | 3 (27%) |
+| `no-viewport` | P1 | 13 (9%) | 5 (45%) |
+| `straight-quotes` | P2 | 13 (9%) | 4 (36%) |
+| `no-lang` | P1 | 13 (9%) | 3 (27%) |
+| `duplicate-title` | P1 | 13 (9%) | 3 (27%) |
+| `section-no-heading` | P2 | 13 (9%) | 3 (27%) |
+| `img-no-size` | P2 | 10 (7%) | 3 (27%) |
+| `too-many-families` | P2 | 10 (7%) | 3 (27%) |
+| `link-as-button` | P2 | 10 (7%) | 2 (18%) |
+| `slow-ui-motion` | P2 | 8 (6%) | 0 (0%) |
+| `charset-missing` | P2 | 7 (5%) | 4 (36%) |
+| `zoom-disabled` | P1 | 7 (5%) | 2 (18%) |
+| `vw-width` | P2 | 7 (5%) | 2 (18%) |
+| `clickable-div` | P1 | 7 (5%) | 1 (9%) |
+| `text-justify` | P2 | 7 (5%) | 1 (9%) |
+| `img-no-alt` | P1 | 6 (4%) | 3 (27%) |
+| `hidden-until-js` | P1 | 6 (4%) | 2 (18%) |
+| `double-sticky` | P2 | 5 (4%) | 0 (0%) |
+| `no-title` | P1 | 4 (3%) | 3 (27%) |
+| `unnamed-control` | P1 | 4 (3%) | 2 (18%) |
+| `small-target` | P2 | 4 (3%) | 0 (0%) |
+| `duplicate-description` | P2 | 4 (3%) | 0 (0%) |
+| `tiny-text` | P2 | 3 (2%) | 1 (9%) |
+| `duplicate-id` | P1 | 3 (2%) | 1 (9%) |
+| `lazy-first-image` | P2 | 3 (2%) | 1 (9%) |
+| `ease-in-transition` | P2 | 3 (2%) | 0 (0%) |
+| `generic-alt` | P2 | 3 (2%) | 0 (0%) |
+| `broken-idref` | P2 | 2 (1%) | 1 (9%) |
+| `noindex-left-on` | P1 | 2 (1%) | 1 (9%) |
+| `button-no-type` | P2 | 2 (1%) | 1 (9%) |
+| `input-type` | P2 | 2 (1%) | 0 (0%) |
+| `focus-fade` | P2 | 2 (1%) | 0 (0%) |
+| `font-display` | P2 | 1 (1%) | 3 (27%) |
+| `mixed-content` | P1 | 1 (1%) | 2 (18%) |
+| `font-not-woff2` | P2 | 1 (1%) | 2 (18%) |
+| `list-markup` | P1 | 1 (1%) | 2 (18%) |
+| `no-doctype` | P1 | 1 (1%) | 1 (9%) |
+| `iframe-no-title` | P1 | 1 (1%) | 1 (9%) |
+| `generic-image-name` | P2 | 1 (1%) | 1 (9%) |
+| `unlabelled-navs` | P2 | 1 (1%) | 1 (9%) |
+| `autocomplete-off` | P2 | 1 (1%) | 0 (0%) |
+| `autoplay-unmuted` | P1 | 1 (1%) | 0 (0%) |
+| `obsolete-element` | P2 | 1 (1%) | 0 (0%) |
+| `tight-line-height` | P2 | 0 (0%) | 3 (27%) |
+| `vague-button` | P2 | 0 (0%) | 1 (9%) |
+| `meta-refresh` | P2 | 0 (0%) | 1 (9%) |
+| `positive-tabindex` | P1 | 0 (0%) | 1 (9%) |
+| `bad-dir` | P1 | 0 (0%) | 1 (9%) |
+| `tabindex-removed` | P2 | 0 (0%) | 1 (9%) |
+| `accesskey` | P2 | 0 (0%) | 1 (9%) |
+| `underline-element` | P2 | 0 (0%) | 1 (9%) |
+| `fake-disabled` | P2 | 0 (0%) | 1 (9%) |
+| `paste-blocked` | P1 | 0 (0%) | 0 (0%) |
+| `bad-json-ld` | P1 | 0 (0%) | 0 (0%) |
+| `aria-hidden-focusable` | P1 | 0 (0%) | 0 (0%) |
+| `canonical-mismatch` | P2 | 0 (0%) | 0 (0%) |
+| `empty-heading` | P2 | 0 (0%) | 0 (0%) |
+| `caps-display-leading` | P2 | 0 (0%) | 0 (0%) |
+| `nested-interactive` | P1 | 0 (0%) | 0 (0%) |
+| `role-img-no-name` | P1 | 0 (0%) | 0 (0%) |
+| `doc-link-unannounced` | P2 | 0 (0%) | 0 (0%) |
+
+These fire on both sides, as they should: a page with no `lang` or an unlabelled field has the problem whoever
+wrote it. The human releases show more of the classic HTML problems (no viewport, no charset, missing alt text),
+which fits pages written before those became defaults. The AI-built ones show more of the newer ones (missing
+canonical and social-card tags, `100vh`, animation with no reduced-motion rule).
+
+## Run it yourself
+
+```sh
+node bench/corpus.mjs       # clone the human releases first
+node bench/ai-sample.mjs    # then the AI-built sample, and print these tables
+```
+
+The first run fetches about 2 GB for the AI-built sample. A repo that has since gone private or been deleted is
+skipped and counted as missing, so the totals can drift down over time. The saved counts are in
+`bench/ai-sample-results.json`.

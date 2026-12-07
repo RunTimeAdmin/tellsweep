@@ -360,6 +360,8 @@ test('phantom-import', () => {
   hasNot('src/a.ts', "import React from 'react';\nimport { Button } from '@scope/ui/button';\nimport fs from 'node:fs';\nimport path from 'path';\nimport x from './x';\n", 'phantom-import', pkg);
   hasNot('src/a.ts', "import { db } from '@/lib/db';\nimport { y } from '~/y';\nimport { s } from '$lib/s';\n", 'phantom-import', pkg);
   hasNot('installer/templates/assets/app.js', "import 'phoenix_html';\n", 'phantom-import', pkg); // a generator's template (Phoenix)
+  hasNot('src/components/Home.js', "import Heading from '@theme/Heading';\nimport img from '@site/static/a.png';\n", 'phantom-import', pkg); // Docusaurus aliases
+  hasNot('tests/load.js', "import http from 'k6/http';\n", 'phantom-import', pkg); // a k6 script
   hasNot('src/a.ts', "import { cfg } from '@app/config';\n", 'phantom-import', [...pkg, ...tsconfig]);
   hasNot('src/a.ts', "import { helper } from 'utils/helper';\n", 'phantom-import', [...pkg, { path: 'utils/helper.ts', text: '' }]); // a project folder
   hasNot('src/a.ts', "import { fetchData } from 'react-query-helpers';\n", 'phantom-import'); // no package.json: cannot tell

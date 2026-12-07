@@ -5,9 +5,11 @@
 A rule that fires on code nobody generated is a false alarm. To count those, `bench/corpus.mjs` runs tellsweep over
 21 releases tagged before 2022, before AI coding tools were common. Every finding there was earned by human code.
 
+For how often each rule fires on AI-built code, see [ai-sample.md](ai-sample.md).
+
 This page has the count for each tell rule, what each finding turned out to be, and the false alarms we know about
 and kept. It covers the 37 tell rules (code, docs, repos, agent files). The site rules check HTML and CSS quality and
-are covered in the README.
+are covered in [ai-sample.md](ai-sample.md).
 
 Last run: December 2026, tellsweep 0.9.0, 13,263 files.
 

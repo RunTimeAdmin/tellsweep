@@ -6,6 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RULES, SITE_RULES, fileRules, ruleProblems, lintFiles, lint, fixFiles } from '../src/engine.mjs';
 import { waivers, hasReason } from '../src/waivers.mjs';
+import { SITE_LOOK } from '../src/site.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), top = join(here, '..');
 const readme = readFileSync(join(top, 'README.md'), 'utf8');
@@ -101,4 +102,8 @@ test('fixFiles under requireReason cleans what a bare waiver no longer keeps', (
   const files = [{ path: 'a.md', text: 'Text.\n\n<!-- tellsweep-ok chat-signoff -->\nI hope this helps!\n' }];
   assert.deepEqual(fixFiles(files), []);
   assert.equal(fixFiles(files, { requireReason: true }).length, 1);
+});
+
+test('every look-signal site rule is a site rule', () => {
+  for (const id of SITE_LOOK) assert.ok(SITE_RULES[id], `SITE_LOOK names ${id}, which is not in SITE_RULES`);
 });

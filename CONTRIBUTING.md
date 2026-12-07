@@ -101,6 +101,9 @@ Two checks keep the rule set honest (README, "How well it works"):
   adds one that is a real problem rather than a false alarm, say so in the pull request and rerun with `--write`.
   Then update the rule's row in `docs/precision.md`. A false alarm you can't fix without losing AI-side hits goes
   under "Known false alarms we kept" there, with what you tried.
+- Run `node bench/ai-sample.mjs` (after the corpus has cloned) to see how often the rule fires on 200 AI-built
+  repos. A tell rule that fires on none of them needs other evidence in the pull request, such as a code search.
+  Rerun with `--write` to update `bench/ai-sample-results.json`, and update `docs/ai-sample.md` to match.
 
 ## Waivers
 
