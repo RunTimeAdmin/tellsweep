@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- `npm version` now updates the README's pre-commit `rev:` on Windows too (CRLF line endings hid it in 0.10.0).
+
 ## [0.10.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.10.0) - 2026-12-07
 
 - `bench/ai-sample.mjs` and [docs/ai-sample.md](docs/ai-sample.md): how often each rule fires on 200 AI-built repos,
