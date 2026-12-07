@@ -38,6 +38,8 @@ function legitimate(text, m) {
 export default {
   id: 'hidden-instruction-char',
   severity: 'P1',
+  category: 'agent',
+  since: '0.6.0',
   what: 'An invisible character (zero-width, bidirectional control, Unicode tag) in a file an agent reads as instructions: CLAUDE.md, AGENTS.md, .cursorrules, a Cursor or Copilot rule, SKILL.md, an MCP config. The agent sees what it hides; a reviewer doesn\'t.',
   fix: 'Find out where it came from before deleting it: if someone added it on purpose, the text around it may be an injected instruction. Then remove it (most editors can show invisible characters).',
   files: new RegExp(`${INSTRUCTIONS.source}|${MCP_FILES.source}`, 'i'),

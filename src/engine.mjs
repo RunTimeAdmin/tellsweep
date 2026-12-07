@@ -1,9 +1,22 @@
 // Runs every check over a set of files: the HTML and CSS checks in site.mjs, then each rule in src/rules/.
-import { SITE_RULES, lintSite, lineOf, clip } from './site.mjs';
+import { SITE_RULES, SITE_SINCE, lintSite, lineOf, clip } from './site.mjs';
 import fileRules from './rules/index.mjs';
 import { keeper as waiverKeeper, waivers, hasReason, MIN_REASON_WORDS } from './waivers.mjs';
 
 export const SEVERITIES = ['P0', 'P1', 'P2'];
+// what a rule is about; docs/rules.md groups the rules this way, and --list-rules --category filters by it
+export const CATEGORIES = {
+  chat: 'Pasted from a chat',
+  'tool-files': 'AI tool files and leftovers',
+  secrets: 'Secrets',
+  mcp: 'MCP server configs',
+  agent: 'Agent settings and instruction files',
+  code: 'Code',
+  prose: 'Prose and Markdown',
+  site: 'Sites (HTML and CSS)',
+  waivers: 'Waivers',
+};
+export const DOCS = 'https://github.com/RunTimeAdmin/tellsweep/blob/main/docs/rules.md';
 const RANK = { P0: 0, P1: 1, P2: 2 };
 // a file in a dot folder, or a dot file: only rules marked dotfiles read these, since tools keep their state there
 const inDotFolder = (path) => path.split('/').some((part) => part.startsWith('.'));
@@ -19,6 +32,8 @@ export function ruleProblems(rule) {
   if (!(rule.files instanceof RegExp)) p.push('files should be a regular expression matched against the file path');
   if (typeof rule.check !== 'function') p.push('check should be a function (file) => [{ at, snippet }]');
   if (rule.remove != null && typeof rule.remove !== 'function') p.push('remove, when given, should be a function');
+  if (!CATEGORIES[rule.category] || rule.category === 'site' || rule.category === 'waivers') p.push(`category should be one of ${Object.keys(CATEGORIES).filter((c) => c !== 'site' && c !== 'waivers').join(', ')}, not "${rule.category}"`);
+  if (!/^\d+\.\d+\.\d+$/.test(rule.since || '')) p.push(`since should be the release that first has the rule, such as '0.8.0', not "${rule.since}"`);
   return p;
 }
 
@@ -30,9 +45,21 @@ export function catalog(rules = fileRules) {
 }
 export const RULES = catalog();
 
+/* everything known about each rule, for --list-rules, SARIF and docs/rules.md:
+   { id, severity, category, fixable ('removes', 'untracks' or false), since, what, fix, docs } */
+export function ruleInfo(rules = fileRules) {
+  const out = {};
+  for (const [id, [severity, what, fix]] of Object.entries(SITE_RULES)) out[id] = { id, severity, category: 'site', fixable: false, since: SITE_SINCE[id] || '0.1.0', what, fix };
+  for (const r of rules) out[r.id] = { id: r.id, severity: r.severity, category: r.category, fixable: r.remove ? 'removes' : r.untracks ? 'untracks' : false, since: r.since, what: r.what, fix: r.fix };
+  out['waiver-no-reason'] = { id: 'waiver-no-reason', severity: 'P1', category: 'waivers', fixable: false, since: '0.2.0', what: WAIVER_NO_REASON[1], fix: WAIVER_NO_REASON[2] };
+  for (const r of Object.values(out)) r.docs = `${DOCS}#${r.id}`;
+  return out;
+}
+
 /* with --require-reason: each waiver that names a rule but gives no reason, as a finding of its own */
 export const WAIVER_NO_REASON = ['P1', 'A tellsweep-ok waiver with no reason; under --require-reason it keeps nothing.', `Say why after the rule names, in ${MIN_REASON_WORDS} words or more: tellsweep-ok emoji-log: the emoji are the brand.`];
 RULES['waiver-no-reason'] = WAIVER_NO_REASON;
+export const RULE_INFO = ruleInfo();
 function bareWaivers(files, rules) {
   const known = (id) => SITE_RULES[id] || rules.some((r) => r.id === id);
   const out = waivers(files).filter((w) => w.ids.some(known) && !hasReason(w)).map((w) => ({

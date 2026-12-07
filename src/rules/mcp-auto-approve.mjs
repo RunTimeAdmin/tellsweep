@@ -15,6 +15,8 @@ const RISKY = /^(?:bash|shell|terminal|exec|execute|eval)$|^Bash\b|(?:^|[_-])(?:
 export default {
   id: 'mcp-auto-approve',
   severity: 'P2',
+  category: 'mcp',
+  since: '0.7.0',
   what: 'An MCP server\'s tools approved in advance in a shared config: "trust": true, a "*" in alwaysAllow or autoApprove, or a pre-approved tool that runs commands or code, executes SQL, or writes files.',
   fix: 'Take the risky tools (or "*", or "trust": true) out of the committed config and keep only read-only tools there. Anyone who wants fewer prompts can approve tools in their own user-level settings.',
   files: MCP_FILES,

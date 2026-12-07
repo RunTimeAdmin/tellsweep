@@ -6,7 +6,7 @@
 //                      [--staged] [--baseline <file>] [--write-baseline <file>] [--output <file>] [--max-warnings <n>]
 //                      [--config <file> | --no-config] [--quiet] [--stats]
 //   node tellsweep.mjs --stdin --stdin-filename <path> [options]   (text from standard input, for editors)
-//   node tellsweep.mjs --list-rules | --explain <rule>
+//   node tellsweep.mjs --list-rules [--category <c>] | --explain <rule>
 //
 // Settings can also come from ./.tellsweeprc.json (src/config.mjs); a flag on the command line wins.
 // Exit code 1 when anything must be fixed (P0, or the --fail-on level, or past --max-warnings), 0 otherwise, 2 for a
@@ -17,7 +17,7 @@ import { readFileSync, readdirSync, statSync, lstatSync, writeFileSync, existsSy
 import { join, relative, basename, resolve, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { RULES, lint, lintSite, lintFiles, fixFiles, isSiteFile, fileRules, SITE_RULES } from './src/engine.mjs';
+import { RULES, RULE_INFO, CATEGORIES, lint, lintSite, lintFiles, fixFiles, isSiteFile, fileRules, SITE_RULES } from './src/engine.mjs';
 import { sarif, makeBaseline, baselineFilter } from './src/report-formats.mjs';
 import { ignoreMatcher, configProblems, levelFor } from './src/config.mjs';
 
@@ -123,9 +123,11 @@ const USAGE = `tellsweep <folder or file>... [options]
                    check text piped in instead of files on disk; the path (it needn't exist) decides
                    which rules apply. For editors and other tools
   --list-rules     every rule: its severity, id and what it catches (--format json for JSON)
+  --category <c>   with --list-rules, only one kind: chat, tool-files, secrets, mcp, agent, code, prose,
+                   site or waivers
   --explain <rule> what one rule catches and how to fix it`;
 
-const UNTRACK = new Set(['ai-tool-file', 'committed-env-file', 'backup-file']);
+const UNTRACK = new Set(fileRules.filter((r) => r.untracks).map((r) => r.id));
 
 /* --changed: the lines each file gained since ref (its merge base with HEAD), counting uncommitted work, keyed by
    path relative to the target. A new file maps to null: every line counts. Returns null when git can't answer. */
@@ -210,6 +212,7 @@ function main() {
   // null: not on the command line, so .tellsweeprc.json or the default decides
   let format = null, failOn = null, fix = false, dryRun = false, changedRef = null, staged = false, requireReason = null, bad = null;
   let baselineFile = null, writeBaseline = null, listRules = false, explain = null, output = null, maxWarnings = null;
+  let category = null;
   let configFile = null, noConfig = false, quiet = false, stats = false, stdin = false, stdinName = null;
   for (let i = 0; i < args.length; i++) {
     const a = args[i], value = () => (a.includes('=') ? a.split('=')[1] : args[++i]);
@@ -232,6 +235,7 @@ function main() {
     else if (a === '--stdin') stdin = true;
     else if (a.startsWith('--config')) configFile = value();
     else if (a === '--list-rules') listRules = true;
+    else if (a.startsWith('--category')) category = value() ?? '';
     else if (a.startsWith('--explain')) explain = value() ?? '';
     else if (a === '--help' || a === '-h') { console.log(USAGE); process.exit(0); }
     else if (a.startsWith('--')) bad = `unknown option ${a}`;
@@ -256,16 +260,18 @@ function main() {
   if (maxWarnings === null && config.maxWarnings !== undefined) maxWarnings = config.maxWarnings;
   if (baselineFile === null && config.baseline && !writeBaseline) baselineFile = resolve(configDir, config.baseline);
   if (!['text', 'json', 'github', 'sarif'].includes(format)) bad = `--format is text, json, github or sarif, not ${format}`;
+  if (category !== null && !CATEGORIES[category]) { console.log(`--category is one of ${Object.keys(CATEGORIES).join(', ')}, not ${category}`); process.exit(2); }
   if (listRules) {
-    const rows = Object.entries(RULES).map(([id, [severity, what, fix]]) => ({ id, severity, what, fix }))
+    const rows = Object.values(RULE_INFO).filter((r) => category === null || r.category === category)
       .sort((a, b) => a.severity.localeCompare(b.severity) || a.id.localeCompare(b.id));
-    console.log(format === 'json' ? JSON.stringify(rows, null, 1) : rows.map((r) => `${r.severity}  ${r.id.padEnd(26)} ${r.what}`).join('\n') + `\n\n${rows.length} rules. tellsweep --explain <rule> for one.`);
+    console.log(format === 'json' ? JSON.stringify(rows, null, 1) : rows.map((r) => `${r.severity}  ${r.id.padEnd(26)} ${r.category.padEnd(11)} ${r.what}`).join('\n') + `\n\n${rows.length} rules. tellsweep --explain <rule> for one; docs/rules.md has them all.`);
     return;
   }
   if (explain !== null) {
-    const r = RULES[explain];
+    const r = RULE_INFO[explain];
     if (!r) { console.log(`no rule called "${explain}". tellsweep --list-rules shows them all.`); process.exitCode = 2; return; }
-    console.log(`${explain} (${r[0]})\n\n${r[1]}\n\nFix: ${r[2]}`);
+    const fixes = r.fixable === 'removes' ? '--fix removes it' : r.fixable === 'untracks' ? '--fix untracks the file and adds it to .gitignore' : '--fix leaves it to a person';
+    console.log(`${explain} (${r.severity}, ${CATEGORIES[r.category]}, since ${r.since})\n\n${r.what}\n\nFix: ${r.fix}\n${fixes}.\n\n${r.docs}`);
     return;
   }
   if (baselineFile === undefined || baselineFile === '' || writeBaseline === undefined || writeBaseline === '') bad = '--baseline and --write-baseline need a file name';
@@ -353,7 +359,7 @@ function main() {
     return;
   }
   if (format === 'json') print(JSON.stringify(all.map(({ prefix, ...s }) => s), null, 1));
-  if (format === 'sarif') print(JSON.stringify(sarif(all, RULES, JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version), null, 1));
+  if (format === 'sarif') print(JSON.stringify(sarif(all, RULE_INFO, JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version), null, 1));
   // --stats in a report that isn't text or JSON goes to stderr, so the SARIF or annotations stay clean
   if (stats && format !== 'json') {
     const say = format === 'text' ? print : (line) => console.error(line);

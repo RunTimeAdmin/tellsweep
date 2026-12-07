@@ -47,8 +47,8 @@ node tellsweep.mjs <folder or file>...        # from a clone
 | `--quiet` (`-q`) | Only the findings: no headers, counts or "What they mean" |
 | `--stats` | How long each rule took, how many files it read and how many findings it made, slowest first. In JSON each target gets a `stats` object; with `github` or `sarif` the table goes to stderr |
 | `--stdin --stdin-filename <path>` | Check text piped in instead of files on disk, for editors and other tools. The path (it needn't exist) decides which rules read it and which `.tellsweeprc.json` overrides apply: `cat draft.md \| tellsweep --stdin --stdin-filename docs/draft.md` |
-| `--list-rules` | Every rule with its severity and what it catches (`--format json` for JSON) |
-| `--explain <rule>` | What one rule catches and how to fix it |
+| `--list-rules` | Every rule with its severity, category and what it catches. `--category mcp` (or `chat`, `tool-files`, `secrets`, `agent`, `code`, `prose`, `site`, `waivers`) lists one kind. `--format json` adds whether `--fix` handles it, the release that added it and a docs link |
+| `--explain <rule>` | What one rule catches, how to fix it, what `--fix` does with it, and its entry in [docs/rules.md](docs/rules.md) |
 | `--staged` | Report only what the next commit adds: staged lines, read from git's index. For a pre-commit hook; see [Before each commit](#before-each-commit) |
 | `--require-reason` | For strict CI: a `tellsweep-ok` waiver keeps a finding only when it says why, in three words or more. One that doesn't keeps nothing and is reported as `waiver-no-reason` (P1). See [Keeping something on purpose](#keeping-something-on-purpose) |
 
@@ -302,6 +302,9 @@ silent on human code), so they aren't rules. New evidence is welcome in an issue
 
 ## Rules
 
+[docs/rules.md](docs/rules.md) lists every rule by category, with the release that added it and what `--fix`
+does with it. The tables below are the quick view.
+
 ### Prose, code and tool leftovers
 
 | Severity | Rule | Catches |
@@ -495,6 +498,8 @@ change anything: "the door is unlocked" in a bar's opening hours is not marketin
 - `action.yml` and `.pre-commit-hooks.yaml`: the GitHub Action and the pre-commit hook.
 - `bench/`: the before-and-after samples and the human-code corpus check (see How well it works).
 - `scripts/sync-version.mjs`: keeps the version in the README's examples in step on `npm version`.
+- `scripts/make-schema.mjs` and `scripts/make-rule-index.mjs`: write `.tellsweeprc.schema.json` and `docs/rules.md`
+  from the rule catalog (tests fail when either is out of date).
 - `test/`: a test for every rule, plus a catalog test that fails when a rule is malformed, unlisted, untested or
   missing from the table above.
 

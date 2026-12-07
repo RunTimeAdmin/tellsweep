@@ -12,6 +12,8 @@ const SKIP = /(?:^|\/)(?:tests?|__tests__|spec|e2e|examples?|samples?|demos?|sto
 export default {
   id: 'fake-latency',
   severity: 'P1',
+  category: 'code',
+  since: '0.3.0',
   what: 'A made-up delay standing in for a backend: "// Simulate API call" over await new Promise(r => setTimeout(r, 1000)).',
   fix: 'Call the real service, or delete the delay; a mock does not need to make people wait.',
   files: CODE,

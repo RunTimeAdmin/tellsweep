@@ -7,6 +7,8 @@ const MARKER = /【\d+(?::\d+)?†[^】\n]{0,40}】|:contentReference\[oaicite:\
 export default {
   id: 'chatgpt-citation',
   severity: 'P0',
+  category: 'chat',
+  since: '0.1.0',
   what: 'A ChatGPT citation marker pasted in with the text (【4†source】, :contentReference[oaicite:0], utm_source=chatgpt.com).',
   fix: 'Delete the marker. If it pointed at a real source, link the source itself.',
   files: /\.(?:md|mdx|markdown|txt|rst|adoc|html?|[cm]?[jt]sx?|py|json|ya?ml)$/i,

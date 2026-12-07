@@ -13,6 +13,8 @@ const DONE = new RegExp([
 export default {
   id: 'done-heading',
   severity: 'P2',
+  category: 'prose',
+  since: '0.3.0',
   what: 'A Markdown heading or status line that reports a task done: "### Configuration Applied ✅", "## Implementation Complete", "**Status:** ✅ Complete".',
   fix: 'Say what the thing is or does; leave progress to the issue tracker or the changelog.',
   files: /\.(?:md|mdx|markdown)$/i,

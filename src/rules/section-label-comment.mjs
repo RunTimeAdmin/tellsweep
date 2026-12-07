@@ -11,6 +11,8 @@ const TEST = /(?:^|\/)(?:tests?|__tests__|spec|e2e|testing)\/|[._-](?:test|spec)
 export default {
   id: 'section-label-comment',
   severity: 'P2',
+  category: 'code',
+  since: '0.4.0',
   what: 'A comment that is only a section label: "// Helper functions", "# Constants", "// Error handling", "// Main logic".',
   fix: 'Delete it, or say something the code doesn\'t: why these sit together, or what the section is for.',
   files: CODE,

@@ -12,6 +12,8 @@ const MIN = 4, SHARE = 0.9;
 export default {
   id: 'title-case-heading',
   severity: 'P2',
+  category: 'prose',
+  since: '0.4.0',
   what: 'A Markdown file whose long headings are nearly all In Title Case (four or more, and 90% of the headings of four words or more). Reported once a file.',
   fix: 'Use sentence case: capitalize the first word and names.',
   files: /\.(?:md|mdx|markdown)$/i,

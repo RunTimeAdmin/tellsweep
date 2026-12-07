@@ -28,6 +28,8 @@ const reported = new WeakMap();
 export default {
   id: 'py-undeclared-import',
   severity: 'P2',
+  category: 'code',
+  since: '0.1.0',
   what: 'A Python import of a package no requirements file or pyproject declares (reported once a run). It may be a name a model made up, an optional backend, or a package that arrives through another one.',
   fix: 'Check the package is real and the one you meant; declare it if the code needs it. Never install an unfamiliar name without checking who publishes it.',
   files: new RegExp(`${PY.source}|${PY_MANIFEST.source}`, 'i'),

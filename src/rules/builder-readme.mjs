@@ -8,6 +8,8 @@ const BOILER = /Welcome to your Lovable project|https?:\/\/lovable\.dev\/project
 export default {
   id: 'builder-readme',
   severity: 'P2',
+  category: 'tool-files',
+  since: '0.3.0',
   what: 'The README an AI app builder wrote, never replaced: "Welcome to your Lovable project", a lovable.dev/projects/ or v0.dev/chat/ link.',
   fix: 'Rewrite it: what the app is, how to run it, how to deploy it.',
   files: /(?:^|\/)README(?:\.[\w-]+)?\.(?:md|mdx|markdown)$/i,

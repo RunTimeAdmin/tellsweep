@@ -15,6 +15,8 @@ const MIN = 5;
 export default {
   id: 'emdash-prose',
   severity: 'P2',
+  category: 'prose',
+  since: '0.3.0',
   what: 'Five or more em dashes (U+2014), or en dashes with spaces round them, between words in one Markdown file. Reported once a file.',
   fix: 'Keep one or two where they earn it; use periods, commas, colons or parentheses for the rest.',
   files: /\.(?:md|mdx|markdown)$/i,

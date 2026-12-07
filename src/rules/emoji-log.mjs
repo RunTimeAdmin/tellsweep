@@ -7,6 +7,8 @@ const TEST = /(?:^|\/)(?:tests?|__tests__|spec|e2e)\/|[._-](?:test|spec)\.[a-z]+
 export default {
   id: 'emoji-log',
   severity: 'P1',
+  category: 'code',
+  since: '0.1.0',
   what: 'A log or print line decorated with emoji ("console.log(\'🚀 Server running\')", "print(\'✅ Done\')").',
   fix: 'Drop the emoji; log plain text that a person can grep.',
   files: /\.(?:[cm]?[jt]sx?|py|rb|go|rs|php|sh|bash|zsh)$/i,

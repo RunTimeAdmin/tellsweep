@@ -8,6 +8,8 @@ const HERE_IS = /^[ \t]*Here(?:'s|’s| is| are) (?:the|an?|your) (?:updated|rev
 export default {
   id: 'chat-preamble',
   severity: 'P0',
+  category: 'chat',
+  since: '0.1.0',
   what: 'A chatbot reply pasted in as it came ("Certainly! Here is...", "Here\'s the updated version:").',
   fix: 'Delete the preamble and keep the content.',
   files: new RegExp(`${PROSE.source}|${CODE.source}`, 'i'),

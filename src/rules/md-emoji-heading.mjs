@@ -8,6 +8,8 @@ const HEADING = /^#{1,6}[ \t]+(?:\p{Extended_Pictographic}|\p{Regional_Indicator
 export default {
   id: 'md-emoji-heading',
   severity: 'P2',
+  category: 'prose',
+  since: '0.1.0',
   what: 'Markdown headings that start with an emoji ("## 🚀 Getting started"), or three or more bullets that do ("- ✅ Fast").',
   fix: 'Drop the emoji; let the heading say it.',
   files: /\.(?:md|mdx|markdown)$/i,

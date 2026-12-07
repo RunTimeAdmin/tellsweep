@@ -11,6 +11,8 @@ const MIN = 25;
 export default {
   id: 'bold-label-list',
   severity: 'P2',
+  category: 'prose',
+  since: '0.4.0',
   what: 'A Markdown file with 25 or more bullets that open with a bold label and a colon ("- **Speed:** ..."). Reported once a file.',
   fix: 'Keep labels where a reader scans for them; turn the rest into plain bullets or sentences.',
   files: /\.(?:md|mdx|markdown)$/i,

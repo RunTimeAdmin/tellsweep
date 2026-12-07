@@ -20,6 +20,8 @@ function rustStubs(file) {
 export default {
   id: 'stub-comment',
   severity: 'P1',
+  category: 'code',
+  since: '0.1.0',
   what: 'A placeholder where the logic should be ("// Your code here", "# TODO: implement", "Replace with actual API call", Rust todo!()).',
   fix: 'Write the code, or say in the comment what is missing and why.',
   files: CODE,

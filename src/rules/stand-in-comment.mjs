@@ -14,6 +14,8 @@ const SKIP = /(?:^|\/)(?:tests?|__tests__|spec|e2e|examples?|samples?|demos?|doc
 export default {
   id: 'stand-in-comment',
   severity: 'P1',
+  category: 'code',
+  since: '0.3.0',
   what: 'A comment that admits the code is a stand-in: "in a real app this would call the API", "in production you\'d use a proper parser", "this is a simplified version, a real one would...".',
   fix: 'Write the real thing, or say plainly what the code does and what it leaves out.',
   files: CODE,

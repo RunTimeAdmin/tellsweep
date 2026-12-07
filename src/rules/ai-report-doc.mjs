@@ -19,6 +19,8 @@ export function isReport(path) {
 export default {
   id: 'ai-report-doc',
   severity: 'P1',
+  category: 'tool-files',
+  since: '0.3.0',
   what: 'An agent\'s report on its own session committed as a doc: IMPLEMENTATION_SUMMARY.md, BUG_FIXES_APPLIED.md, INTEGRATION_COMPLETE.md.',
   fix: 'Move anything still true into the README, CHANGELOG or a commit message, then delete it.',
   files: /\.md$/,

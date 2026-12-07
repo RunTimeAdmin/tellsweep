@@ -44,7 +44,7 @@ export function sarif(scans, rules, version) {
       ruleId: f.id,
       ruleIndex: index.get(f.id),
       level: LEVEL[f.severity],
-      message: { text: `${f.snippet || rules[f.id]?.[1] || f.id}` },
+      message: { text: `${f.snippet || rules[f.id]?.what || f.id}` },
       locations: [{ physicalLocation: { artifactLocation: { uri }, ...(f.line ? { region: { startLine: f.line } } : {}) } }],
       partialFingerprints: { 'tellsweep/v1': fingerprint(f, prefix) },
     };
@@ -56,10 +56,10 @@ export function sarif(scans, rules, version) {
       tool: { driver: {
         name: 'tellsweep', version, informationUri: 'https://github.com/RunTimeAdmin/tellsweep',
         rules: ids.map((id) => {
-          const [severity, what, fix] = rules[id] || ['P2', id, ''];
+          const r = rules[id] || { severity: 'P2', what: id, fix: '' };
           return {
-            id, shortDescription: { text: what }, help: { text: fix },
-            defaultConfiguration: { level: LEVEL[severity] }, properties: { tags: ['tellsweep', severity] },
+            id, shortDescription: { text: r.what }, help: { text: r.fix }, ...(r.docs ? { helpUri: r.docs } : {}),
+            defaultConfiguration: { level: LEVEL[r.severity] }, properties: { tags: ['tellsweep', r.severity, ...(r.category ? [r.category] : [])] },
           };
         }),
       } },

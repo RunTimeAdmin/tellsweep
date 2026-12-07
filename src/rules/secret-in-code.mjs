@@ -21,6 +21,8 @@ const mask = (s) => (s.startsWith('-----') ? s : `${s.slice(0, 8)}... (${s.lengt
 export default {
   id: 'secret-in-code',
   severity: 'P0',
+  category: 'secrets',
+  since: '0.1.0',
   what: 'A credential that looks live (an Anthropic, OpenAI, AWS, GitHub, Stripe, Slack or Hugging Face key, or a private key) written into a file.',
   fix: 'Revoke the key now, then load it from an environment variable or a secret store. Deleting the line does not help once it is pushed.',
   files: /\.(?:[cm]?[jt]sx?|py|rb|go|rs|java|kts?|php|cs|swift|sh|bash|zsh|ps1|ipynb|json|ya?ml|toml|ini|cfg|conf|env|properties|xml|html?|md|mdx|txt|tf|tfvars)$|(?:^|\/)\.env(?:\.[\w.-]+)?$|\.chat$|(?:^|\/)\.aider\.(?:input|llm)\.history$/i,

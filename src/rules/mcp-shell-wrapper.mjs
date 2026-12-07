@@ -10,6 +10,8 @@ const RUN = /^(?:\/c|\/k|-c|-lc|-command|-encodedcommand)$/i;
 export default {
   id: 'mcp-shell-wrapper',
   severity: 'P2',
+  category: 'mcp',
+  since: '0.5.0',
   what: 'An MCP server started through a shell (cmd /c, bash -c, powershell -Command) instead of running the program directly.',
   fix: 'Point "command" at the program and list its arguments in "args"; on Windows use npx.cmd rather than cmd /c npx.',
   files: MCP_FILES,

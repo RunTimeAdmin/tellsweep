@@ -11,6 +11,9 @@ const PLACEHOLDER = /^(?:x+|\*+|\.+|changeme|change[_-]?me|replace[_-]?me|your[_
 export default {
   id: 'committed-env-file',
   severity: 'P1',
+  category: 'secrets',
+  since: '0.1.0',
+  untracks: true, // --fix untracks the file and adds it to .gitignore
   what: 'A .env file with a secret in it, or any .env.local file, that git does not ignore.',
   fix: 'Untrack it (git rm --cached), add it to .gitignore, rotate any secret it held, and commit a .env.example instead.',
   files: NAME,

@@ -35,14 +35,15 @@ test('every rule has a test that names it', () => {
 
 /* the engine, with a rule made up for the test */
 const shout = {
-  id: 'test-shout', severity: 'P1', what: 'A line in capitals.', fix: 'Write it in sentence case.', files: /\.md$/i,
+  id: 'test-shout', severity: 'P1', category: 'prose', since: '0.8.0', what: 'A line in capitals.', fix: 'Write it in sentence case.', files: /\.md$/i,
   check: (file) => [...file.text.matchAll(/^[A-Z ]{8,}$/gm)].map((m) => ({ at: m.index, snippet: m[0] })),
 };
 
 test('ruleProblems explains what a rule is missing', () => {
   assert.deepEqual(ruleProblems(shout), []);
   const bad = ruleProblems({ id: 'Shout', severity: 'P5', files: '*.md' });
-  assert.equal(bad.length, 6);
+  assert.equal(bad.length, 8);
+  assert.ok(bad.some((p) => /category/.test(p)) && bad.some((p) => /since/.test(p)));
 });
 
 test('lintFiles runs a rule on the files it asks for, with line numbers', () => {

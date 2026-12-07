@@ -10,6 +10,8 @@ const DASH = /[A-Za-z0-9)\]`'"] ?— ?[A-Za-z0-9(`'"]/;
 export default {
   id: 'emdash-comment',
   severity: 'P2',
+  category: 'code',
+  since: '0.3.0',
   what: 'Three or more code comments in one file with an em dash (U+2014) between words. Reported once a file.',
   fix: 'Use a period, a comma or a colon. It reads the same and nobody wonders who wrote it.',
   files: CODE,

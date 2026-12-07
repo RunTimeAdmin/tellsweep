@@ -11,6 +11,9 @@ const FIXTURE = /(?:^|\/)(?:tests?|__tests__|spec|fixtures?|testdata|golden)\//i
 export default {
   id: 'backup-file',
   severity: 'P1',
+  category: 'tool-files',
+  since: '0.3.0',
+  untracks: true, // --fix untracks the file and adds it to .gitignore
   what: 'A backup copy committed with the project: server.py.bak, package.json.backup, .env.backup, app.ts.orig, page.backup.tsx.',
   fix: 'Delete it (git has the history) or, if you need it, untrack it and add it to .gitignore.',
   files: BACKUP,

@@ -15,6 +15,8 @@ const TEST = /(?:^|\/)(?:tests?|__tests__|spec|e2e|testing|fixtures?|testdata|mo
 export default {
   id: 'local-path-leak',
   severity: 'P2',
+  category: 'tool-files',
+  since: '0.2.0',
   what: 'A path on someone\'s own computer: /Users/<name>/Projects/..., /home/<name>/code/..., C:\\Users\\<name>\\Documents\\...',
   fix: 'Use a path relative to the project, an environment variable, or ~ in docs; it breaks on every other machine and names whose it was.',
   files: /\.(?:[cm]?[jt]sx?|py|pyi|rb|go|rs|java|kts?|swift|c|cc|cpp|h|hpp|cs|php|sh|bash|zsh|ps1|lua|dart|scala|vue|svelte|astro|md|mdx|markdown|txt|rst|adoc|json|jsonc|ya?ml|toml|ini|cfg|conf|env|ipynb)$/i,

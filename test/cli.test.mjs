@@ -160,7 +160,11 @@ test('--format sarif, --list-rules and --explain', () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
   const list = JSON.parse(run('--list-rules', '--format', 'json').stdout);
   assert.ok(list.some((r) => r.id === 'mcp-inline-secret' && r.severity === 'P1'));
-  assert.match(run('--explain', 'ai-tool-file').stdout, /ai-tool-file \(P1\)[\s\S]*Fix:/);
+  assert.match(run('--explain', 'ai-tool-file').stdout, /ai-tool-file \(P1, AI tool files and leftovers, since 0\.1\.0\)[\s\S]*Fix:[\s\S]*--fix untracks[\s\S]*docs\/rules\.md#ai-tool-file/);
+  const mcp = JSON.parse(run('--list-rules', '--category', 'mcp', '--format', 'json').stdout);
+  assert.deepEqual(mcp.map((r) => r.id).sort(), ['mcp-auto-approve', 'mcp-inline-secret', 'mcp-shell-wrapper', 'mcp-unpinned-server']);
+  assert.deepEqual(Object.keys(mcp[0]).sort(), ['category', 'docs', 'fix', 'fixable', 'id', 'severity', 'since', 'what']);
+  assert.equal(run('--list-rules', '--category', 'nope').status, 2);
   assert.equal(run('--explain', 'no-such-rule').status, 2);
 });
 

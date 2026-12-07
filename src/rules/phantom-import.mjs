@@ -37,6 +37,8 @@ function jsPhantom(file, p) {
 export default {
   id: 'phantom-import',
   severity: 'P1',
+  category: 'code',
+  since: '0.1.0',
   what: 'A JavaScript or TypeScript import of a package that no package.json declares, often a name a model made up.',
   fix: 'Check the package is real and is the one you meant, then declare it; otherwise remove the import. Never install an unfamiliar name without checking who publishes it.',
   files: new RegExp(`${JS.source}|${NPM_MANIFEST.source}|${TS_CONFIG.source}`, 'i'),
