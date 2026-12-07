@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.12.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.12.0) - 2026-12-07
+
 - React components: the copy rules (`slop-copy`, `filler-copy`, `invented-metric`, `unverified-claim`,
   `fake-urgency`, `proof-claim`) and `emoji-icon` read the text in `.jsx` and `.tsx` files, and `purple-gradient` and
   `trust-gradient` read inline `style={{ background: ... }}` objects. Tests, stories and fixtures are skipped. The
