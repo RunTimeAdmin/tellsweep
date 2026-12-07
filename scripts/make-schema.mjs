@@ -6,6 +6,7 @@ import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RULES } from '../src/engine.mjs';
+import { PRESETS } from '../src/presets.mjs';
 
 export const SCHEMA_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', '.tellsweeprc.schema.json');
 
@@ -31,6 +32,7 @@ export function schema() {
       format: { enum: ['text', 'json', 'github', 'sarif', 'junit'], description: 'Report format (--format). Default text.' },
       maxWarnings: { type: 'integer', minimum: 0, description: 'Also exit 1 when more findings than this sit below failOn (--max-warnings).' },
       baseline: { type: 'string', minLength: 1, description: 'A baseline file from --write-baseline, relative to this file (--baseline).' },
+      preset: { enum: Object.keys(PRESETS), description: Object.entries(PRESETS).map(([k, v]) => `${k}: ${v.what}.`).join(' ') + ' Rules outside the preset are off unless "rules" or "overrides" name them (--preset).' },
       requireReason: { type: 'boolean', description: 'A tellsweep-ok waiver counts only when it says why (--require-reason).' },
       ignore: { ...paths, description: 'Paths to skip. ' + paths.description },
       rules,

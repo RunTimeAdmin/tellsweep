@@ -423,3 +423,42 @@ test('a folder it cannot read: one line and exit 2, not a crash with exit 1', { 
     assert.equal(r.stderr.trim().split('\n').length, 1);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('--preset agent runs the repo rules only; site the HTML and CSS ones; a named level wins', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-preset-'));
+  const runIn = (...a) => spawnSync(process.execPath, [cli, ...a], { encoding: 'utf8', env, cwd: dir });
+  const ids = (...a) => [...new Set(JSON.parse(runIn('.', '--json', ...a).stdout)[0].findings.map((f) => f.id))].sort();
+  try {
+    writeFileSync(join(dir, 'index.html'), '<p>Lorem ipsum dolor sit amet.</p>');   // filler-copy (site)
+    writeFileSync(join(dir, 'notes.md'), 'Certainly! Here is the note.\n\nBody.\n');  // chat-preamble (chat)
+    writeFileSync(join(dir, 'guide.md'), '## 🚀 Start\n\n## ✅ Done\n');              // md-emoji-heading (prose)
+    const agent = ids('--preset', 'agent');
+    assert.ok(agent.includes('chat-preamble'));
+    assert.ok(!agent.includes('filler-copy') && !agent.includes('md-emoji-heading'), agent.join());
+    const site = ids('--preset=site');
+    assert.ok(site.includes('filler-copy') && !site.includes('chat-preamble'), site.join());
+    writeFileSync(join(dir, '.tellsweeprc.json'), JSON.stringify({ preset: 'agent', rules: { 'md-emoji-heading': 'P2' } }));
+    assert.deepEqual(ids().filter((id) => ['chat-preamble', 'md-emoji-heading', 'filler-copy'].includes(id)), ['chat-preamble', 'md-emoji-heading']);
+    assert.equal(runIn('.', '--preset', 'nope').status, 2);
+    const listed = runIn('--list-rules', '--preset', 'site').stdout;
+    assert.match(listed, /filler-copy/); assert.doesNotMatch(listed, /chat-preamble/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('init writes the config and workflow, keeps what is there, and runs a first check', { skip: !hasGit }, () => {
+  const dir = repo({ 'notes.md': 'Certainly! Here is the note.\n\nBody.\n' });
+  try {
+    const r = run('init', dir, '--preset', 'agent');
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /wrote \.tellsweeprc\.json/); assert.match(r.stdout, /wrote \.github\/workflows\/tellsweep\.yml/);
+    assert.match(r.stdout, /First check: 1 finding \(1 P0/);
+    assert.equal(JSON.parse(readFileSync(join(dir, '.tellsweeprc.json'), 'utf8')).preset, 'agent');
+    const version = JSON.parse(readFileSync(join(dirname(cli), 'package.json'), 'utf8')).version;
+    assert.match(readFileSync(join(dir, '.github', 'workflows', 'tellsweep.yml'), 'utf8'), new RegExp(`RunTimeAdmin/tellsweep@v${version.replace(/\./g, '\\.')}`));
+    writeFileSync(join(dir, '.tellsweeprc.json'), '{ "failOn": "P2" }\n');
+    const again = run('init', dir);
+    assert.match(again.stdout, /kept \.tellsweeprc\.json/);
+    assert.equal(readFileSync(join(dir, '.tellsweeprc.json'), 'utf8'), '{ "failOn": "P2" }\n');
+    assert.equal(run('init', dir, '--preset', 'nope').status, 2);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

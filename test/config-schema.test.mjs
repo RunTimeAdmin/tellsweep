@@ -11,7 +11,7 @@ test('the config schema is current (node scripts/make-schema.mjs rewrites it)', 
 
 test('every setting in the schema is one the config reader accepts, and no other', () => {
   const s = schema();
-  const sample = { failOn: 'P1', format: 'json', maxWarnings: 3, baseline: 'b.json', requireReason: true, ignore: ['x/'], rules: {}, overrides: [] };
+  const sample = { failOn: 'P1', format: 'json', maxWarnings: 3, baseline: 'b.json', requireReason: true, preset: 'agent', ignore: ['x/'], rules: {}, overrides: [] };
   assert.deepEqual(Object.keys(s.properties).filter((k) => k !== '$schema' && k !== '//').sort(), Object.keys(sample).sort());
   assert.deepEqual(configProblems({ ...sample, $schema: 'x' }, () => true), []);
 });

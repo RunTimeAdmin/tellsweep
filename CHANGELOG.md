@@ -10,6 +10,11 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- `tellsweep init` sets a repository up in one step: it writes a `.tellsweeprc.json` and a GitHub Actions workflow
+  pinned to this release (never over a file that's already there), runs a first check and says what to do next.
+- Presets: `--preset agent` runs only what AI tools leave in a repository (pasted chat, tool and backup files,
+  keys, MCP and agent settings, code leftovers); `--preset site` runs only the HTML and CSS checks. Also
+  `"preset"` in `.tellsweeprc.json` and the Action's `preset` input. A rule the config names with a level still runs.
 - The six site rules about the look (`purple-gradient`, `trust-gradient`, `ai-default-indigo`, `emoji-icon`,
   `left-accent-card`, `instrument-serif-italic`) are P1 now, not P0, so they no longer fail a build by default. A
   human designer can choose any of them on purpose. P0 stays for what nobody should ship: pasted chatbot replies,

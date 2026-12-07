@@ -33,6 +33,8 @@ Each new tell is one small rule file, and you can propose one without writing co
 
 ```
 npx tellsweep                                 # no install; checks the folder you're in
+npx tellsweep init                            # set up a config file and a GitHub Actions workflow in one step
+npx tellsweep --preset agent                  # only AI leftovers, agent and MCP settings (or --preset site)
 npx tellsweep docs README.md                   # or name folders and files
 npm install -g tellsweep                      # or keep it around
 node tellsweep.mjs <folder or file>...        # from a clone
@@ -43,6 +45,7 @@ node tellsweep.mjs <folder or file>...        # from a clone
 | `--fix` | Removes debris: chat preambles and sign-off lines, ChatGPT citation markers, comments written to the chat, box-drawing banners (the section name stays). Committed AI-tool, backup (`.bak`, `.orig`) and `.env` files are untracked and added to `.gitignore`, never deleted. Copy and design are never touched |
 | `--dry-run` | With `--fix`: say what would change, change nothing |
 | `--fail-on P0\|P1\|P2\|none` | Exit 1 on a finding at this level or worse. Default `P0` |
+| `--preset agent\|site` | Run one part of tellsweep. `agent`: pasted chat, AI tool and backup files, keys, MCP and agent settings, code leftovers. `site`: the HTML and CSS checks. Default: everything |
 | `--format text\|json\|github\|sarif\|junit` | `github` prints annotations that show on a pull request's lines. `sarif` is for GitHub code scanning and other dashboards. `junit` is the test-report XML that GitLab, Jenkins, Azure Pipelines and CircleCI show: a finding at the `--fail-on` level is a failed test, one below it passes with its text attached. `--json` is short for `--format json` |
 | `--changed <ref>` | Report only lines changed since a branch, tag or commit (from where it forked off), plus uncommitted work and new files. The way to adopt tellsweep on an old repository without a wall of findings |
 | `--write-baseline <file>` | Record today's findings in a baseline file, all but P0. Commit it |
@@ -78,6 +81,7 @@ other, and `--fix` keeps them that way. Run the tests with `node --test`.
     # baseline: .tellsweep-baseline.json   # or: fail only on findings that aren't in this file
     # max-warnings: 20                      # also fail past this many findings below fail-on
     # config: packages/web/.tellsweeprc.json # a config other than the one at the repository root
+    # preset: agent                          # only AI leftovers, agent and MCP settings; or site
 ```
 
 The Action runs on the runner's own Node (18 or later; GitHub's hosted runners have it). On a self-hosted runner
@@ -138,7 +142,7 @@ checkout. A flag on the command line wins over the file.
 
 | Setting | What it does |
 |---|---|
-| `failOn`, `format`, `maxWarnings`, `baseline`, `requireReason` | The same as the flags of those names |
+| `failOn`, `format`, `maxWarnings`, `baseline`, `requireReason`, `preset` | The same as the flags of those names. With a `preset`, a rule outside it still runs if `rules` or `overrides` gives it a level |
 | `ignore` | Paths to skip, written the way `.tellsweepignore` lines are |
 | `rules` | A rule's level everywhere: `P0`, `P1`, `P2`, or `"off"`. A rule that's off is also left alone by `--fix` |
 | `overrides` | Levels for some paths only. A later override wins over an earlier one, and both win over `rules` |

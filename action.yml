@@ -27,6 +27,11 @@ inputs:
     description: >
       Also fail when more than this many findings sit below the fail-on level. Empty means no limit.
     default: ''
+  preset:
+    description: >
+      Run one part of tellsweep: agent (pasted chat, AI tool files, keys, MCP and agent settings, code leftovers)
+      or site (the HTML and CSS checks). Empty means the preset in .tellsweeprc.json, or everything.
+    default: ''
   config:
     description: >
       A .tellsweeprc.json to read instead of the one at the repository root, relative to the root. For a monorepo
@@ -54,6 +59,7 @@ runs:
         TELLSWEEP_REQUIRE_REASON: ${{ inputs.require-reason }}
         TELLSWEEP_BASELINE: ${{ inputs.baseline }}
         TELLSWEEP_CONFIG: ${{ inputs.config }}
+        TELLSWEEP_PRESET: ${{ inputs.preset }}
         TELLSWEEP_RULES: ${{ inputs.rules }}
         TELLSWEEP_MAX_WARNINGS: ${{ inputs.max-warnings }}
       # findings show as annotations on the pull request's changed lines
@@ -63,6 +69,7 @@ runs:
         if [ "$TELLSWEEP_REQUIRE_REASON" = "true" ]; then args+=(--require-reason); fi
         if [ -n "$TELLSWEEP_BASELINE" ]; then args+=(--baseline "$TELLSWEEP_BASELINE"); fi
         if [ -n "$TELLSWEEP_CONFIG" ]; then args+=(--config "$TELLSWEEP_CONFIG"); fi
+        if [ -n "$TELLSWEEP_PRESET" ]; then args+=(--preset "$TELLSWEEP_PRESET"); fi
         if [ -n "$TELLSWEEP_RULES" ]; then args+=(--rules "$TELLSWEEP_RULES"); fi
         if [ -n "$TELLSWEEP_MAX_WARNINGS" ]; then args+=(--max-warnings "$TELLSWEEP_MAX_WARNINGS"); fi
         if [ "$TELLSWEEP_CHANGED_ONLY" = "true" ] && [ -n "$GITHUB_BASE_REF" ]; then
