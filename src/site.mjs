@@ -26,14 +26,14 @@ export const SITE_LOOK = new Set([
 ]);
 
 export const SITE_RULES = {
-  'purple-gradient': ['P0', 'Violet or indigo gradient, the stock AI palette.', 'Use a flat surface or one brand color.'],
-  'trust-gradient': ['P0', 'Two-stop blue to cyan "trust" gradient.', 'Use a flat surface or one brand color.'],
-  'ai-default-indigo': ['P0', 'Default Tailwind indigo or violet used as a color.', 'Pick the brand accent on purpose.'],
-  'emoji-icon': ['P0', 'Emoji used as an icon in a heading, button, list item or icon element.', 'Use a small SVG icon, or none.'],
-  'left-accent-card': ['P0', 'Rounded box with a colored left border, the stock AI card.', 'Drop the radius or the left border.'],
+  'purple-gradient': ['P1', 'Violet or indigo gradient, the stock AI palette.', 'Use a flat surface or one brand color.'],
+  'trust-gradient': ['P1', 'Two-stop blue to cyan "trust" gradient.', 'Use a flat surface or one brand color.'],
+  'ai-default-indigo': ['P1', 'Default Tailwind indigo or violet used as a color.', 'Pick the brand accent on purpose.'],
+  'emoji-icon': ['P1', 'Emoji used as an icon in a heading, button, list item or icon element.', 'Use a small SVG icon, or none.'],
+  'left-accent-card': ['P1', 'Rounded box with a colored left border, the stock AI card.', 'Drop the radius or the left border.'],
   'invented-metric': ['P0', 'Stock startup claim such as "10x faster" or "99.9% uptime".', 'Use a sourced number or cut it.'],
   'filler-copy': ['P0', 'Placeholder copy (lorem ipsum, "feature one").', 'Write the real copy.'],
-  'instrument-serif-italic': ['P0', 'Italic Instrument Serif, the loudest current tell.', 'Emphasize another way, or not at all.'],
+  'instrument-serif-italic': ['P1', 'Italic Instrument Serif, the loudest current tell.', 'Emphasize another way, or not at all.'],
   'single-typeface': ['P1', 'The whole site is set in one typeface.', 'Pair a display face for headlines with a body face.'],
   'stock-display-font': ['P1', 'Headlines set in a stock generated-site face (Inter, Geist, Poppins and the like).', 'Use a display face, or set this one by hand.'],
   'tight-headline-tracking': ['P1', 'Large headline with tight negative tracking (-0.02em or tighter).', 'Use the display optical size and set tracking by hand.'],

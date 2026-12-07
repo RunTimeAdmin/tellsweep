@@ -331,22 +331,6 @@ Fix: Use sentence case: capitalize the first word and names.
 
 ## Sites (HTML and CSS)
 
-### ai-default-indigo
-
-P0, since 0.1.0. `--fix` leaves it to a person.
-
-Default Tailwind indigo or violet used as a color.
-
-Fix: Pick the brand accent on purpose.
-
-### emoji-icon
-
-P0, since 0.1.0. `--fix` leaves it to a person.
-
-Emoji used as an icon in a heading, button, list item or icon element.
-
-Fix: Use a small SVG icon, or none.
-
 ### filler-copy
 
 P0, since 0.1.0. `--fix` leaves it to a person.
@@ -354,14 +338,6 @@ P0, since 0.1.0. `--fix` leaves it to a person.
 Placeholder copy (lorem ipsum, "feature one").
 
 Fix: Write the real copy.
-
-### instrument-serif-italic
-
-P0, since 0.1.0. `--fix` leaves it to a person.
-
-Italic Instrument Serif, the loudest current tell.
-
-Fix: Emphasize another way, or not at all.
 
 ### invented-metric
 
@@ -371,29 +347,13 @@ Stock startup claim such as "10x faster" or "99.9% uptime".
 
 Fix: Use a sourced number or cut it.
 
-### left-accent-card
+### ai-default-indigo
 
-P0, since 0.1.0. `--fix` leaves it to a person.
+P1, since 0.1.0. `--fix` leaves it to a person.
 
-Rounded box with a colored left border, the stock AI card.
+Default Tailwind indigo or violet used as a color.
 
-Fix: Drop the radius or the left border.
-
-### purple-gradient
-
-P0, since 0.1.0. `--fix` leaves it to a person.
-
-Violet or indigo gradient, the stock AI palette.
-
-Fix: Use a flat surface or one brand color.
-
-### trust-gradient
-
-P0, since 0.1.0. `--fix` leaves it to a person.
-
-Two-stop blue to cyan "trust" gradient.
-
-Fix: Use a flat surface or one brand color.
+Fix: Pick the brand accent on purpose.
 
 ### aria-hidden-focusable
 
@@ -459,6 +419,14 @@ The same <title> on more than one page.
 
 Fix: Give each page its own title.
 
+### emoji-icon
+
+P1, since 0.1.0. `--fix` leaves it to a person.
+
+Emoji used as an icon in a heading, button, list item or icon element.
+
+Fix: Use a small SVG icon, or none.
+
 ### fake-urgency
 
 P1, since 0.1.0. `--fix` leaves it to a person.
@@ -515,6 +483,14 @@ Form field with no label (a placeholder is not one).
 
 Fix: Add a <label for>, wrap it in a <label>, or give it an aria-label.
 
+### instrument-serif-italic
+
+P1, since 0.1.0. `--fix` leaves it to a person.
+
+Italic Instrument Serif, the loudest current tell.
+
+Fix: Emphasize another way, or not at all.
+
 ### italic-word-heading
 
 P1, since 0.1.0. `--fix` leaves it to a person.
@@ -522,6 +498,14 @@ P1, since 0.1.0. `--fix` leaves it to a person.
 One word or a short phrase set in italics inside an otherwise roman heading.
 
 Fix: Set the whole heading one way, or break the line.
+
+### left-accent-card
+
+P1, since 0.1.0. `--fix` leaves it to a person.
+
+Rounded box with a colored left border, the stock AI card.
+
+Fix: Drop the radius or the left border.
 
 ### list-markup
 
@@ -643,6 +627,14 @@ tabindex greater than 0, which reorders the keyboard path away from the page ord
 
 Fix: Use tabindex="0" or none, and order the markup instead.
 
+### purple-gradient
+
+P1, since 0.1.0. `--fix` leaves it to a person.
+
+Violet or indigo gradient, the stock AI palette.
+
+Fix: Use a flat surface or one brand color.
+
 ### reduced-motion
 
 P1, since 0.1.0. `--fix` leaves it to a person.
@@ -690,6 +682,14 @@ P1, since 0.1.0. `--fix` leaves it to a person.
 Large headline with tight negative tracking (-0.02em or tighter).
 
 Fix: Use the display optical size and set tracking by hand.
+
+### trust-gradient
+
+P1, since 0.1.0. `--fix` leaves it to a person.
+
+Two-stop blue to cyan "trust" gradient.
+
+Fix: Use a flat surface or one brand color.
 
 ### unnamed-control
 
