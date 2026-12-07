@@ -44,13 +44,20 @@ function bareWaivers(files, rules) {
 }
 
 /* findings from the one-file-at-a-time rules, with the same shape and tellsweep-ok handling as lintSite */
-export function lintFiles(files, { rules = fileRules, requireReason = false } = {}) {
+/* timings, when given, is a Map that gains each rule's milliseconds and the number of files it read (--stats) */
+export function lintFiles(files, { rules = fileRules, requireReason = false, timings } = {}) {
   const out = [], ctx = { files }; // ctx: what a rule may need beyond its own file (package.json, other modules)
-  for (const rule of rules) for (const file of files) {
-    if (!rule.files.test(file.path) || (!rule.dotfiles && inDotFolder(file.path))) continue;
-    for (const hit of rule.check(file, ctx) || []) {
-      out.push({ severity: rule.severity, id: rule.id, file: file.path, line: hit.at != null ? lineOf(file, hit.at) : null, snippet: clip(hit.snippet ?? ''), ...(hit.untrack && { untrack: hit.untrack }) });
+  for (const rule of rules) {
+    const start = timings ? performance.now() : 0;
+    let read = 0;
+    for (const file of files) {
+      if (!rule.files.test(file.path) || (!rule.dotfiles && inDotFolder(file.path))) continue;
+      read++;
+      for (const hit of rule.check(file, ctx) || []) {
+        out.push({ severity: rule.severity, id: rule.id, file: file.path, line: hit.at != null ? lineOf(file, hit.at) : null, snippet: clip(hit.snippet ?? ''), ...(hit.untrack && { untrack: hit.untrack }) });
+      }
     }
+    if (timings) { const t = timings.get(rule.id) || { ms: 0, files: 0 }; t.ms += performance.now() - start; t.files += read; timings.set(rule.id, t); }
   }
   const isKept = keeper(files, rules, requireReason);
   return out.filter((x) => !isKept(x.file, x.id, x.line));
@@ -82,9 +89,12 @@ export function fixFiles(files, { rules = fileRules, requireReason = false } = {
 }
 
 /* every check over every file; site.mjs only sees HTML and CSS */
-export function lint(files, { root, rules = fileRules, requireReason = false } = {}) {
+export function lint(files, { root, rules = fileRules, requireReason = false, timings } = {}) {
   const site = files.filter((f) => isSiteFile(f.path));
-  const all = [...(site.length ? lintSite(site, { root, requireReason }) : []), ...lintFiles(files, { rules, requireReason })];
+  const start = timings ? performance.now() : 0;
+  const siteFindings = site.length ? lintSite(site, { root, requireReason }) : [];
+  if (timings && site.length) { const t = timings.get('(site checks)') || { ms: 0, files: 0 }; t.ms += performance.now() - start; t.files += site.length; timings.set('(site checks)', t); }
+  const all = [...siteFindings, ...lintFiles(files, { rules, requireReason, timings })];
   if (requireReason) all.push(...bareWaivers(files, rules));
   return all.sort((a, b) => RANK[a.severity] - RANK[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));
 }
