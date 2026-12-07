@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.10.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.10.0) - 2026-12-07
+
 - `bench/ai-sample.mjs` and [docs/ai-sample.md](docs/ai-sample.md): how often each rule fires on 200 AI-built repos,
   next to the human releases, with the site rules split into look and copy signals and accessibility and search checks.
 - `phantom-import` skips build-time modules from Docusaurus, VuePress, Qwik City and k6.
