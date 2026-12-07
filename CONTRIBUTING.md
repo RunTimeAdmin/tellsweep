@@ -139,10 +139,16 @@ them to `.gitignore`. Every `remove()` needs a test that shows what it removes a
 
 ## Cutting a release (maintainers)
 
-`npm version minor` (or `patch`) bumps `package.json`, runs `scripts/sync-version.mjs` so the README and
-`examples/tellsweep.yml` pin the new tag, then commits and tags. Push with `git push --follow-tags`, run
-`npm publish`, and create the GitHub release for the tag. `test/version.test.mjs` fails if the pins and
-`package.json` ever disagree.
+`npm version minor` (or `patch`) bumps `package.json`, runs `scripts/sync-version.mjs` so the README,
+`docs/usage.md` and `examples/tellsweep.yml` pin the new tag and CHANGELOG.md's Unreleased section gets the
+version, then commits and tags. Push with `git push --follow-tags`. The tag starts `.github/workflows/publish.yml`,
+which runs the tests, publishes to npm with a provenance statement (npm trusted publishing, no token stored) and
+creates the GitHub release from the CHANGELOG section. `test/version.test.mjs` fails if the pins and `package.json`
+ever disagree.
+
+The workflow needs a one-time setup on npmjs.com: the package's Settings, Trusted publishing, GitHub Actions, with
+user `RunTimeAdmin`, repository `tellsweep`, workflow `publish.yml`, and `npm publish` allowed. The first publish
+must happen within two days of saving it, or the setting expires and has to be made again.
 
 ## How it's laid out
 
