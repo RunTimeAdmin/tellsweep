@@ -34,6 +34,7 @@ import titleCaseHeading from './title-case-heading.mjs';
 import mcpInlineSecret from './mcp-inline-secret.mjs';
 import mcpUnpinnedServer from './mcp-unpinned-server.mjs';
 import mcpShellWrapper from './mcp-shell-wrapper.mjs';
+import mcpAutoApprove from './mcp-auto-approve.mjs';
 import agentPermissionBypass from './agent-permission-bypass.mjs';
 import hiddenInstructionChar from './hidden-instruction-char.mjs';
 
@@ -57,6 +58,7 @@ export default [
   mcpInlineSecret,
   mcpUnpinnedServer,
   mcpShellWrapper,
+  mcpAutoApprove,
   // agent settings and instruction files
   agentPermissionBypass,
   hiddenInstructionChar,

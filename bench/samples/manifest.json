@@ -223,6 +223,13 @@
     "fix": false,
     "note": "No auto-fix: the right command differs by platform."
   },
+  "mcp-auto-approve": {
+    "expect": [
+      "mcp-auto-approve"
+    ],
+    "fix": false,
+    "note": "No auto-fix: which tools are safe to pre-approve is a person's call."
+  },
   "agent-permission-bypass": {
     "expect": [
       "agent-permission-bypass"

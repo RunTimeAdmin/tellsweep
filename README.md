@@ -194,10 +194,11 @@ turn the "before" into exactly the "after". Run `node bench/samples.mjs` for thi
 | `section-label-comment` | `section-label-comment` | yes | no (a person decides) |
 | `mcp-unpinned-server` | `mcp-unpinned-server` | yes | no (a person decides) |
 | `mcp-shell-wrapper` | `mcp-shell-wrapper` | yes | no (a person decides) |
+| `mcp-auto-approve` | `mcp-auto-approve` | yes | no (a person decides) |
 | `agent-permission-bypass` | `agent-permission-bypass` | yes | no (a person decides) |
 | `hidden-instruction-char` | `hidden-instruction-char` | yes | no (a person decides) |
 
-35 of 35 samples pass.
+36 of 36 samples pass.
 
 `secret-in-code` and `mcp-inline-secret` aren't in the set because a key-shaped string in a public repo trips every secret scanner. Its tests
 build fake keys at run time instead.
@@ -218,7 +219,7 @@ tools were common, so every finding there was earned by human code.
 | Cobra | 1.2.1 | 73 | 0 | 0 |
 | ripgrep | 13.0.0 | 123 | 0 | 0 |
 
-Across 5,123 files, the 36 tell rules for code, docs and repos report 6 findings. None is P0. Three are imports
+Across 5,123 files, the 37 tell rules for code, docs and repos report 6 findings. None is P0. Three are imports
 that really are undeclared: `sphinx` in Django's docs extension, `pygments` in the docs theme for Requests, and
 `memory-fs` in one Vue test. The other three are `local-path-leak` (P2) in Django's `django-admin` docs, which show
 a real Django developer's home folder (`/Users/<name>/Code/...`). So there are no outright false alarms, though none
@@ -276,7 +277,7 @@ releases.
 | P1 | `box-drawing-divider` | A comment banner drawn with box-drawing lines: `// ── Helpers ──────────` (directory trees are fine) |
 | P1 | `emoji-log` | A log or print line decorated with emoji: `console.log("🚀 Server running")`, `print("✅ Done")` (tests aside) |
 | P1 | `chat-signoff` | `I hope this helps`, `Let me know if you need any changes`, `Would you like me to...`, `You're absolutely right!`, `I apologize for the confusion`, a line that's only `Want me to...?` |
-| P1 | `ai-tool-file` | A personal tool file committed: `.aider.chat.history.md`, `.claude/settings.local.json`, `CLAUDE.local.md`, `AGENTS.local.md`, `.devin/config.local.json`, `.serena/project.local.yml`, or a folder of plans, memory or cache such as `.opencode/plans/`, `.zcode/`, `.claude/agent-memory-local/`, `.specstory/history/` (one finding a folder). Shared files such as `CLAUDE.md`, `AGENTS.md` and `.cursorrules` are fine |
+| P1 | `ai-tool-file` | A personal tool file committed: `.aider.chat.history.md`, `.claude/settings.local.json`, `CLAUDE.local.md`, `AGENTS.local.md`, `.devin/config.local.json`, `.serena/project.local.yml`, or a folder of plans, memory or cache such as `.opencode/plans/`, `.zcode/`, `.claude/agent-memory-local/`, `.specstory/history/`, Replit Agent's `.local/state/replit/` and `.local/skills/` (one finding a folder). Shared files such as `CLAUDE.md`, `AGENTS.md` and `.cursorrules` are fine |
 | P1 | `mcp-inline-secret` | An API key or token written into an MCP config (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`) in `env`, `headers` or `--api-key`, instead of `${VAR}`. Masked in the report |
 | P1 | `stub-comment` | A bare placeholder: `// TODO: implement`, `# Your code here`, `// Replace with actual API call`, or a Rust `todo!()` / `unimplemented!()` outside tests |
 | P1 | `placeholder-value` | A value never filled in: `YOUR_API_KEY`, `<your-token>`, `postgres://user:password@`, `changeme` (example, sample and test files aside) |
@@ -300,7 +301,8 @@ releases.
 | P2 | `title-case-heading` | A Markdown file whose long headings are nearly all In Title Case (four or more, 90% of those with four words or more). Reported once a file |
 | P2 | `mcp-unpinned-server` | An MCP server started with `npx`, `uvx` or `bunx` and no version (`@latest` counts): each start runs whatever the registry serves that day |
 | P2 | `mcp-shell-wrapper` | An MCP server started through a shell: `cmd /c npx ...`, `bash -c ...`, `powershell -Command ...` |
-| P1 | `agent-permission-bypass` | A coding agent's permission prompts turned off for everyone who opens the repo: `"defaultMode": "bypassPermissions"`, `"Bash"` or `"Bash(*)"` allowed outright, or `--dangerously-skip-permissions` in `.claude/settings.json`; `sandbox_mode = "danger-full-access"` in `.codex/config.toml` |
+| P2 | `mcp-auto-approve` | An MCP server's tools approved in advance in a shared config: Gemini's `"trust": true`, `"*"` in `alwaysAllow` (Roo Code, Cline) or `autoApprove` (Kiro), or a pre-approved tool that runs commands or code, executes SQL or writes files (`execute_sql`, `apply_migration`, `run_command`, `write_file`). Read-only tools are fine |
+| P1 | `agent-permission-bypass` | A coding agent's permission prompts turned off for everyone who opens the repo: `"defaultMode": "bypassPermissions"`, `"Bash"` or `"Bash(*)"` allowed outright, or `--dangerously-skip-permissions` in `.claude/settings.json`; `sandbox_mode = "danger-full-access"` in `.codex/config.toml`; `"chat.tools.autoApprove": true` (or the global or any-command terminal form) in `.vscode/settings.json`; `"Shell(*)"` or `"Shell(**)"` in `.cursor/cli.json` |
 | P1 | `hidden-instruction-char` | An invisible character (zero-width, bidirectional control, Unicode tag) in a file an agent reads as instructions: `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, Cursor and Copilot rules, `SKILL.md`, MCP configs. Tag characters are spelled out in the report. A leading byte order mark, emoji sequences and joiners a script needs are left alone |
 | P1 | `waiver-no-reason` | Only with `--require-reason`: a `tellsweep-ok` waiver that doesn't say why |
 
