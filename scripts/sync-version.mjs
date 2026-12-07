@@ -10,12 +10,15 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const FILES = ['README.md', 'examples/tellsweep.yml'];
 const PIN = /RunTimeAdmin\/tellsweep@v\d+\.\d+\.\d+/g;
+// the pre-commit example's `rev:` line, which sits right under the repository URL
+const REV = /(repo: https:\/\/github\.com\/RunTimeAdmin\/tellsweep\n\s*rev: )v\d+\.\d+\.\d+/g;
 
 export function stale(version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version) {
   const want = `RunTimeAdmin/tellsweep@v${version}`, out = [];
   for (const f of FILES) {
     const text = readFileSync(join(root, f), 'utf8');
     for (const m of text.matchAll(PIN)) if (m[0] !== want) out.push({ file: f, found: m[0], want });
+    for (const m of text.matchAll(REV)) if (!m[0].endsWith(`v${version}`)) out.push({ file: f, found: m[0].split('rev: ')[1], want: `rev: v${version}` });
   }
   return out;
 }
@@ -29,7 +32,7 @@ if (isMain) {
     process.exitCode = s.length ? 1 : 0;
   } else {
     for (const f of FILES) {
-      const p = join(root, f), text = readFileSync(p, 'utf8'), next = text.replace(PIN, `RunTimeAdmin/tellsweep@v${version}`);
+      const p = join(root, f), text = readFileSync(p, 'utf8'), next = text.replace(PIN, `RunTimeAdmin/tellsweep@v${version}`).replace(REV, `$1v${version}`);
       if (next !== text) { writeFileSync(p, next); console.log(`${f}: now pins v${version}`); }
     }
   }

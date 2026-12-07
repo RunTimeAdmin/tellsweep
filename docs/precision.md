@@ -9,7 +9,7 @@ This page has the count for each tell rule, what each finding turned out to be, 
 and kept. It covers the 37 tell rules (code, docs, repos, agent files). The site rules check HTML and CSS quality and
 are covered in the README.
 
-Last run: December 2026, on the code after 0.7.0, 13,263 files.
+Last run: December 2026, tellsweep 0.9.0, 13,263 files.
 
 ## The corpus
 
