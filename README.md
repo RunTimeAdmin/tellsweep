@@ -35,6 +35,8 @@ node tellsweep.mjs <folder or file>...        # from a clone
 | `--changed <ref>` | Report only lines changed since a branch, tag or commit (from where it forked off), plus uncommitted work and new files. The way to adopt tellsweep on an old repository without a wall of findings |
 | `--write-baseline <file>` | Record today's findings in a baseline file, all but P0. Commit it |
 | `--baseline <file>` | Leave out findings the baseline already has, so CI fails only on new ones. Findings match by rule, file and text, not line number, so moving code around doesn't make them new. P0 findings always show. Run with the same path you wrote the baseline with |
+| `--output <file>` | Write the report to a file instead of the screen, in whichever `--format` you chose. Saves fighting with shell redirection on Windows |
+| `--max-warnings <n>` | Also exit 1 when more than `n` findings sit below the `--fail-on` level (with `--fail-on none`, every finding counts). Set it to today's count and lower it as you clean up, so the number can only go down |
 | `--list-rules` | Every rule with its severity and what it catches (`--format json` for JSON) |
 | `--explain <rule>` | What one rule catches and how to fix it |
 | `--require-reason` | For strict CI: a `tellsweep-ok` waiver keeps a finding only when it says why, in three words or more. One that doesn't keeps nothing and is reported as `waiver-no-reason` (P1). See [Keeping something on purpose](#keeping-something-on-purpose) |

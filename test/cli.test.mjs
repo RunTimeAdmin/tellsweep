@@ -185,3 +185,25 @@ test('runs through a symlink, the way npm links the tellsweep command', { skip: 
     assert.match(r.stdout, /--fail-on/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('--output writes the report to a file; --max-warnings caps what --fail-on lets through', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-out-'));
+  try {
+    writeFileSync(join(dir, 'notes.md'), 'I hope this helps!\n\nHope this helps!\n'); // two P1
+    const file = join(dir, 'report.sarif');
+    const r = run(dir, '--format', 'sarif', '--output', file);
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /^tellsweep: 2 findings written to /);
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).runs[0].results.length, 2);
+    assert.equal(run(dir, '--output').status, 2);
+    assert.equal(run(dir, `--output=${join(dir, 'no-such-folder', 'r.txt')}`).status, 2);
+
+    assert.equal(run(dir, '--max-warnings', '2').status, 0);
+    const over = run(dir, '--max-warnings', '1');
+    assert.equal(over.status, 1);
+    assert.match(over.stdout, /2 findings below the --fail-on level, more than --max-warnings 1 allows/);
+    assert.equal(run(dir, '--fail-on', 'P1', '--max-warnings', '0').status, 1); // P1 fails on its own
+    assert.equal(run(dir, '--fail-on', 'none', '--max-warnings=1').status, 1); // with none, every finding counts
+    assert.equal(run(dir, '--max-warnings', 'lots').status, 2);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

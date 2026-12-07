@@ -21,6 +21,10 @@ inputs:
       Waivers (tellsweep-ok comments) keep a finding only when they say why, in three words or more;
       a waiver without a reason is reported as waiver-no-reason (P1). For strict CI.
     default: 'false'
+  max-warnings:
+    description: >
+      Also fail when more than this many findings sit below the fail-on level. Empty means no limit.
+    default: ''
   baseline:
     description: >
       A baseline file written with tellsweep --write-baseline, relative to the repository root. Findings it
@@ -37,11 +41,13 @@ runs:
         TELLSWEEP_CHANGED_ONLY: ${{ inputs.changed-only }}
         TELLSWEEP_REQUIRE_REASON: ${{ inputs.require-reason }}
         TELLSWEEP_BASELINE: ${{ inputs.baseline }}
+        TELLSWEEP_MAX_WARNINGS: ${{ inputs.max-warnings }}
       # findings show as annotations on the pull request's changed lines
       run: |
         args=("$TELLSWEEP_PATH" --format github --fail-on "$TELLSWEEP_FAIL_ON")
         if [ "$TELLSWEEP_REQUIRE_REASON" = "true" ]; then args+=(--require-reason); fi
         if [ -n "$TELLSWEEP_BASELINE" ]; then args+=(--baseline "$TELLSWEEP_BASELINE"); fi
+        if [ -n "$TELLSWEEP_MAX_WARNINGS" ]; then args+=(--max-warnings "$TELLSWEEP_MAX_WARNINGS"); fi
         if [ "$TELLSWEEP_CHANGED_ONLY" = "true" ] && [ -n "$GITHUB_BASE_REF" ]; then
           git fetch --no-tags --quiet origin "$GITHUB_BASE_REF" || true
           args+=(--changed "origin/$GITHUB_BASE_REF")

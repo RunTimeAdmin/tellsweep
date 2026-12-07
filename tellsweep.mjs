@@ -3,7 +3,7 @@
 //
 //   node tellsweep.mjs <folder or file>... [--fix [--dry-run]] [--fail-on P0|P1|P2|none]
 //                      [--format text|json|github|sarif] [--changed <ref>] [--require-reason]
-//                      [--baseline <file>] [--write-baseline <file>]
+//                      [--baseline <file>] [--write-baseline <file>] [--output <file>] [--max-warnings <n>]
 //   node tellsweep.mjs --list-rules | --explain <rule>
 //
 // Exit code 1 when anything must be fixed (P0, or the --fail-on level), 0 otherwise, 2 for a usage mistake.
@@ -76,20 +76,20 @@ function siteRoot(target) {
   return { robots: robots ? readFileSync(join(target, robots), 'utf8') : null, sitemap: names.some((n) => /^sitemap.*\.xml$/i.test(n)) };
 }
 
-function report(target, files, findings) {
+function report(target, files, findings, print) {
   const nHtml = files.filter((f) => /\.html?$/i.test(f.path)).length, nCss = files.filter((f) => isSiteFile(f.path)).length - nHtml;
   const nOther = files.length - nHtml - nCss;
-  console.log(`\n${target}  (${nHtml} HTML, ${nCss} CSS${nOther ? `, ${nOther} other` : ''})`);
+  print(`\n${target}  (${nHtml} HTML, ${nCss} CSS${nOther ? `, ${nOther} other` : ''})`);
   const shown = new Map();
   for (const f of findings) {
     const key = f.file + '|' + f.id, n = (shown.get(key) || 0) + 1; shown.set(key, n);
     if (n > 3) continue;
     const where = f.file ? `${f.file}${f.line ? ':' + f.line : ''}` : '(whole site)';
-    console.log(`  ${f.severity}  ${f.id.padEnd(24)} ${where}  ${f.snippet}`);
-    if (n === 3) { const rest = findings.filter((g) => g.file + '|' + g.id === key).length - 3; if (rest > 0) console.log(`      and ${rest} more ${f.id} in ${f.file}`); }
+    print(`  ${f.severity}  ${f.id.padEnd(24)} ${where}  ${f.snippet}`);
+    if (n === 3) { const rest = findings.filter((g) => g.file + '|' + g.id === key).length - 3; if (rest > 0) print(`      and ${rest} more ${f.id} in ${f.file}`); }
   }
   const count = (s) => findings.filter((f) => f.severity === s).length;
-  console.log(findings.length ? `  ${findings.length} findings: ${count('P0')} must fix (P0), ${count('P1')} should fix (P1), ${count('P2')} nice to fix (P2)` : '  clean');
+  print(findings.length ? `  ${findings.length} findings: ${count('P0')} must fix (P0), ${count('P1')} should fix (P1), ${count('P2')} nice to fix (P2)` : '  clean');
 }
 
 const USAGE = `tellsweep <folder or file>... [options]
@@ -112,6 +112,10 @@ const USAGE = `tellsweep <folder or file>... [options]
                    P0 findings are always reported.
   --write-baseline <f>
                    record today's findings (all but P0) in a baseline file and exit 0
+  --output <file>  write the report to this file instead of the screen, in any --format
+  --max-warnings <n>
+                   also exit 1 when more than n findings are below the --fail-on level: the way to
+                   hold the line on an old repository while the count comes down
   --list-rules     every rule: its severity, id and what it catches (--format json for JSON)
   --explain <rule> what one rule catches and how to fix it`;
 
@@ -179,7 +183,7 @@ if (process.argv[1] && isMain()) main();
 function main() {
   const args = process.argv.slice(2), targets = [];
   let format = 'text', failOn = 'P0', fix = false, dryRun = false, changedRef = null, requireReason = false, bad = null;
-  let baselineFile = null, writeBaseline = null, listRules = false, explain = null;
+  let baselineFile = null, writeBaseline = null, listRules = false, explain = null, output = null, maxWarnings = null;
   for (let i = 0; i < args.length; i++) {
     const a = args[i], value = () => (a.includes('=') ? a.split('=')[1] : args[++i]);
     if (a === '--json') format = 'json';
@@ -191,6 +195,8 @@ function main() {
     else if (a.startsWith('--changed')) changedRef = value();
     else if (a.startsWith('--write-baseline')) writeBaseline = value();
     else if (a.startsWith('--baseline')) baselineFile = value();
+    else if (a.startsWith('--output')) output = value();
+    else if (a.startsWith('--max-warnings')) maxWarnings = value();
     else if (a === '--list-rules') listRules = true;
     else if (a.startsWith('--explain')) explain = value() ?? '';
     else if (a === '--help' || a === '-h') { console.log(USAGE); process.exit(0); }
@@ -212,6 +218,9 @@ function main() {
   }
   if (baselineFile === undefined || baselineFile === '' || writeBaseline === undefined || writeBaseline === '') bad = '--baseline and --write-baseline need a file name';
   if (writeBaseline && fix) bad = '--write-baseline records findings; run --fix on its own';
+  if (output === undefined || output === '') bad = '--output needs a file name';
+  if (maxWarnings !== null && !/^\d+$/.test(String(maxWarnings))) bad = `--max-warnings is a whole number, 0 or more, not ${maxWarnings}`;
+  if (output && writeBaseline) bad = '--write-baseline already writes a file; --output is for the report';
   if (!['P0', 'P1', 'P2', 'none'].includes(failOn)) bad = `--fail-on is P0, P1, P2 or none, not ${failOn}`;
   if (changedRef && fix) bad = '--fix works on whole files, so it does not combine with --changed; run it on its own';
   if (changedRef === undefined || changedRef === '') bad = '--changed needs a branch, tag or commit to compare with';
@@ -224,6 +233,8 @@ function main() {
     }
   }
   const known = baseline ? baselineFilter(baseline) : null;
+  // the report, kept until the end so --output can send it to a file
+  const lines = [], print = (s) => lines.push(s);
   // a finding's path as seen from where tellsweep runs: the target folder, then the file inside it
   const prefixOf = (t) => (statSync(t).isDirectory() ? t : join(t, '..')).split('\\').join('/').replace(/^\.\/|\/$/g, '') || '.';
   const all = [];
@@ -244,14 +255,14 @@ function main() {
     all.push({ target: t, prefix: prefixOf(t), files: files.length, findings, ...(fix ? { fixed } : {}), ...(known ? { inBaseline: dropped } : {}) });
     if (writeBaseline) continue;
     if (format === 'text') {
-      if (fixed.length) { console.log(`\n${t}  --fix${dryRun ? ' --dry-run' : ''}`); for (const n of fixed) console.log(`  ${n}`); }
-      report(t, files, findings);
-      if (dropped) console.log(`  (${dropped} more already in the baseline)`);
+      if (fixed.length) { print(`\n${t}  --fix${dryRun ? ' --dry-run' : ''}`); for (const n of fixed) print(`  ${n}`); }
+      report(t, files, findings, print);
+      if (dropped) print(`  (${dropped} more already in the baseline)`);
     }
     if (format === 'github') for (const f of findings) {
       const file = f.file ? join(statSync(t).isDirectory() ? t : join(t, '..'), f.file).split('\\').join('/') : null;
       const where = file ? ` file=${escProp(file)}${f.line ? `,line=${f.line}` : ''},` : ' ';
-      console.log(`::${ANNOTATION[f.severity]}${where}title=${escProp(`tellsweep ${f.id} (${f.severity})`)}::${esc(`${RULES[f.id][1]} ${RULES[f.id][2]}\n${f.snippet}`)}`);
+      print(`::${ANNOTATION[f.severity]}${where}title=${escProp(`tellsweep ${f.id} (${f.severity})`)}::${esc(`${RULES[f.id][1]} ${RULES[f.id][2]}\n${f.snippet}`)}`);
     }
   }
   if (writeBaseline) {
@@ -262,12 +273,21 @@ function main() {
     process.exitCode = 0;
     return;
   }
-  if (format === 'json') console.log(JSON.stringify(all.map(({ prefix, ...s }) => s), null, 1));
-  if (format === 'sarif') console.log(JSON.stringify(sarif(all, RULES, JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version), null, 1));
+  if (format === 'json') print(JSON.stringify(all.map(({ prefix, ...s }) => s), null, 1));
+  if (format === 'sarif') print(JSON.stringify(sarif(all, RULES, JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version), null, 1));
   if (format === 'text') {
     const seen = [...new Set(all.flatMap((s) => s.findings.map((f) => f.id)))];
-    if (seen.length) { console.log('\nWhat they mean:'); for (const id of Object.keys(RULES).filter((k) => seen.includes(k))) console.log(`  ${id}: ${RULES[id][1]} ${RULES[id][2]}`); }
+    if (seen.length) { print('\nWhat they mean:'); for (const id of Object.keys(RULES).filter((k) => seen.includes(k))) print(`  ${id}: ${RULES[id][1]} ${RULES[id][2]}`); }
   }
   const failing = failOn !== 'none' && all.some((s) => s.findings.some((f) => LEVEL[f.severity] <= LEVEL[failOn]));
-  process.exitCode = failing ? 1 : 0; // not process.exit(): it cuts off output still going down a pipe
+  // --max-warnings: the findings that don't fail the run on their own, counted against a ceiling
+  const warnings = all.reduce((n, s) => n + s.findings.filter((f) => failOn === 'none' || LEVEL[f.severity] > LEVEL[failOn]).length, 0);
+  const tooMany = maxWarnings !== null && warnings > +maxWarnings;
+  if (tooMany && format === 'text') print(`\n${warnings} findings below the --fail-on level, more than --max-warnings ${maxWarnings} allows.`);
+  if (output) {
+    try { writeFileSync(output, lines.join('\n') + '\n'); } catch (e) { console.error(`tellsweep: can't write ${output} (${e.message})`); process.exitCode = 2; return; }
+    const n = all.reduce((a, s) => a + s.findings.length, 0);
+    console.log(`tellsweep: ${n} finding${n === 1 ? '' : 's'} written to ${output}${tooMany ? `; ${warnings} below the --fail-on level, more than --max-warnings ${maxWarnings}` : ''}`);
+  } else if (lines.length) console.log(lines.join('\n'));
+  process.exitCode = failing || tooMany ? 1 : 0; // not process.exit(): it cuts off output still going down a pipe
 }
