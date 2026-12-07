@@ -77,7 +77,7 @@ of 118 `.vscode/settings.json` files that auto-approve every tool.
 
 ## Site rules
 
-The site rules read HTML and CSS, and (since 0.11.0) the Tailwind classes in `.jsx`, `.tsx`, `.vue`, `.svelte` and
+The site rules read HTML and CSS, and (since 0.12.0) the Tailwind classes in `.jsx`, `.tsx`, `.vue`, `.svelte` and
 `.astro` components, so this table counts only repos that have some: 148 of the 200 AI-built repos and 11 of the 21
 human releases. Eleven human sites is a small base, and they are documentation sites and admin
 templates rather than landing pages, so treat the human column as a rough guide.
