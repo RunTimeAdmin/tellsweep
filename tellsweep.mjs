@@ -8,9 +8,10 @@
 //   node tellsweep.mjs --stdin --stdin-filename <path> [options]   (text from standard input, for editors)
 //   node tellsweep.mjs --list-rules [--category <c>] | --explain <rule>
 //
-// Settings can also come from ./.tellsweeprc.json (src/config.mjs); a flag on the command line wins.
-// Exit code 1 when anything must be fixed (P0, or the --fail-on level, or past --max-warnings), 0 otherwise, 2 for a
-// usage mistake or a bad config file.
+// Settings can also come from .tellsweeprc.json here or in a folder above, up to the top of the git checkout
+// (src/config.mjs reads it); a flag on the command line wins.
+// Exit code 1 when anything must be fixed (P0, or the --fail-on level, or past --max-warnings), 0 otherwise, 2 when
+// it couldn't check: a usage mistake, a bad config file, or a file or folder it can't read.
 // The checks live in src/: site.mjs holds the HTML and CSS checks, src/rules/ holds the ones that read one file
 // at a time. CONTRIBUTING.md says how to add one.
 import { readFileSync, readdirSync, statSync, lstatSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
@@ -103,7 +104,8 @@ function report(target, files, findings, print, quiet = false) {
 const USAGE = `tellsweep [folder or file]... [options]
 
   With no folder or file it checks the current folder. Exit code 1 when a finding reaches --fail-on,
-  2 for a mistake in the command or the config, 0 otherwise.
+  2 when it couldn't check (a mistake in the command or the config, or a folder it can't read),
+  0 otherwise.
 
   --fix            remove debris: chat preambles and sign-off lines, ChatGPT citation markers, comments
                    written to the chat, box-drawing banners, and committed AI-tool, backup and .env
@@ -130,11 +132,12 @@ const USAGE = `tellsweep [folder or file]... [options]
   --max-warnings <n>
                    also exit 1 when more than n findings are below the --fail-on level: the way to
                    hold the line on an old repository while the count comes down
-  --config <file>  read settings from this file instead of ./.tellsweeprc.json (flags still win)
+  --config <file>  read settings from this file instead of .tellsweeprc.json (found in this folder or
+                   the nearest one above it, up to the top of the git checkout; flags still win)
   --rules <folder> add your own rules: each .mjs file in the folder is one, written like those in
                    src/rules/ (see CONTRIBUTING.md). Repeat for more folders. Rule files are code
                    and run like your tests do: name only a folder you trust
-  --no-config      ignore ./.tellsweeprc.json
+  --no-config      ignore .tellsweeprc.json
   --quiet          only the findings: no headers, counts or "What they mean"
   --stats          how long each rule took, how many files it read and what it found
   --stdin --stdin-filename <path>
@@ -216,6 +219,25 @@ function applyFixes(target, files, findings, dryRun, requireReason, rulesOn) {
   return notes;
 }
 
+/* .tellsweeprc.json in the folder tellsweep runs from, or the nearest folder above it, so a run from a subfolder
+   still gets the team's settings. The search stops at the top of the git checkout (the folder holding .git). */
+export function findConfig(from) {
+  for (let dir = resolve(from); ; dir = dirname(dir)) {
+    const file = join(dir, '.tellsweeprc.json');
+    if (existsSync(file)) return file;
+    if (existsSync(join(dir, '.git')) || dirname(dir) === dir) return null;
+  }
+}
+
+/* a file or folder the walk can't open (no permission, gone mid-run): one line naming it, then exit 2, so a build
+   can tell "couldn't check" apart from "found problems" (exit 1) */
+function cannotRead(e) {
+  if (!e?.code || !e.syscall || !e.path) throw e;
+  const why = { EACCES: 'permission denied', EPERM: 'permission denied', ENOENT: 'it went away during the run', ELOOP: 'too many links' }[e.code] ?? e.code;
+  console.error(`tellsweep: can't read ${e.path} (${why}). Fix its permissions, or skip it in .tellsweepignore.`);
+  process.exit(2);
+}
+
 const LEVEL = { P0: 0, P1: 1, P2: 2 };
 const SITE_IDS = new Set(Object.keys(SITE_RULES));
 const ANNOTATION = { P0: 'error', P1: 'warning', P2: 'notice' };
@@ -277,7 +299,7 @@ async function main() {
   }
   // .tellsweeprc.json: fills in what the command line left out
   let config = {};
-  const configPath = noConfig || bad ? null : configFile ?? (existsSync('.tellsweeprc.json') ? '.tellsweeprc.json' : null);
+  const configPath = noConfig || bad ? null : configFile ?? findConfig(process.cwd());
   if (configPath) {
     try { config = readJson(configPath); } catch (e) {
       console.error(`tellsweep: can't read ${configPath} (${e.code === 'ENOENT' ? 'no such file' : e.message})`); process.exit(2);
@@ -352,7 +374,7 @@ async function main() {
   };
   // --fix: only the rules that run on each file, after the config's levels
   const rulesOn = (t, path) => ruleset.filter((r) => level(r.id, fromConfig(t, path)) !== 'off');
-  for (const t of stdin ? ['.'] : targets) {
+  for (const t of stdin ? ['.'] : targets) try {
     const label = stdin ? piped.path : t, timings = stats ? new Map() : undefined, started = performance.now();
     const changed = changedRef ? changedLines(t, changedRef) : staged ? changedLines(t, null) : null;
     if (changedRef && !changed) { console.error(`tellsweep: can't compare ${t} with ${changedRef} (is it a git checkout with that ref fetched?)`); process.exit(2); }
@@ -384,7 +406,7 @@ async function main() {
       const where = file ? ` file=${escProp(file)}${f.line ? `,line=${f.line}` : ''},` : ' ';
       print(`::${ANNOTATION[f.severity]}${where}title=${escProp(`tellsweep ${f.id} (${f.severity})`)}::${esc(`${RULES_[f.id][1]} ${RULES_[f.id][2]}\n${f.snippet}`)}`);
     }
-  }
+  } catch (e) { cannotRead(e); }
   if (writeBaseline) {
     const b = makeBaseline(all);
     writeFileSync(writeBaseline, JSON.stringify(b, null, 1) + '\n');

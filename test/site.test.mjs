@@ -507,7 +507,7 @@ test('a deslop-ok comment keeps a finding on its own line or the next, for the r
 
 test('findings give the file and line', () => {
   const [f] = lintSite([{ path: 'css/site.css', text: 'a { color: red; }\n\n.btn {\n  background: #6366f1;\n}' }]).filter((x) => x.id === 'ai-default-indigo');
-  assert.equal(f.file, 'css/site.css'); assert.equal(f.line, 4); assert.equal(f.severity, 'P0');
+  assert.equal(f.file, 'css/site.css'); assert.equal(f.line, 4); assert.equal(f.severity, 'P1');
 });
 
 test('every rule has a severity and words, and none of them uses a long dash', () => {
@@ -527,9 +527,14 @@ test('command line: exit 1 with a must-fix finding, 0 without', () => {
     writeFileSync(join(dir, 'sitemap.xml'), '<urlset></urlset>');
     r = spawnSync(process.execPath, [cli, dir], { encoding: 'utf8' });
     assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /clean/);
+    // a look rule is a warning: reported, but the build passes
     writeFileSync(join(dir, 'index.html'), '<h3>🚀 Fast</h3>');
     r = spawnSync(process.execPath, [cli, dir, '--json'], { encoding: 'utf8' });
-    assert.equal(r.status, 1); assert.equal(JSON.parse(r.stdout)[0].findings[0].id, 'emoji-icon');
+    assert.equal(r.status, 0); assert.equal(JSON.parse(r.stdout)[0].findings[0].id, 'emoji-icon');
+    // copy nobody should ship fails it
+    writeFileSync(join(dir, 'index.html'), '<p>Lorem ipsum dolor sit amet.</p>');
+    r = spawnSync(process.execPath, [cli, dir, '--json'], { encoding: 'utf8' });
+    assert.equal(r.status, 1); assert.equal(JSON.parse(r.stdout)[0].findings[0].id, 'filler-copy');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

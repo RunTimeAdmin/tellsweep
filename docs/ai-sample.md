@@ -100,15 +100,15 @@ problems whoever made the page: missing labels, no `lang`, low contrast. `src/si
 | `long-dash` | P1 | 24 (17%) | 3 (27%) |
 | `tight-headline-tracking` | P1 | 21 (15%) | 1 (9%) |
 | `status-dot` | P2 | 19 (13%) | 0 (0%) |
-| `left-accent-card` | P0 | 16 (11%) | 0 (0%) |
+| `left-accent-card` | P1 | 16 (11%) | 0 (0%) |
 | `glass-everywhere` | P2 | 16 (11%) | 0 (0%) |
-| `ai-default-indigo` | P0 | 13 (9%) | 0 (0%) |
-| `emoji-icon` | P0 | 13 (9%) | 0 (0%) |
+| `ai-default-indigo` | P1 | 13 (9%) | 0 (0%) |
+| `emoji-icon` | P1 | 13 (9%) | 0 (0%) |
 | `gradient-text` | P1 | 13 (9%) | 0 (0%) |
 | `template-punctuation` | P2 | 11 (8%) | 1 (9%) |
 | `slop-copy` | P1 | 10 (7%) | 0 (0%) |
 | `bounce-easing` | P2 | 7 (5%) | 0 (0%) |
-| `purple-gradient` | P0 | 6 (4%) | 0 (0%) |
+| `purple-gradient` | P1 | 6 (4%) | 0 (0%) |
 | `icon-tile` | P2 | 6 (4%) | 0 (0%) |
 | `eyebrow-label` | P2 | 6 (4%) | 0 (0%) |
 | `scale-from-zero` | P2 | 4 (3%) | 1 (9%) |
@@ -118,13 +118,13 @@ problems whoever made the page: missing labels, no `lang`, low contrast. `src/si
 | `italic-word-heading` | P1 | 2 (1%) | 1 (9%) |
 | `placeholder-image` | P1 | 2 (1%) | 0 (0%) |
 | `filler-copy` | P0 | 1 (1%) | 1 (9%) |
-| `trust-gradient` | P0 | 1 (1%) | 0 (0%) |
+| `trust-gradient` | P1 | 1 (1%) | 0 (0%) |
 | `invented-metric` | P0 | 1 (1%) | 0 (0%) |
 | `unverified-claim` | P1 | 1 (1%) | 0 (0%) |
 | `browser-chrome` | P2 | 1 (1%) | 0 (0%) |
 | `fake-urgency` | P1 | 1 (1%) | 0 (0%) |
 | `filler-words` | P2 | 0 (0%) | 1 (9%) |
-| `instrument-serif-italic` | P0 | 0 (0%) | 0 (0%) |
+| `instrument-serif-italic` | P1 | 0 (0%) | 0 (0%) |
 
 What this shows:
 
@@ -134,8 +134,9 @@ What this shows:
 - Some don't separate at all. `few-weights`, `single-typeface`, `caps-tracking`, `long-dash` and `oops-error` fire on
   a larger share of the human sites than the AI ones. They are typography and copy checks that hold for any site,
   not signs of generation. Read a hit from them as a quality note.
-- The rare P0 rules (`instrument-serif-italic`, `trust-gradient`, `invented-metric`) are rare here too. They're P0
-  because a hit is close to certain, not because they're common.
+- The rare rules (`instrument-serif-italic`, `trust-gradient`, `invented-metric`) are rare here too. Since 0.11.0
+  only `filler-copy` and `invented-metric` are P0 among the site rules: placeholder copy and stock claims shouldn't
+  ship whoever made the page. The look rules are P1, a signal to check, not a build failure.
 
 ### Accessibility, search and quality checks
 

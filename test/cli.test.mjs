@@ -387,3 +387,39 @@ test('--rules adds a team\'s own rules, and refuses a bad one', () => {
     assert.match(bad.stderr, /id "emoji-log" is already taken/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('.tellsweeprc.json is found from a subfolder, but not above the git checkout', () => {
+  const outer = mkdtempSync(join(tmpdir(), 'tellsweep-up-'));
+  try {
+    const dir = join(outer, 'repo');
+    mkdirSync(join(dir, 'docs', 'deep'), { recursive: true });
+    writeFileSync(join(dir, 'docs', 'deep', 'notes.md'), 'I hope this helps!\n'); // chat-signoff, P1
+    writeFileSync(join(dir, '.tellsweeprc.json'), JSON.stringify({ failOn: 'P1', ignore: ['docs/deep/skip/'] }));
+    mkdirSync(join(dir, 'docs', 'deep', 'skip'));
+    writeFileSync(join(dir, 'docs', 'deep', 'skip', 'x.md'), 'I hope this helps!\n');
+    const from = (cwd, ...a) => spawnSync(process.execPath, [cli, ...a], { encoding: 'utf8', env, cwd });
+    const sub = from(join(dir, 'docs', 'deep'), '.', '--json');
+    assert.equal(sub.status, 1, 'failOn P1 from the root config');
+    assert.deepEqual(JSON.parse(sub.stdout)[0].findings.map((f) => f.file), ['notes.md'], 'ignore paths stay relative to the config');
+    // a config above the top of the checkout belongs to something else
+    mkdirSync(join(dir, '.git'));
+    rmSync(join(dir, '.tellsweeprc.json'));
+    writeFileSync(join(outer, '.tellsweeprc.json'), JSON.stringify({ failOn: 'P1' }));
+    assert.equal(from(join(dir, 'docs'), '.').status, 0);
+  } finally { rmSync(outer, { recursive: true, force: true }); }
+});
+
+// root reads any folder, and Windows has no chmod 000
+test('a folder it cannot read: one line and exit 2, not a crash with exit 1', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
+  const { chmodSync } = await import('node:fs');
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-perm-'));
+  try {
+    mkdirSync(join(dir, 'locked'));
+    writeFileSync(join(dir, 'a.md'), 'Fine.\n');
+    chmodSync(join(dir, 'locked'), 0o000);
+    const r = run(dir);
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /^tellsweep: can't read .*locked \(permission denied\)/);
+    assert.equal(r.stderr.trim().split('\n').length, 1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

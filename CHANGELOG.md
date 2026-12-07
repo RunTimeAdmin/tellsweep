@@ -10,6 +10,15 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- The six site rules about the look (`purple-gradient`, `trust-gradient`, `ai-default-indigo`, `emoji-icon`,
+  `left-accent-card`, `instrument-serif-italic`) are P1 now, not P0, so they no longer fail a build by default. A
+  human designer can choose any of them on purpose. P0 stays for what nobody should ship: pasted chatbot replies,
+  code a model left out, live keys, placeholder copy and stock claims. To keep the old behavior, set them to `"P0"`
+  under `rules` in `.tellsweeprc.json`, or run with `--fail-on P1`.
+- `.tellsweeprc.json` is found from a subfolder too: tellsweep looks in the folder it runs from, then each folder
+  above it, up to the top of the git checkout.
+- A file or folder tellsweep can't read (no permission) is a one-line message and exit code 2, not a stack trace and
+  exit 1. Exit 1 now always means "found something", so a build can tell the two apart.
 - `npm version` now updates the README's pre-commit `rev:` on Windows too (CRLF line endings hid it in 0.10.0).
 - Files saved on Windows read the same as any other. A byte-order mark no longer hides a chatbot opener on line 1
   or breaks the JSON of an MCP or agent settings file, and CRLF line ends no longer slip past rules that look at

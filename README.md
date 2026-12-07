@@ -58,8 +58,9 @@ node tellsweep.mjs <folder or file>...        # from a clone
 | `--staged` | Report only what the next commit adds: staged lines, read from git's index. For a pre-commit hook; see [Before each commit](#before-each-commit) |
 | `--require-reason` | For strict CI: a `tellsweep-ok` waiver keeps a finding only when it says why, in three words or more. One that doesn't keeps nothing and is reported as `waiver-no-reason` (P1). See [Keeping something on purpose](#keeping-something-on-purpose) |
 
-Exit code 1 when a finding reaches the `--fail-on` level (or there are more than `--max-warnings`), 2 for a usage
-mistake, a path that doesn't exist or a bad config file, 0 otherwise, so it can gate a deploy or a CI step.
+Exit code 1 when a finding reaches the `--fail-on` level (or there are more than `--max-warnings`), 2 when it
+couldn't check (a usage mistake, a path that doesn't exist, a bad config file, or a folder it has no permission to
+read), 0 otherwise, so it can gate a deploy or a CI step.
 `--version` prints the version. Files saved on Windows (CRLF line ends, a byte-order mark) read the same as any
 other, and `--fix` keeps them that way. Run the tests with `node --test`.
 
@@ -118,8 +119,9 @@ tellsweep:
 
 ### Sharing settings with your team
 
-Put a `.tellsweeprc.json` where you run tellsweep (usually the repository root) and local runs, the pre-commit
-hook and CI all use the same settings. A flag on the command line wins over the file.
+Put a `.tellsweeprc.json` at the repository root and local runs, the pre-commit hook and CI all use the same
+settings. Run from a subfolder, tellsweep looks there first, then in each folder above it, up to the top of the git
+checkout. A flag on the command line wins over the file.
 
 ```json
 {
@@ -428,14 +430,14 @@ does with it. The tables below are the quick view.
 
 | Severity | Rule | Catches |
 |---|---|---|
-| P0 | `purple-gradient` | Violet or indigo gradient |
-| P0 | `trust-gradient` | Two-stop blue to cyan gradient |
-| P0 | `ai-default-indigo` | Tailwind indigo or violet (`#6366f1`, `#7c3aed`...) anywhere, tokens included |
-| P0 | `emoji-icon` | Emoji in a heading, button, list item or `*icon*` element |
-| P0 | `left-accent-card` | Rounded box with a colored left border of 2px or more |
+| P1 | `purple-gradient` | Violet or indigo gradient |
+| P1 | `trust-gradient` | Two-stop blue to cyan gradient |
+| P1 | `ai-default-indigo` | Tailwind indigo or violet (`#6366f1`, `#7c3aed`...) anywhere, tokens included |
+| P1 | `emoji-icon` | Emoji in a heading, button, list item or `*icon*` element |
+| P1 | `left-accent-card` | Rounded box with a colored left border of 2px or more |
 | P0 | `invented-metric` | "10x faster", "99.9% uptime", "zero downtime" |
 | P0 | `filler-copy` | lorem ipsum, "feature one", "placeholder text" |
-| P0 | `instrument-serif-italic` | Italic Instrument Serif, in CSS or a Google Fonts link |
+| P1 | `instrument-serif-italic` | Italic Instrument Serif, in CSS or a Google Fonts link |
 | P1 | `single-typeface` | One typeface for the whole site (mono faces aside) |
 | P1 | `stock-display-font` | Headlines in Inter, Geist, Space Grotesk, Poppins and the rest of the stock list |
 | P1 | `tight-headline-tracking` | -0.02em or tighter on a headline or text of 32px and up |
