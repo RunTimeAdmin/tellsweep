@@ -1,6 +1,7 @@
 // Runs every check over a set of files: the HTML and CSS checks in site.mjs, then each rule in src/rules/.
 import { SITE_RULES, SITE_SINCE, lintSite, lineOf, clip } from './site.mjs';
 import fileRules from './rules/index.mjs';
+import { lintClasses, isClassFile } from './site-classes.mjs';
 import { keeper as waiverKeeper, waivers, hasReason, MIN_REASON_WORDS } from './waivers.mjs';
 
 export const SEVERITIES = ['P0', 'P1', 'P2'];
@@ -123,9 +124,14 @@ export function lint(files, { root, rules = fileRules, requireReason = false, ti
   const start = timings ? performance.now() : 0;
   const siteFindings = site.length ? lintSite(site, { root, requireReason }) : [];
   if (timings && site.length) { const t = timings.get('(site checks)') || { ms: 0, files: 0 }; t.ms += performance.now() - start; t.files += site.length; timings.set('(site checks)', t); }
-  const all = [...siteFindings, ...lintFiles(files, { rules, requireReason, timings })];
+  // Tailwind class lists in components and HTML (src/site-classes.mjs)
+  const classed = files.filter((f) => isClassFile(f.path) || /\.html?$/i.test(f.path));
+  const startClasses = timings ? performance.now() : 0;
+  const classFindings = classed.length ? lintClasses(classed, { requireReason }) : [];
+  if (timings && classed.length) { const t = timings.get('(site checks)') || { ms: 0, files: 0 }; t.ms += performance.now() - startClasses; t.files += classed.filter((f) => isClassFile(f.path)).length; timings.set('(site checks)', t); }
+  const all = [...siteFindings, ...classFindings, ...lintFiles(files, { rules, requireReason, timings })];
   if (requireReason) all.push(...bareWaivers(files, rules));
   return all.sort((a, b) => RANK[a.severity] - RANK[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));
 }
 
-export { SITE_RULES, lintSite, fileRules };
+export { SITE_RULES, lintSite, fileRules, isClassFile };

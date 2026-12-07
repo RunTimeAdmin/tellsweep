@@ -243,5 +243,15 @@
     ],
     "fix": false,
     "note": "No auto-fix: a person should see what the hidden text said and where it came from."
+  },
+  "tailwind-hero": {
+    "expect": [
+      "purple-gradient",
+      "gradient-text",
+      "left-accent-card",
+      "glow-shadow"
+    ],
+    "fix": false,
+    "note": "The same look rules, written as Tailwind classes in a React component, the way Lovable, Bolt and v0 build pages."
   }
 }

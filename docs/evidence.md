@@ -46,8 +46,9 @@ turn the "before" into exactly the "after". Run `node bench/samples.mjs` for thi
 | `mcp-auto-approve` | `mcp-auto-approve` | yes | no (a person decides) |
 | `agent-permission-bypass` | `agent-permission-bypass` | yes | no (a person decides) |
 | `hidden-instruction-char` | `hidden-instruction-char` | yes | no (a person decides) |
+| `tailwind-hero` | `purple-gradient`, `gradient-text`, `left-accent-card`, `glow-shadow` | yes | no (a person decides) |
 
-36 of 36 samples pass.
+37 of 37 samples pass.
 
 `secret-in-code` and `mcp-inline-secret` aren't in the set because a key-shaped string in a public repo trips every secret scanner. Its tests
 build fake keys at run time instead.

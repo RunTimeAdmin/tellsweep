@@ -171,6 +171,14 @@ It reads every `.html`, `.htm` and `.css` file under the folder (skipping dot fo
 `letter-spacing: var(--track)` is judged by what `--track` holds. Copy that a script writes into the page is not
 checked, and neither is CSS that a build generates from classes at run time.
 
+It also reads the Tailwind class lists in `.jsx`, `.tsx`, `.vue`, `.svelte` and `.astro` components and in HTML:
+`class="..."`, `className="..."` or ``className={`...`}``, Vue's `:class`, and the strings passed to `cn()`,
+`clsx()`, `cva()` and `twMerge()`. Variant prefixes (`hover:`, `md:`, `dark:`) are ignored. Five look rules run on a
+class list: `purple-gradient` (`bg-gradient-to-r from-purple-600 to-indigo-600`), `trust-gradient`, `gradient-text`
+(a gradient with `bg-clip-text`), `left-accent-card` (`rounded-lg border-l-4 border-blue-500`) and `glow-shadow`
+(`shadow-indigo-500/50`). `ai-default-indigo` doesn't, because `bg-indigo-600` was Tailwind UI's own default and
+human-built Tailwind apps use it all the time. A class built at run time (`` `from-${color}-500` ``) isn't seen.
+
 Point it at the source folder, not a build output next to it, or each finding shows up twice.
 
 It also reads Markdown and text files (the prose, not code blocks) and the comments in code files (JavaScript,
