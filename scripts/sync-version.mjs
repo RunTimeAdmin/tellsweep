@@ -10,7 +10,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-export const FILES = ['README.md', 'examples/tellsweep.yml', '.pre-commit-hooks.yaml'];
+export const FILES = ['README.md', 'docs/usage.md', 'examples/tellsweep.yml', '.pre-commit-hooks.yaml'];
 const PIN = /RunTimeAdmin\/tellsweep@v\d+\.\d+\.\d+/g;
 // the pre-commit example's `rev:` line, which sits right under the repository URL. \r?\n, not \n: on a Windows
 // checkout the README has CRLF line endings, and 0.10.0 shipped with a stale rev because of it. [#\s]* and not

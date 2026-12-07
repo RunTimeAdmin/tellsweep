@@ -1,6 +1,6 @@
 # The README demo
 
-`docs/demo.gif` shows tellsweep 0.1.0, run with `npx`, on a small sample project: the first run finds 15
+`docs/demo.gif` shows tellsweep 0.11.0 (recorded from the main branch before the release), on a small sample project: the first run finds 15
 findings, `--fix` removes the debris (chat preamble and sign-off, citation markers, a comment written to the chat,
 a box-drawing banner, a committed `.claude/settings.local.json`), and 8 findings stay for a person to judge.
 `--fix` never rewrites copy or code, so a placeholder key, an import of a package nobody declared and stock
