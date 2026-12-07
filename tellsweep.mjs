@@ -18,7 +18,7 @@ import { readFileSync, readdirSync, statSync, lstatSync, writeFileSync, existsSy
 import { join, relative, basename, resolve, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { RULES, RULE_INFO, CATEGORIES, catalog, ruleInfo, lint, lintSite, lintFiles, fixFiles, isSiteFile, fileRules, SITE_RULES } from './src/engine.mjs';
+import { RULES, RULE_INFO, CATEGORIES, catalog, ruleInfo, lint, lintSite, lintFiles, fixFiles, isSiteFile, isClassFile, fileRules, SITE_RULES } from './src/engine.mjs';
 import { loadLocalRules } from './src/local-rules.mjs';
 import { sarif, junit, makeBaseline, baselineFilter } from './src/report-formats.mjs';
 import { ignoreMatcher, configProblems, levelFor } from './src/config.mjs';
@@ -68,8 +68,9 @@ function targetFiles(target, staged) {
       if (!dot && isSiteFile(rel)) { list.push(read(p, rel)); continue; }
       if (/\.min\.[cm]?js$/i.test(name) || (committed && !committed.has(rel))) continue;
       const rules = fileRules.filter((r) => r.files.test(rel) && (!dot || r.dotfiles));
-      if (!rules.length) continue;
-      const pathOnly = rules.every((r) => r.pathOnly);
+      const classes = !dot && isClassFile(rel); // Tailwind class lists, read by src/site-classes.mjs
+      if (!rules.length && !classes) continue;
+      const pathOnly = !classes && rules.every((r) => r.pathOnly);
       if (!pathOnly && st.size > 1 << 20) continue;
       list.push(pathOnly ? { path: rel, text: '' } : read(p, rel));
     }

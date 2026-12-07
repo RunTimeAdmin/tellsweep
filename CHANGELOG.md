@@ -10,6 +10,11 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- Tailwind classes: `purple-gradient`, `trust-gradient`, `gradient-text`, `left-accent-card` and `glow-shadow` now read
+  the class lists in `.jsx`, `.tsx`, `.vue`, `.svelte` and `.astro` components and in HTML (`className`, `class`,
+  `:class`, `cn()`, `clsx()`, `cva()`, `twMerge()`), so a React page built by Lovable, Bolt or v0 is checked too.
+  They fire on none of three human-built Tailwind apps from 2021 (Cal.com, Headless UI, Next.js Commerce).
+
 ## [0.11.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.11.0) - 2026-12-07
 
 - The README is down from about 9,300 words to about 1,100: the demo and what it catches come first. The rest moved

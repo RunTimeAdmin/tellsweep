@@ -97,9 +97,10 @@ go in a folder of `.mjs` files passed with `--rules`. Both are in [docs/usage.md
 
 ### What it reads
 
-Markdown and text, the comments in code files, config and agent files, and `.html`/`.css` files. In a git checkout
-it skips what `.gitignore` leaves out. The site checks don't read JSX, Vue or Svelte files or Tailwind classes yet,
-so a React app's look isn't checked. Details in [docs/usage.md](docs/usage.md#what-it-reads).
+Markdown and text, the comments in code files, config and agent files, `.html`/`.css` files, and the Tailwind
+classes in `.jsx`, `.tsx`, `.vue`, `.svelte` and `.astro` components. In a git checkout it skips what `.gitignore`
+leaves out. On components only five look rules run so far (purple and trust gradients, gradient text, left-accent
+cards, colored glows); copy and inline styles in JSX aren't checked yet. Details in [docs/usage.md](docs/usage.md#what-it-reads).
 
 ## How well it works
 
