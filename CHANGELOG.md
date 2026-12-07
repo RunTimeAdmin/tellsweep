@@ -10,6 +10,9 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- The README is down from about 9,300 words to about 1,100: the demo and what it catches come first. The rest moved
+  to `docs/`: every option and setting in `docs/usage.md`, the evidence tables in `docs/evidence.md`, the rule
+  table with examples in `docs/what-it-catches.md`, and credits in `docs/credits.md` (shipped in the npm package).
 - `tellsweep init` sets a repository up in one step: it writes a `.tellsweeprc.json` and a GitHub Actions workflow
   pinned to this release (never over a file that's already there), runs a first check and says what to do next.
 - Presets: `--preset agent` runs only what AI tools leave in a repository (pasted chat, tool and backup files,

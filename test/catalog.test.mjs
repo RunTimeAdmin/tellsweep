@@ -9,7 +9,7 @@ import { waivers, hasReason } from '../src/waivers.mjs';
 import { SITE_LOOK } from '../src/site.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), top = join(here, '..');
-const readme = readFileSync(join(top, 'README.md'), 'utf8');
+const table = readFileSync(join(top, 'docs', 'what-it-catches.md'), 'utf8');
 const tests = readdirSync(here).filter((n) => n.endsWith('.test.mjs')).map((n) => readFileSync(join(here, n), 'utf8')).join('\n');
 
 test('every rule in src/rules/ is well formed', () => {
@@ -26,8 +26,8 @@ test('rule ids are unique', () => {
   assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
 });
 
-test('every rule is in the README table', () => {
-  for (const id of Object.keys(RULES)) assert.ok(readme.includes(`| \`${id}\` |`), `add a row for ${id} to the README table`);
+test('every rule is in the table in docs/what-it-catches.md', () => {
+  for (const id of Object.keys(RULES)) assert.ok(table.includes(`| \`${id}\` |`), `add a row for ${id} to docs/what-it-catches.md`);
 });
 
 test('every rule has a test that names it', () => {

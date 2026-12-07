@@ -66,9 +66,9 @@ Then:
 1. Add a test in `test/` with at least one case it catches and one near miss it leaves alone. Name the rule in
    quotes (`'chat-apology'`) so the catalog test can find it. Before you open the PR, run the rule over a few
    repos written before 2022 and read every hit: each one is a false positive to fix.
-2. Add a row for it to the rule table in `README.md`.
+2. Add a row for it to the rule table in `docs/what-it-catches.md`.
 3. Run `node scripts/make-schema.mjs` and `node scripts/make-rule-index.mjs`, so `.tellsweeprc.schema.json` and
-   [docs/rules.md](docs/rules.md) know the new rule, then run `node --test`. The catalog test fails if the rule is malformed, missing from `index.mjs`, the README or the
+   [docs/rules.md](docs/rules.md) know the new rule, then run `node --test`. The catalog test fails if the rule is malformed, missing from `index.mjs`, `docs/what-it-catches.md` or the
    tests, so it tells you what's left.
 
 ### Picking a severity
@@ -83,7 +83,7 @@ Then:
 - Report what you saw, with a snippet. A person should be able to judge each finding without opening the file.
 - Prefer missing a tell to flagging human work.
 - No dependencies. tellsweep runs on plain Node 18 or later and should stay that way.
-- If the rule adapts someone else's list or code, say so in the README's Credit section and put their license in
+- If the rule adapts someone else's list or code, say so in `docs/credits.md` and put their license in
   `LICENSES/`.
 - Docs here get the same scan as code. CI runs tellsweep on this repository at `--fail-on P2`, so a README change
   full of `**Label:**` bullets or em dashes fails like any other finding. Run `node tellsweep.mjs . --fail-on P2`
@@ -91,7 +91,7 @@ Then:
 
 ## Prove it on real code
 
-Two checks keep the rule set honest (README, "How well it works"):
+Two checks keep the rule set honest ([docs/evidence.md](docs/evidence.md)):
 
 - Add a sample: `bench/samples/<rule-id>/before/...` with the tell and `after/...` as a person would ship it, plus
   an entry in `bench/samples/manifest.json` (`"fix": true` when `--fix` should turn before into after exactly).
@@ -119,7 +119,7 @@ release's own.
 
 ## Waivers
 
-A `tellsweep-ok <rule>: <why>` comment keeps a finding on purpose (see the README). The engine applies waivers for
+A `tellsweep-ok <rule>: <why>` comment keeps a finding on purpose (see [docs/usage.md](docs/usage.md#keeping-something-on-purpose)). The engine applies waivers for
 every rule, so a rule's `check()` never has to look for them. Give the reason in three words or more: projects that
 run with `--require-reason` treat a bare waiver as keeping nothing. That includes this repository's own files, which
 CI checks with `--require-reason`. Test files full of examples can use `tellsweep-ok-file <rules>: <why>` once at the top.
@@ -143,3 +143,22 @@ them to `.gitignore`. Every `remove()` needs a test that shows what it removes a
 `examples/tellsweep.yml` pin the new tag, then commits and tags. Push with `git push --follow-tags`, run
 `npm publish`, and create the GitHub release for the tag. `test/version.test.mjs` fails if the pins and
 `package.json` ever disagree.
+
+## How it's laid out
+
+- `tellsweep.mjs`: the command line. It finds the files, runs the checks and prints the report.
+- `src/site.mjs`: the HTML and CSS checks, which share one pass over the whole site.
+- `src/rules/`: every other check, one file per rule, listed in `src/rules/index.mjs`.
+- `src/text.mjs`: helpers the rules share for reading prose and code comments.
+- `src/mcp.mjs`: which files are MCP server configs, and the servers each one starts.
+- `src/engine.mjs`: runs both kinds and merges the findings.
+- `src/waivers.mjs`: reads `tellsweep-ok` comments.
+- `src/config.mjs`: reads and checks `.tellsweeprc.json`, and the path patterns it shares with `.tellsweepignore`.
+- `src/report-formats.mjs`: SARIF output and the baseline file.
+- `action.yml` and `.pre-commit-hooks.yaml`: the GitHub Action and the pre-commit hook.
+- `bench/`: the before-and-after samples, the human-code corpus check and the AI-built sample (see How well it works).
+- `scripts/sync-version.mjs`: keeps the version in the README and docs/usage.md examples in step on `npm version`.
+- `scripts/make-schema.mjs` and `scripts/make-rule-index.mjs`: write `.tellsweeprc.schema.json` and `docs/rules.md`
+  from the rule catalog (tests fail when either is out of date).
+- `test/`: a test for every rule, plus a catalog test that fails when a rule is malformed, unlisted, untested or
+  missing from the table in `docs/what-it-catches.md`.

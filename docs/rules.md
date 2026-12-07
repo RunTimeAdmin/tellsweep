@@ -4,7 +4,7 @@
 <!-- tellsweep-ok-file ai-self-reference chatgpt-citation chat-signoff prose-ai-phrases: each rule quotes the tells it catches -->
 
 153 rules. P0 must be fixed (the default --fail-on level), P1 should be, P2 is nice to fix. Turn a
-rule off or change its level for some paths in [.tellsweeprc.json](../README.md#sharing-settings-with-your-team),
+rule off or change its level for some paths in [.tellsweeprc.json](usage.md#sharing-settings-with-your-team),
 or keep one finding with a `tellsweep-ok <rule>: <why>` comment. `tellsweep --explain <rule>` prints an entry.
 
 | Category | Rules |

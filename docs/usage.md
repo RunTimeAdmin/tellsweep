@@ -1,0 +1,198 @@
+# Using tellsweep
+
+Every option, CI setup, shared settings, your own rules and waivers. The [README](../README.md) has the short version.
+
+<!-- tellsweep-ok-file chat-preamble chat-signoff: the examples quote what the rules catch -->
+
+## Options
+
+| Option | What it does |
+|---|---|
+| `--fix` | Removes debris: chat preambles and sign-off lines, ChatGPT citation markers, comments written to the chat, box-drawing banners (the section name stays). Committed AI-tool, backup (`.bak`, `.orig`) and `.env` files are untracked and added to `.gitignore`, never deleted. Copy and design are never touched |
+| `--dry-run` | With `--fix`: say what would change, change nothing |
+| `--fail-on P0\|P1\|P2\|none` | Exit 1 on a finding at this level or worse. Default `P0` |
+| `--preset agent\|site` | Run one part of tellsweep. `agent`: pasted chat, AI tool and backup files, keys, MCP and agent settings, code leftovers. `site`: the HTML and CSS checks. Default: everything |
+| `--format text\|json\|github\|sarif\|junit` | `github` prints annotations that show on a pull request's lines. `sarif` is for GitHub code scanning and other dashboards. `junit` is the test-report XML that GitLab, Jenkins, Azure Pipelines and CircleCI show: a finding at the `--fail-on` level is a failed test, one below it passes with its text attached. `--json` is short for `--format json` |
+| `--changed <ref>` | Report only lines changed since a branch, tag or commit (from where it forked off), plus uncommitted work and new files. The way to adopt tellsweep on an old repository without a wall of findings |
+| `--write-baseline <file>` | Record today's findings in a baseline file, all but P0. Commit it |
+| `--baseline <file>` | Leave out findings the baseline already has, so CI fails only on new ones. Findings match by rule, file and text, not line number, so moving code around doesn't make them new. P0 findings always show. Run with the same path you wrote the baseline with |
+| `--output <file>` | Write the report to a file instead of the screen, in whichever `--format` you chose. Saves fighting with shell redirection on Windows |
+| `--max-warnings <n>` | Also exit 1 when more than `n` findings sit below the `--fail-on` level (with `--fail-on none`, every finding counts). Set it to today's count and lower it as you clean up, so the number can only go down |
+| `--config <file>` / `--no-config` | Read settings from another file than `./.tellsweeprc.json`, or from none. See [Sharing settings](#sharing-settings-with-your-team) |
+| `--quiet` (`-q`) | Only the findings: no headers, counts or "What they mean" |
+| `--stats` | How long each rule took, how many files it read and how many findings it made, slowest first. In JSON each target gets a `stats` object; with `github`, `sarif` or `junit` the table goes to stderr |
+| `--stdin --stdin-filename <path>` | Check text piped in instead of files on disk, for editors and other tools. The path (it needn't exist) decides which rules read it and which `.tellsweeprc.json` overrides apply: `cat draft.md \| tellsweep --stdin --stdin-filename docs/draft.md` |
+| `--list-rules` | Every rule with its severity, category and what it catches. `--category mcp` (or `chat`, `tool-files`, `secrets`, `agent`, `code`, `prose`, `site`, `waivers`) lists one kind. `--format json` adds whether `--fix` handles it, the release that added it and a docs link |
+| `--explain <rule>` | What one rule catches, how to fix it, what `--fix` does with it, and its entry in [docs/rules.md](rules.md) |
+| `--staged` | Report only what the next commit adds: staged lines, read from git's index. For a pre-commit hook; see [Before each commit](#before-each-commit) |
+| `--require-reason` | For strict CI: a `tellsweep-ok` waiver keeps a finding only when it says why, in three words or more. One that doesn't keeps nothing and is reported as `waiver-no-reason` (P1). See [Keeping something on purpose](#keeping-something-on-purpose) |
+
+Exit code 1 when a finding reaches the `--fail-on` level (or there are more than `--max-warnings`), 2 when it
+couldn't check (a usage mistake, a path that doesn't exist, a bad config file, or a folder it has no permission to
+read), 0 otherwise, so it can gate a deploy or a CI step.
+`--version` prints the version. Files saved on Windows (CRLF line ends, a byte-order mark) read the same as any
+other, and `--fix` keeps them that way. Run the tests with `node --test`.
+
+## In GitHub Actions
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0      # changed-only compares the pull request with its base branch
+- uses: RunTimeAdmin/tellsweep@v0.10.0
+  with:
+    path: .
+    fail-on: P0         # P1 or P2 to be stricter, none to only annotate
+    changed-only: true  # on pull requests, only the lines they change
+    # baseline: .tellsweep-baseline.json   # or: fail only on findings that aren't in this file
+    # max-warnings: 20                      # also fail past this many findings below fail-on
+    # config: packages/web/.tellsweeprc.json # a config other than the one at the repository root
+    # preset: agent                          # only AI leftovers, agent and MCP settings; or site
+```
+
+The Action runs on the runner's own Node (18 or later; GitHub's hosted runners have it). On a self-hosted runner
+without Node, add `actions/setup-node` first.
+
+Leave `fail-on` out to use the `failOn` in your `.tellsweeprc.json` (or P0 if there is none). In a monorepo, run
+the step once per package, with that package's folder as `path` and its own file as `config`; paths in a config
+file are read from the folder it sits in.
+
+`changed-only` and `baseline` are two ways to adopt tellsweep on an old repository. `changed-only` looks at the
+lines a pull request touches. A baseline looks at the whole repo but forgives what was there when you wrote it,
+which also covers whole-file findings such as committed tool files.
+
+For GitHub code scanning, write SARIF and upload it. The upload step needs `security-events: write` in the job's
+`permissions`:
+
+```yaml
+- run: npx tellsweep . --format sarif --fail-on none > tellsweep.sarif   # SARIF needs 0.5.0 or later
+- uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: tellsweep.sarif
+```
+
+Findings show as annotations on the pull request. A full workflow is in
+[examples/tellsweep.yml](../examples/tellsweep.yml).
+
+On GitLab, or any CI that reads JUnit test reports:
+
+```yaml
+tellsweep:
+  image: node:22
+  script:
+    - npx tellsweep . --format junit --output tellsweep.xml
+  artifacts:
+    when: always
+    reports:
+      junit: tellsweep.xml
+```
+
+## Sharing settings with your team
+
+Put a `.tellsweeprc.json` at the repository root and local runs, the pre-commit hook and CI all use the same
+settings. Run from a subfolder, tellsweep looks there first, then in each folder above it, up to the top of the git
+checkout. A flag on the command line wins over the file.
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/RunTimeAdmin/tellsweep/main/.tellsweeprc.schema.json",
+  "failOn": "P1",
+  "maxWarnings": 20,
+  "baseline": ".tellsweep-baseline.json",
+  "requireReason": true,
+  "ignore": ["fixtures/", "**/*.snap"],
+  "rules": { "emdash-prose": "off", "title-case-heading": "P1" },
+  "overrides": [{ "files": ["docs/**"], "rules": { "bold-label-list": "off" } }]
+}
+```
+
+| Setting | What it does |
+|---|---|
+| `failOn`, `format`, `maxWarnings`, `baseline`, `requireReason`, `preset` | The same as the flags of those names. With a `preset`, a rule outside it still runs if `rules` or `overrides` gives it a level |
+| `ignore` | Paths to skip, written the way `.tellsweepignore` lines are |
+| `rules` | A rule's level everywhere: `P0`, `P1`, `P2`, or `"off"`. A rule that's off is also left alone by `--fix` |
+| `overrides` | Levels for some paths only. A later override wins over an earlier one, and both win over `rules` |
+
+Paths are relative to the folder the file is in. A misspelt setting or rule name stops the run with a message,
+so a typo can't quietly turn a check off. The `$schema` line is optional; with it, VS Code and other editors complete setting
+and rule names as you type and underline mistakes. `--config <file>` reads another file; `--no-config` ignores it. The
+Action reads it too, since it runs from the repository root.
+
+## Your own rules
+
+House rules don't need a fork. Put each one in its own `.mjs` file, written the way the built-in rules in `src/rules/`
+are (CONTRIBUTING.md walks through one), and name the folder:
+
+```sh
+npx tellsweep . --rules tools/tellsweep-rules
+```
+
+```js
+// tools/tellsweep-rules/fixme-no-ticket.mjs
+export default {
+  id: 'fixme-no-ticket',
+  severity: 'P1',
+  what: 'A FIXME with no ticket number.',
+  fix: 'Add the ticket: FIXME(ABC-123).',
+  files: /\.(?:js|ts)$/,
+  check: (file) => [...file.text.matchAll(/FIXME(?!\()/g)].map((m) => ({ at: m.index, snippet: 'FIXME' })),
+};
+```
+
+Your rules show in `--list-rules --category local`, honor waivers and `.tellsweeprc.json` levels, and appear in
+every report format. A rule file is code and runs with tellsweep's permissions, the way your tests do, so tellsweep
+loads one only when the command line (or the Action's `rules` input) names its folder. A config file can't, and
+neither can a repository you scan.
+
+## Before each commit
+
+`--staged` checks only what the next commit adds: the lines you staged with `git add`, read from git's index
+rather than the working copy. With [pre-commit](https://pre-commit.com), add this to `.pre-commit-config.yaml`:
+
+```yaml
+- repo: https://github.com/RunTimeAdmin/tellsweep
+  rev: v0.10.0           # --staged needs 0.7.0 or later
+  hooks:
+    - id: tellsweep
+      # args: [--fail-on, P1]   # stricter than the default P0
+```
+
+Without pre-commit, put this in `.git/hooks/pre-commit` and make it executable (`chmod +x`):
+
+```sh
+#!/bin/sh
+exec npx --yes tellsweep . --staged
+```
+
+## What it reads
+
+It reads every `.html`, `.htm` and `.css` file under the folder (skipping dot folders, `node_modules` and
+`*.min.css`), including `<style>` blocks and `style=""` attributes. CSS custom properties are resolved, so
+`letter-spacing: var(--track)` is judged by what `--track` holds. Copy that a script writes into the page is not
+checked, and neither is CSS that a build generates from classes at run time.
+
+Point it at the source folder, not a build output next to it, or each finding shows up twice.
+
+It also reads Markdown and text files (the prose, not code blocks) and the comments in code files (JavaScript,
+TypeScript, Python, Go, Rust, Java, C, Ruby, shell and more). In a git checkout it skips whatever `.gitignore`
+leaves out, plus minified scripts and anything over 1 MB. Dot folders are read only by the rules that need them
+(tool files, MCP server configs, agent settings such as `.claude/settings.json`, `.codex/config.toml`,
+`.vscode/settings.json` and `.cursor/cli.json`, keys and placeholders in `.env` or CI config). Symlinks are never followed. To skip paths such as test fixtures that are full
+of tells on purpose, list them in a `.tellsweepignore` at the folder's root, one per line (`fixtures/`,
+`**/*.snap`), or under `ignore` in [`.tellsweeprc.json`](#sharing-settings-with-your-team).
+
+## Keeping something on purpose
+
+To keep something on purpose, put a comment holding `tellsweep-ok <rule>: <why>` (one or more rule names, then the
+reason) on the finding's line or the line above it, or `tellsweep-ok-file <rule>: <why>` anywhere in a file to pass
+those rules in the whole file (for a document that lists tells on purpose): `/* tellsweep-ok gradient-text: the house neon fade */`
+in CSS, `<!-- tellsweep-ok slop-copy: a real door is unlocked here -->` in HTML. It passes only the rules it names. The
+older `deslop-ok` spelling still works.
+
+The reason is optional by default. With `--require-reason` (or `require-reason: true` in the Action, or `"requireReason": true` in `.tellsweeprc.json`) a waiver keeps
+a finding only when its reason runs to three words or more, so a reviewer can see why the rule was switched off.
+A bare waiver then keeps nothing and is a `waiver-no-reason` finding (P1) of its own. A file of tests about
+waivers can say so: `tellsweep-ok-file waiver-no-reason: tests of bare waivers`.
+
+Each finding has a file, a line and a snippet. The checks are pattern matches, so read the snippet before you
+change anything: "the door is unlocked" in a bar's opening hours is not marketing copy.

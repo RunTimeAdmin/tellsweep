@@ -48,6 +48,7 @@
     "LICENSE",
     "LICENSES/",
     "README.md",
+    "docs/credits.md",
     "CHANGELOG.md"
   ],
   "engines": {
@@ -56,6 +57,6 @@
   "scripts": {
     "test": "node --test",
     "bench": "node bench/samples.mjs && node bench/corpus.mjs --check",
-    "version": "node scripts/sync-version.mjs && git add README.md examples/tellsweep.yml .pre-commit-hooks.yaml CHANGELOG.md"
+    "version": "node scripts/sync-version.mjs && git add README.md docs/usage.md examples/tellsweep.yml .pre-commit-hooks.yaml CHANGELOG.md"
   }
 }

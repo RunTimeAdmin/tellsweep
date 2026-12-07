@@ -1,0 +1,169 @@
+# What each rule catches
+
+<!-- tellsweep-ok-file ai-self-reference chatgpt-citation chat-preamble chat-signoff prose-ai-phrases: each row quotes the tells a rule catches -->
+
+The quick view, with examples. [rules.md](rules.md) lists every rule by category, with the release that added it and
+what `--fix` does with it; `tellsweep --explain <rule>` prints one entry.
+
+## Prose, code and tool leftovers
+
+| Severity | Rule | Catches |
+|---|---|---|
+| P0 | `chat-preamble` | `Certainly! Here is...`, `Sure! Here's...`, or `Here's the updated README:` in a file's first three lines |
+| P0 | `ai-self-reference` | `As an AI language model`, `my knowledge cutoff`, `as of my last update`, `not extensively documented in readily available sources` |
+| P0 | `chatgpt-citation` | ChatGPT citation markers: `【4†source】`, `:contentReference[oaicite:0]`, `citeturn0search3`, `utm_source=chatgpt.com` |
+| P0 | `elided-code` | A comment standing in for missing code: `// ... existing code ...`, `# rest of the function remains the same`, `// other methods remain the same`, `// implementation omitted for brevity` |
+| P0 | `secret-in-code` | A key that looks live: Anthropic, OpenAI, AWS, GitHub, Stripe, Slack or Hugging Face tokens, or a private key, in code, config or a chat transcript (Aider history, SpecStory, `.chat`). Masked in the report |
+| P1 | `committed-env-file` | A `.env` file git doesn't ignore with a secret in it (`STRIPE_SECRET_KEY=...`, masked), or any `.env.local`. Templates such as `.env.example` are fine |
+| P1 | `prompt-echo-comment` | A comment written to the person in the chat: `// added per your request`, `# fixes the bug you mentioned`, `// per the task`, `// step 3 of the plan` |
+| P1 | `box-drawing-divider` | A comment banner drawn with box-drawing lines: `// ── Helpers ──────────` (directory trees are fine) |
+| P1 | `emoji-log` | A log or print line decorated with emoji: `console.log("🚀 Server running")`, `print("✅ Done")` (tests aside) |
+| P1 | `chat-signoff` | `I hope this helps`, `Let me know if you need any changes`, `Would you like me to...`, `You're absolutely right!`, `I apologize for the confusion`, a line that's only `Want me to...?` |
+| P1 | `ai-tool-file` | A personal tool file committed: `.aider.chat.history.md`, `.claude/settings.local.json`, `CLAUDE.local.md`, `AGENTS.local.md`, `.devin/config.local.json`, `.serena/project.local.yml`, or a folder of plans, memory or cache such as `.opencode/plans/`, `.zcode/`, `.claude/agent-memory-local/`, `.specstory/history/`, Replit Agent's `.local/state/replit/` and `.local/skills/` (one finding a folder). Shared files such as `CLAUDE.md`, `AGENTS.md` and `.cursorrules` are fine |
+| P1 | `mcp-inline-secret` | An API key or token written into an MCP config (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`) in `env`, `headers` or `--api-key`, instead of `${VAR}`. Masked in the report |
+| P1 | `stub-comment` | A bare placeholder: `// TODO: implement`, `# Your code here`, `// Replace with actual API call`, or a Rust `todo!()` / `unimplemented!()` outside tests |
+| P1 | `placeholder-value` | A value never filled in: `YOUR_API_KEY`, `<your-token>`, `postgres://user:password@`, `changeme` (example, sample and test files aside) |
+| P1 | `phantom-import` | A JavaScript or TypeScript import of a package no `package.json` declares, often a name a model made up |
+| P1 | `backup-file` | A backup copy committed with the project: `server.py.bak`, `package.json.backup`, `.env.backup`, `app.ts.orig`, `Home.backup.tsx` (fixtures aside; `redis-backup.js` is a script, not a copy) |
+| P1 | `ai-report-doc` | An agent's report on its own session, committed: `IMPLEMENTATION_SUMMARY.md`, `BUG_FIXES_APPLIED.md`, `INTEGRATION_COMPLETE.md`, `VERCEL_FIX.md` |
+| P1 | `stand-in-comment` | A comment that admits the code is a stand-in: `// In a real application, this would call the API`, `# in production you'd use a proper parser` (examples, docs and tests aside) |
+| P1 | `fake-latency` | A made-up delay for a backend: `// Simulate API call` over `await new Promise(r => setTimeout(r, 1000))`, or `asyncio.sleep(1)  # simulate processing` (mocks, stories and tests aside) |
+| P2 | `prose-ai-phrases` | Three or more in one file: `in today's fast-paced world`, `let's dive in`, `a testament to`, `it's worth noting`, `let that sink in`, `isn't X. It's Y`, `here's the thing`, `plot twist:`, `experts agree`, `without further ado`, `setting the stage for`, `nestled in`, `meticulous`, `Full stop.`, `next-level`, `synergy`, and the `slop-copy` words |
+| P2 | `md-emoji-heading` | A Markdown heading that opens with an emoji, `## 🚀 Getting started`, or three or more bullets that do, `- ✅ Fast` |
+| P2 | `py-undeclared-import` | A Python import no requirements file, `pyproject.toml`, `setup.py`, `setup.cfg` or `Pipfile` declares (once a run; it may be optional) |
+| P2 | `local-path-leak` | A path on someone's own computer: `/Users/<name>/Projects/...`, `/home/<name>/code/...`, `C:\Users\<name>\Documents\...` (stand-in names such as `user` or `runner`, and tests, aside) |
+| P2 | `hedging-comment` | A comment that hopes instead of explains: `// This should work now`, `# hopefully this fixes it`, `# not sure if this is right`, `# you may need to adjust this` (tests aside) |
+| P2 | `change-label-comment` | A comment that labels an edit instead of explaining the code: `// FIX: Removed the status card`, `# NEW: prefer shorter holds`, `// CRITICAL FIX: ...` |
+| P2 | `section-label-comment` | A comment that is only a section label: `// Helper functions`, `# Constants`, `// Error handling`, `// Main logic` (tests aside) |
+| P2 | `emdash-comment` | Three or more code comments in one file with an em dash between words. Few people type one into an editor; models do. Reported once a file |
+| P2 | `done-heading` | A Markdown heading or status line reporting a task done: `### Configuration Applied ✅`, `## Implementation Complete`, `**Status:** ✅ Complete` |
+| P2 | `builder-readme` | An app builder's README, never replaced: `Welcome to your Lovable project`, a `lovable.dev/projects/` or `v0.dev/chat/` link |
+| P2 | `emdash-prose` | Five or more em dashes (or spaced en dashes) between words in one Markdown file. One or two are a writer's choice; a cluster is a rhythm generated docs fall into. Reported once a file |
+| P2 | `bold-label-list` | 25 or more `- **Label:** text` bullets in one Markdown file. Reported once a file |
+| P2 | `title-case-heading` | A Markdown file whose long headings are nearly all In Title Case (four or more, 90% of those with four words or more). Reported once a file |
+| P2 | `mcp-unpinned-server` | An MCP server started with `npx`, `uvx` or `bunx` and no version (`@latest` counts): each start runs whatever the registry serves that day |
+| P2 | `mcp-shell-wrapper` | An MCP server started through a shell: `cmd /c npx ...`, `bash -c ...`, `powershell -Command ...` |
+| P2 | `mcp-auto-approve` | An MCP server's tools approved in advance in a shared config: Gemini's `"trust": true`, `"*"` in `alwaysAllow` (Roo Code, Cline) or `autoApprove` (Kiro), or a pre-approved tool that runs commands or code, executes SQL or writes files (`execute_sql`, `apply_migration`, `run_command`, `write_file`). Read-only tools are fine |
+| P1 | `agent-permission-bypass` | A coding agent's permission prompts turned off for everyone who opens the repo: `"defaultMode": "bypassPermissions"`, `"Bash"` or `"Bash(*)"` allowed outright, or `--dangerously-skip-permissions` in `.claude/settings.json`; `sandbox_mode = "danger-full-access"` in `.codex/config.toml`; `"chat.tools.autoApprove": true` (or the global or any-command terminal form), or an agent extension's `allowedCommands` set to `["*"]` (Roo Code, Kilo Code, Antigravity), in `.vscode/settings.json`; `"Shell(*)"` or `"Shell(**)"` in `.cursor/cli.json` |
+| P1 | `hidden-instruction-char` | An invisible character (zero-width, bidirectional control, Unicode tag) in a file an agent reads as instructions: `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, Cursor and Copilot rules, `SKILL.md`, MCP configs. Tag characters are spelled out in the report. A leading byte order mark, emoji sequences and joiners a script needs are left alone |
+| P1 | `waiver-no-reason` | Only with `--require-reason`: a `tellsweep-ok` waiver that doesn't say why |
+
+## Sites (HTML and CSS)
+
+| Severity | Rule | Catches |
+|---|---|---|
+| P1 | `purple-gradient` | Violet or indigo gradient |
+| P1 | `trust-gradient` | Two-stop blue to cyan gradient |
+| P1 | `ai-default-indigo` | Tailwind indigo or violet (`#6366f1`, `#7c3aed`...) anywhere, tokens included |
+| P1 | `emoji-icon` | Emoji in a heading, button, list item or `*icon*` element |
+| P1 | `left-accent-card` | Rounded box with a colored left border of 2px or more |
+| P0 | `invented-metric` | "10x faster", "99.9% uptime", "zero downtime" |
+| P0 | `filler-copy` | lorem ipsum, "feature one", "placeholder text" |
+| P1 | `instrument-serif-italic` | Italic Instrument Serif, in CSS or a Google Fonts link |
+| P1 | `single-typeface` | One typeface for the whole site (mono faces aside) |
+| P1 | `stock-display-font` | Headlines in Inter, Geist, Space Grotesk, Poppins and the rest of the stock list |
+| P1 | `tight-headline-tracking` | -0.02em or tighter on a headline or text of 32px and up |
+| P1 | `gradient-text` | `background-clip: text` over a gradient |
+| P1 | `caps-tracking` | `text-transform: uppercase` with less than 0.06em letter-spacing |
+| P1 | `long-dash` | Em-dash, or an en-dash with spaces round it, in visible copy, alt or title text |
+| P1 | `slop-copy` | `seamless`, `unlock`, `elevate`, `streamline`, `delve`, `it's not just X, it's Y`... |
+| P1 | `placeholder-image` | Unsplash, picsum, placehold.co and the like |
+| P1 | `clickable-div` | `onclick` on a div, span or other element a keyboard cannot reach, or an `<a>` with no href |
+| P1 | `focus-removed` | `outline: none` or `0` when the site has no `:focus-visible` style anywhere |
+| P1 | `img-no-alt` | `<img>` with no alt attribute (`alt=""` is fine for decoration) |
+| P1 | `zoom-disabled` | `user-scalable=no` or `maximum-scale=1` in the viewport tag |
+| P1 | `reduced-motion` | Any animation on a site with no `prefers-reduced-motion` rule (reported once) |
+| P1 | `nested-cards` | An element with a card class (`card`, `price-card`, `lime__card`) inside another |
+| P1 | `oops-error` | "Oops", "Something went wrong" |
+| P1 | `unverified-claim` | "Trusted by 10,000+ teams", "Join over 5k creators" |
+| P1 | `low-contrast` | `color` and a solid `background` in one rule under 4.5:1 (3:1 for 24px, or bold 18.66px, and up) |
+| P1 | `unnamed-control` | A button or link holding only an icon, with no aria-label or title |
+| P1 | `input-no-label` | A form field with no `<label>`, wrapping label, aria-label or title |
+| P1 | `no-viewport` | A page with a `<head>` and no viewport meta tag |
+| P1 | `paste-blocked` | An `onpaste` that returns false or calls preventDefault |
+| P1 | `no-doctype` | A page (one with `<html>` or `<head>`) that does not start with `<!doctype html>` |
+| P1 | `no-lang` | `<html>` with no `lang` |
+| P1 | `no-title` | A page with no `<title>`, or an empty one |
+| P1 | `duplicate-title` | The same `<title>` on two or more pages |
+| P1 | `duplicate-id` | Two elements on one page with the same `id` |
+| P1 | `bad-json-ld` | A `<script type="application/ld+json">` block that does not parse |
+| P1 | `iframe-no-title` | An `<iframe>` with no `title` (unless it is `aria-hidden`) |
+| P1 | `aria-hidden-focusable` | A link, button, field or `tabindex` element inside (or on) `aria-hidden="true"`, unless it is `inert`, `hidden`, `tabindex="-1"`, or hidden by a plain `.class` or `#id` rule with `visibility: hidden` or `display: none` |
+| P1 | `mixed-content` | A script, stylesheet, image (`src`, `srcset`, `poster`), frame, media file, icon or preload, or a CSS `url()` or `@import`, loaded over `http://` (localhost aside; plain links are fine) |
+| P1 | `noindex-left-on` | A robots, googlebot or bingbot meta tag with `noindex` or `none`, or a robots.txt group for `User-agent: *` holding `Disallow: /` (error pages such as `404.html` and redirect stubs with a meta refresh aside) |
+| P1 | `italic-word-heading` | An `<h1>` to `<h3>` with one word or a short phrase in `<em>`, `<i>` or an italic span, and two or more roman words beside it |
+| P1 | `autoplay-unmuted` | A `<video autoplay>` without `muted` |
+| P1 | `hidden-until-js` | A reveal class (reveal, fade-in, animate, aos, in-view, slide-in) set to `opacity: 0` or `visibility: hidden` with no `html.js`-style scoping, no animation of its own and no `@starting-style` on the site |
+| P1 | `nested-interactive` | A link, button, field, `<details>`, `<label>`, frame or media with controls inside an `<a href>` or a `<button>` |
+| P1 | `list-markup` | A `<ul>` or `<ol>` child other than `<li>`, `<script>` or `<template>`; a `<dl>` child other than `<dt>`, `<dd>` or `<div>` (left-out end tags understood) |
+| P1 | `positive-tabindex` | `tabindex` greater than 0 |
+| P1 | `bad-dir` | A `dir` value other than `ltr`, `rtl` or `auto` |
+| P1 | `role-img-no-name` | An element other than `<img>` or `<svg>` with `role="img"` and no `aria-label`, `aria-labelledby` or `aria-hidden` |
+| P2 | `few-weights` | Three font weights or fewer across the site |
+| P2 | `filler-words` | `basically`, `essentially`, `of course`, `it's worth noting` |
+| P2 | `transition-all` | `transition: all`, or a shorthand that names no property (once a file) |
+| P2 | `hover-scale` | A hover that scales up or lifts something that is not a button |
+| P2 | `decorative-pulse` | An animation that loops forever on something that is not loading or spinning |
+| P2 | `glow-shadow` | A box-shadow or text-shadow that is a colored glow: strong color, 8px blur or more, barely offset |
+| P2 | `status-dot` | A round 3 to 12px colored dot |
+| P2 | `icon-tile` | A 32 to 64px rounded square, centered, with a faint tinted background: the feature-card icon tile |
+| P2 | `glass-everywhere` | `backdrop-filter` on three or more rules |
+| P2 | `vague-button` | A button or link that says Submit, Click here or Tap here |
+| P2 | `heading-skip` | A heading more than one level below the one before it (h1 then h3) |
+| P2 | `input-type` | An email or phone field (by name or id) left as `type="text"` |
+| P2 | `autocomplete-off` | `autocomplete="off"` on a form, or on an email, phone, password, address or person's-name field |
+| P2 | `layout-animation` | A transition or keyframes on top, left, width, height or margin (once a file) |
+| P2 | `huge-z-index` | `z-index` of 9999 or more |
+| P2 | `tiny-text` | Body text (`body`, `p`, `li`, `td`, `dd`, `blockquote`) under 12px |
+| P2 | `tight-line-height` | Body text with line-height under 1.3 |
+| P2 | `vh-height` | `height` or `min-height: 100vh` with no `dvh` or `svh` in the same rule |
+| P2 | `small-target` | A button (`button`, `.btn`, `.close`, `.toggle`...) under 24 by 24px with no padding |
+| P2 | `charset-missing` | No `<meta charset>`, or one after the first 1024 bytes |
+| P2 | `img-no-size` | An `<img>` with a source but no `width` and `height`, no aspect-ratio, and no CSS rule sizing it (by its class, a bare `img` rule, or a `.parent img` rule it sits inside) |
+| P2 | `lazy-first-image` | The first `<img>` on a page with `loading="lazy"` |
+| P2 | `broken-idref` | `for`, `aria-labelledby`, `aria-describedby` or `aria-controls` naming an id not on the page |
+| P2 | `duplicate-description` | The same meta description on two or more pages |
+| P2 | `canonical-mismatch` | A canonical link and `og:url` that name different addresses (a trailing slash aside) |
+| P2 | `font-display` | An `@font-face` with no `font-display` |
+| P2 | `font-not-woff2` | An `@font-face` that downloads a font with no WOFF2 file in its `src` |
+| P2 | `meta-refresh` | A `<meta http-equiv="refresh">` redirect |
+| P2 | `empty-heading` | A heading with no text, unless it has an `id`, a `data-` attribute or `aria-live` (a script fills those) |
+| P2 | `scale-from-zero` | `scale(0)`, `scale(0, 0)`, `scale3d(0, 0, ...)` or `scale: 0` in a transform (`scaleX(0)` for a line that draws in is fine) |
+| P2 | `ease-in-transition` | A `transition` or `transition-timing-function` using `ease-in` (keyframe animations aside) |
+| P2 | `sticky-hover` | `:hover` rules outside `@media (hover: hover)`, `(any-hover: hover)` or `(pointer: fine)` (reported once, with the count) |
+| P2 | `slow-ui-motion` | A transition over 300ms on a control (link, button, field, tab, toggle, tooltip, dropdown), or over 500ms on a menu, drawer, modal, sheet or toast |
+| P2 | `no-description` | A full page with no meta description (error pages and redirect stubs aside) |
+| P2 | `no-canonical` | A full page with no `rel="canonical"` link (error pages and redirect stubs aside) |
+| P2 | `no-og-image` | A full page with no `og:image` (error pages and redirect stubs aside) |
+| P2 | `h1-count` | A full page with no `<h1>`, or more than one (redirect stubs aside) |
+| P2 | `title-length` | A `<title>` under 30 or over 60 characters, an entity counting as one (error pages and redirect stubs aside) |
+| P2 | `generic-image-name` | An `<img>` file named image, img, photo, hero, banner, screenshot, untitled, download, DSC or file (with or without a number), only a number, or an ID |
+| P2 | `robots-sitemap` | A site folder with no `robots.txt` or no `sitemap*.xml` at its root, or a robots.txt with no `Sitemap:` line (checked only when tellsweep is pointed at a folder) |
+| P2 | `focus-fade` | A transition on a `:focus` rule, or any transition that names `outline`, `outline-width`, `outline-offset` or `outline-style` (a utility that only lists `outline-color` among other colors is fine) |
+| P2 | `pure-black-white` | `#000`, `#fff`, `black`, `white` or their `rgb()` as a color outside the `:root` or `html` color variables (once a file) |
+| P2 | `too-many-families` | More than three font families across the site (icon fonts aside) |
+| P2 | `caps-display-leading` | An uppercase headline (or text 32px or larger) with `line-height` under 1 |
+| P2 | `template-punctuation` | Two or more middle dots or bullets joining short meta strings, or an arrow glued after link or button text (`Learn more →`); a back link's leading `←` is fine |
+| P2 | `vw-width` | `width` or `min-width` of exactly `100vw` (`calc(100vw - 32px)` is fine) |
+| P2 | `double-sticky` | Two selectors in one file with `position: sticky; top: 0` (headers inside a dialog, menu or table aside) |
+| P2 | `bounce-easing` | A `transition` whose `cubic-bezier()` has a y value above 1 or below 0 (custom properties resolved) |
+| P2 | `svg-no-label` | An inline `<svg>` or `<canvas>` with no `aria-hidden`, `aria-label`, `<title>` or fallback text (sprites and hidden ones aside) |
+| P2 | `browser-chrome` | A class name for a drawn browser or window bar (`browser-bar`, `traffic-lights`, `window-dots`, `url-pill`) |
+| P2 | `eyebrow-label` | An element classed eyebrow, kicker, overline, pre-title or super-title right before a heading |
+| P2 | `straight-quotes` | Straight double quotes around a phrase in the copy (once a page) |
+| P1 | `fake-urgency` | Invented scarcity or live activity: "only 3 spots left", "12 people are viewing", "limited-time offer", "act now" |
+| P2 | `proof-claim` | A credential or press claim with nothing to back it: "As seen on", "award-winning", five stars, SOC 2, HIPAA compliant, "bank-grade encryption" |
+| P2 | `three-dot-ellipsis` | `...` in the copy (once a page; a shortened hash or address such as `CA 6b7KQs...` aside) |
+| P2 | `tabindex-removed` | `tabindex="-1"` on a link, frame, or enabled button or field that is not hidden (widget roles such as tab, menuitem and option aside) |
+| P2 | `link-as-button` | An `<a>` whose `href` is `#`, empty or `javascript:` (a `download` link a script fills is fine) |
+| P2 | `button-no-type` | A `<button>` with no `type` inside a `<form>` |
+| P2 | `unlabelled-navs` | More than one `<nav>` on a page with at least one unnamed |
+| P2 | `accesskey` | Any `accesskey` attribute |
+| P2 | `generic-alt` | Alt text that is only a type word (image, logo, photo, icon...), starts with "image of" or similar, ends in image, graphic or logo, or is a file name (images hidden with `aria-hidden` aside) |
+| P2 | `new-tab-unannounced` | `target="_blank"` links whose text, label or title does not mention a new tab or window (once a page) |
+| P2 | `doc-link-unannounced` | A link to a `.pdf`, `.doc(x)`, `.xls(x)` or `.ppt(x)` file whose words do not name the format |
+| P2 | `underline-element` | A `<u>` element |
+| P2 | `section-no-heading` | A `<section>` with no heading inside and no `aria-label` or `aria-labelledby` |
+| P2 | `obsolete-element` | center, font, marquee, blink, big, tt, strike, acronym, frame and the other obsolete elements (`<menu>` and `<hgroup>`, current again, aside) |
+| P2 | `fake-disabled` | A button, link or input with a `disabled` class but no `disabled` or `aria-disabled` attribute |
+| P2 | `text-justify` | `text-align: justify` |
