@@ -227,3 +227,47 @@ test('--staged reports only what the next commit adds, as it stands in the index
     assert.equal(run(dir, '--staged', '--fix').status, 2);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('.tellsweeprc.json sets levels, ignores paths and fills in flags; the command line wins', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-rc-'));
+  const runIn = (...a) => spawnSync(process.execPath, [cli, ...a], { encoding: 'utf8', env, cwd: dir });
+  const ids = (...a) => JSON.parse(runIn('.', '--json', ...a).stdout)[0].findings.map((f) => `${f.severity} ${f.id} ${f.file}`).sort();
+  try {
+    mkdirSync(join(dir, 'docs')); mkdirSync(join(dir, 'fixtures'));
+    writeFileSync(join(dir, 'notes.md'), 'I hope this helps!\n');                    // chat-signoff, P1
+    writeFileSync(join(dir, 'docs', 'guide.md'), 'Intro.\n\nI hope this helps!\n');    // turned off under docs/
+    writeFileSync(join(dir, 'fixtures', 'bad.md'), 'I hope this helps!\n');           // ignored
+    writeFileSync(join(dir, 'app.js'), '// Helper functions\nrun();\n');              // section-label-comment, P2 -> P1
+    writeFileSync(join(dir, '.tellsweeprc.json'), JSON.stringify({
+      failOn: 'P1', format: 'json', ignore: ['fixtures/'],
+      rules: { 'section-label-comment': 'P1' },
+      overrides: [{ files: ['docs/**'], rules: { 'chat-signoff': 'off' } }],
+    }));
+    assert.deepEqual(ids(), ['P1 chat-signoff notes.md', 'P1 section-label-comment app.js']);
+    assert.equal(runIn('.').status, 1, 'failOn P1 from the file');
+    assert.equal(runIn('.', '--fail-on', 'none').status, 0, 'the flag wins');
+    assert.doesNotThrow(() => JSON.parse(runIn('.').stdout), 'format json from the file');
+    assert.equal(ids('--no-config').length, 4);
+
+    // --fix leaves a rule that the config turns off alone
+    writeFileSync(join(dir, 'docs', 'guide.md'), 'Certainly! Here is the guide.\n\nIntro.\n');
+    writeFileSync(join(dir, '.tellsweeprc.json'), JSON.stringify({ overrides: [{ files: ['docs/'], rules: { 'chat-preamble': 'off' } }] }));
+    writeFileSync(join(dir, 'notes.md'), 'Certainly! Here is the note.\n\nBody.\n');
+    runIn('.', '--fix');
+    assert.match(readFileSync(join(dir, 'docs', 'guide.md'), 'utf8'), /^Certainly/);
+    assert.equal(readFileSync(join(dir, 'notes.md'), 'utf8'), 'Body.\n');
+
+    // mistakes stop the run instead of quietly turning a check off
+    for (const bad of [{ rules: { 'chat-signof': 'off' } }, { failon: 'P1' }, { rules: { 'chat-signoff': 'P4' } }, { overrides: [{ rules: {} }] }]) {
+      writeFileSync(join(dir, '.tellsweeprc.json'), JSON.stringify(bad));
+      const r = runIn('.');
+      assert.equal(r.status, 2, JSON.stringify(bad));
+      assert.match(r.stderr, /\.tellsweeprc\.json has a problem/);
+    }
+    writeFileSync(join(dir, '.tellsweeprc.json'), '{ not json');
+    assert.equal(runIn('.').status, 2);
+    assert.equal(runIn('.', '--config', 'missing.json').status, 2);
+    writeFileSync(join(dir, 'strict.json'), JSON.stringify({ failOn: 'P2' }));
+    assert.equal(runIn('.', '--config', 'strict.json').status, 1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

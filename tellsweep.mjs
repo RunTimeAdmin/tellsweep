@@ -10,13 +10,14 @@
 // The checks live in src/: site.mjs holds the HTML and CSS checks, src/rules/ holds the ones that read one file
 // at a time. CONTRIBUTING.md says how to add one.
 import { readFileSync, readdirSync, statSync, lstatSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
-import { join, relative, basename } from 'node:path';
+import { join, relative, basename, resolve, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { RULES, lint, lintSite, lintFiles, fixFiles, isSiteFile, fileRules } from './src/engine.mjs';
 import { sarif, makeBaseline, baselineFilter } from './src/report-formats.mjs';
+import { ignoreMatcher, configProblems, levelFor } from './src/config.mjs';
 
-export { RULES, lint, lintSite, lintFiles, fixFiles };
+export { RULES, lint, lintSite, lintFiles, fixFiles, ignoreMatcher };
 
 /* the files git would commit under a folder (tracked, or new and not ignored); null when it is not a git checkout */
 function gitFiles(dir) {
@@ -28,19 +29,7 @@ function gitFiles(dir) {
    node_modules. Other files go to the rules in src/rules/ that ask for them, minus what .gitignore leaves out and
    anything over 1 MB (generated); dot folders only for rules marked dotfiles, since that is where tools keep state. */
 /* .tellsweepignore at the folder's root: paths tellsweep skips, such as test fixtures full of tells on purpose.
-   One pattern a line, relative to that root; # starts a comment; * matches within a folder name, ** across
-   folders, and a trailing / or a plain folder name skips everything under it. */
-export function ignoreMatcher(text) {
-  const res = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => {
-    const body = l.replace(/^\//, '').replace(/\/$/, '').replace(/[.+^${}()|[\]\\]/g, '\\$&')
-      .replace(/\*\*\/?/g, '\0').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]').replace(/\0/g, '.*');
-    return new RegExp(`^${body}(?:/|$)`);
-  });
-  return (rel) => res.some((re) => re.test(rel));
-}
-
-/* staged: with --staged, a function that gives a file's text as it stands in git's index (what the commit will hold),
-   or undefined for a file that isn't staged */
+   One pattern a line, relative to that root (src/config.mjs reads the patterns). */
 function targetFiles(target, staged) {
   const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..');
   const read = (p, rel) => staged?.(rel) ?? readFileSync(p, 'utf8');
@@ -121,6 +110,8 @@ const USAGE = `tellsweep <folder or file>... [options]
   --max-warnings <n>
                    also exit 1 when more than n findings are below the --fail-on level: the way to
                    hold the line on an old repository while the count comes down
+  --config <file>  read settings from this file instead of ./.tellsweeprc.json (flags still win)
+  --no-config      ignore ./.tellsweeprc.json
   --list-rules     every rule: its severity, id and what it catches (--format json for JSON)
   --explain <rule> what one rule catches and how to fix it`;
 
@@ -172,9 +163,9 @@ function indexReader(target, changed) {
 }
 
 /* --fix: write the cleaned files and untrack committed tool files. Returns lines for the report. */
-function applyFixes(target, files, findings, dryRun, requireReason) {
+function applyFixes(target, files, findings, dryRun, requireReason, rulesOn) {
   const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..'), notes = [];
-  for (const f of fixFiles(files, { requireReason })) {
+  for (const f of files.flatMap((file) => fixFiles([file], { requireReason, rules: rulesOn(file.path) }))) {
     notes.push(`${dryRun ? 'would clean' : 'cleaned'} ${f.path} (${f.removed} removed)`);
     if (!dryRun) writeFileSync(join(root, f.path), f.text);
   }
@@ -205,8 +196,10 @@ if (process.argv[1] && isMain()) main();
 // down a pipe (macOS drops long JSON that way)
 function main() {
   const args = process.argv.slice(2), targets = [];
-  let format = 'text', failOn = 'P0', fix = false, dryRun = false, changedRef = null, staged = false, requireReason = false, bad = null;
+  // null: not on the command line, so .tellsweeprc.json or the default decides
+  let format = null, failOn = null, fix = false, dryRun = false, changedRef = null, staged = false, requireReason = null, bad = null;
   let baselineFile = null, writeBaseline = null, listRules = false, explain = null, output = null, maxWarnings = null;
+  let configFile = null, noConfig = false;
   for (let i = 0; i < args.length; i++) {
     const a = args[i], value = () => (a.includes('=') ? a.split('=')[1] : args[++i]);
     if (a === '--json') format = 'json';
@@ -221,12 +214,32 @@ function main() {
     else if (a.startsWith('--baseline')) baselineFile = value();
     else if (a.startsWith('--output')) output = value();
     else if (a.startsWith('--max-warnings')) maxWarnings = value();
+    else if (a === '--no-config') noConfig = true;
+    else if (a.startsWith('--config')) configFile = value();
     else if (a === '--list-rules') listRules = true;
     else if (a.startsWith('--explain')) explain = value() ?? '';
     else if (a === '--help' || a === '-h') { console.log(USAGE); process.exit(0); }
     else if (a.startsWith('--')) bad = `unknown option ${a}`;
     else targets.push(a);
   }
+  if (configFile === undefined || configFile === '') bad = '--config needs a file name';
+  if (configFile && noConfig) bad = '--config and --no-config: pick one';
+  // .tellsweeprc.json: fills in what the command line left out
+  let config = {};
+  const configPath = noConfig || bad ? null : configFile ?? (existsSync('.tellsweeprc.json') ? '.tellsweeprc.json' : null);
+  if (configPath) {
+    try { config = JSON.parse(readFileSync(configPath, 'utf8')); } catch (e) {
+      console.error(`tellsweep: can't read ${configPath} (${e.code === 'ENOENT' ? 'no such file' : e.message})`); process.exit(2);
+    }
+    const problems = configProblems(config, (id) => !!RULES[id]);
+    if (problems.length) { console.error(`tellsweep: ${configPath} has ${problems.length === 1 ? 'a problem' : 'problems'}:\n${problems.map((p) => '  ' + p).join('\n')}`); process.exit(2); }
+  }
+  const configDir = resolve(configPath ? dirname(configPath) : '.');
+  format ??= config.format ?? 'text';
+  failOn ??= config.failOn ?? 'P0';
+  requireReason ??= config.requireReason ?? false;
+  if (maxWarnings === null && config.maxWarnings !== undefined) maxWarnings = config.maxWarnings;
+  if (baselineFile === null && config.baseline && !writeBaseline) baselineFile = resolve(configDir, config.baseline);
   if (!['text', 'json', 'github', 'sarif'].includes(format)) bad = `--format is text, json, github or sarif, not ${format}`;
   if (listRules) {
     const rows = Object.entries(RULES).map(([id, [severity, what, fix]]) => ({ id, severity, what, fix }))
@@ -264,7 +277,19 @@ function main() {
   // a finding's path as seen from where tellsweep runs: the target folder, then the file inside it
   const prefixOf = (t) => (statSync(t).isDirectory() ? t : join(t, '..')).split('\\').join('/').replace(/^\.\/|\/$/g, '') || '.';
   const all = [];
-  const scan = (t, staged) => { const files = targetFiles(t, staged); return { files, findings: lint(files, { root: files.some((f) => /\.html?$/i.test(f.path)) ? siteRoot(t) : undefined, requireReason }) }; };
+  // the config's ignore list and rule levels, for paths relative to the config's folder
+  const ignoredByConfig = config.ignore ? ignoreMatcher(config.ignore) : () => false, level = levelFor(config);
+  const fromConfig = (t, file) => relative(configDir, resolve(statSync(t).isDirectory() ? t : join(t, '..'), file)).split('\\').join('/');
+  const scan = (t, staged) => {
+    const files = targetFiles(t, staged).filter((f) => !ignoredByConfig(fromConfig(t, f.path)));
+    const findings = lint(files, { root: files.some((f) => /\.html?$/i.test(f.path)) ? siteRoot(t) : undefined, requireReason })
+      .map((f) => { const l = level(f.id, f.file ? fromConfig(t, f.file) : null); return l === undefined ? f : { ...f, severity: l }; })
+      .filter((f) => f.severity !== 'off')
+      .sort((a, b) => LEVEL[a.severity] - LEVEL[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));
+    return { files, findings };
+  };
+  // --fix: only the rules that run on each file, after the config's levels
+  const rulesOn = (t, path) => fileRules.filter((r) => level(r.id, fromConfig(t, path)) !== 'off');
   for (const t of targets) {
     const changed = changedRef ? changedLines(t, changedRef) : staged ? changedLines(t, null) : null;
     if (changedRef && !changed) { console.error(`tellsweep: can't compare ${t} with ${changedRef} (is it a git checkout with that ref fetched?)`); process.exit(2); }
@@ -276,7 +301,7 @@ function main() {
     if (known) { const before = findings.length; findings = findings.filter((f) => known(f, prefixOf(t))); dropped = before - findings.length; }
     let fixed = [];
     if (fix) {
-      fixed = applyFixes(t, files, findings, dryRun, requireReason);
+      fixed = applyFixes(t, files, findings, dryRun, requireReason, (path) => rulesOn(t, path));
       if (!dryRun && fixed.length) { ({ files, findings } = scan(t)); findings = findings.filter(only); if (known) { const k = baselineFilter(baseline); findings = findings.filter((f) => k(f, prefixOf(t))); } }
     }
     all.push({ target: t, prefix: prefixOf(t), files: files.length, findings, ...(fix ? { fixed } : {}), ...(known ? { inBaseline: dropped } : {}) });

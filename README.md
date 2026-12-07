@@ -37,6 +37,7 @@ node tellsweep.mjs <folder or file>...        # from a clone
 | `--baseline <file>` | Leave out findings the baseline already has, so CI fails only on new ones. Findings match by rule, file and text, not line number, so moving code around doesn't make them new. P0 findings always show. Run with the same path you wrote the baseline with |
 | `--output <file>` | Write the report to a file instead of the screen, in whichever `--format` you chose. Saves fighting with shell redirection on Windows |
 | `--max-warnings <n>` | Also exit 1 when more than `n` findings sit below the `--fail-on` level (with `--fail-on none`, every finding counts). Set it to today's count and lower it as you clean up, so the number can only go down |
+| `--config <file>` / `--no-config` | Read settings from another file than `./.tellsweeprc.json`, or from none. See [Sharing settings](#sharing-settings-with-your-team) |
 | `--list-rules` | Every rule with its severity and what it catches (`--format json` for JSON) |
 | `--explain <rule>` | What one rule catches and how to fix it |
 | `--staged` | Report only what the next commit adds: staged lines, read from git's index. For a pre-commit hook; see [Before each commit](#before-each-commit) |
@@ -74,6 +75,34 @@ For GitHub code scanning, write SARIF and upload it:
 
 Findings show as annotations on the pull request. A full workflow is in
 [examples/tellsweep.yml](examples/tellsweep.yml).
+
+### Sharing settings with your team
+
+Put a `.tellsweeprc.json` where you run tellsweep (usually the repository root) and local runs, the pre-commit
+hook and CI all use the same settings. A flag on the command line wins over the file.
+
+```json
+{
+  "failOn": "P1",
+  "maxWarnings": 20,
+  "baseline": ".tellsweep-baseline.json",
+  "requireReason": true,
+  "ignore": ["fixtures/", "**/*.snap"],
+  "rules": { "emdash-prose": "off", "title-case-heading": "P1" },
+  "overrides": [{ "files": ["docs/**"], "rules": { "bold-label-list": "off" } }]
+}
+```
+
+| Setting | What it does |
+|---|---|
+| `failOn`, `format`, `maxWarnings`, `baseline`, `requireReason` | The same as the flags of those names |
+| `ignore` | Paths to skip, written the way `.tellsweepignore` lines are |
+| `rules` | A rule's level everywhere: `P0`, `P1`, `P2`, or `"off"`. A rule that's off is also left alone by `--fix` |
+| `overrides` | Levels for some paths only. A later override wins over an earlier one, and both win over `rules` |
+
+Paths are relative to the folder the file is in. A misspelt setting or rule name stops the run with a message,
+so a typo can't quietly turn a check off. `--config <file>` reads another file; `--no-config` ignores it. The
+Action reads it too, since it runs from the repository root.
 
 ### Before each commit
 

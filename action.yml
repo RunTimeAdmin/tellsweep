@@ -9,8 +9,10 @@ inputs:
     description: Folder or file to check, relative to the repository root
     default: .
   fail-on:
-    description: Fail the step on a finding at this level or worse (P0, P1, P2 or none)
-    default: P0
+    description: >
+      Fail the step on a finding at this level or worse (P0, P1, P2 or none). Empty means failOn from
+      .tellsweeprc.json, or P0.
+    default: ''
   changed-only:
     description: >
       On a pull request, report only the lines it changes (needs actions/checkout with fetch-depth 0).
@@ -44,7 +46,8 @@ runs:
         TELLSWEEP_MAX_WARNINGS: ${{ inputs.max-warnings }}
       # findings show as annotations on the pull request's changed lines
       run: |
-        args=("$TELLSWEEP_PATH" --format github --fail-on "$TELLSWEEP_FAIL_ON")
+        args=("$TELLSWEEP_PATH" --format github)
+        if [ -n "$TELLSWEEP_FAIL_ON" ]; then args+=(--fail-on "$TELLSWEEP_FAIL_ON"); fi
         if [ "$TELLSWEEP_REQUIRE_REASON" = "true" ]; then args+=(--require-reason); fi
         if [ -n "$TELLSWEEP_BASELINE" ]; then args+=(--baseline "$TELLSWEEP_BASELINE"); fi
         if [ -n "$TELLSWEEP_MAX_WARNINGS" ]; then args+=(--max-warnings "$TELLSWEEP_MAX_WARNINGS"); fi
