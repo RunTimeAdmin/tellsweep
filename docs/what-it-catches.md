@@ -51,7 +51,8 @@ what `--fix` does with it; `tellsweep --explain <rule>` prints one entry.
 ## Sites (HTML and CSS)
 
 `purple-gradient`, `trust-gradient`, `gradient-text`, `left-accent-card` and `glow-shadow` also read Tailwind classes
-in components (`.jsx`, `.tsx`, `.vue`, `.svelte`, `.astro`) and HTML; see [usage.md](usage.md#what-it-reads).
+in components (`.jsx`, `.tsx`, `.vue`, `.svelte`, `.astro`) and HTML. In React components the copy rules and
+`emoji-icon` read the JSX text too, and the gradient rules read inline styles; see [usage.md](usage.md#what-it-reads).
 
 | Severity | Rule | Catches |
 |---|---|---|

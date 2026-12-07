@@ -2,6 +2,7 @@
 import { SITE_RULES, SITE_SINCE, lintSite, lineOf, clip } from './site.mjs';
 import fileRules from './rules/index.mjs';
 import { lintClasses, isClassFile } from './site-classes.mjs';
+import { lintJsx, isJsxFile } from './site-jsx.mjs';
 import { keeper as waiverKeeper, waivers, hasReason, MIN_REASON_WORDS } from './waivers.mjs';
 
 export const SEVERITIES = ['P0', 'P1', 'P2'];
@@ -128,6 +129,9 @@ export function lint(files, { root, rules = fileRules, requireReason = false, ti
   const classed = files.filter((f) => isClassFile(f.path) || /\.html?$/i.test(f.path));
   const startClasses = timings ? performance.now() : 0;
   const classFindings = classed.length ? lintClasses(classed, { requireReason }) : [];
+  // the copy and inline styles in React components (src/site-jsx.mjs)
+  const jsx = files.filter((f) => isJsxFile(f.path));
+  if (jsx.length) classFindings.push(...lintJsx(jsx, { requireReason }));
   if (timings && classed.length) { const t = timings.get('(site checks)') || { ms: 0, files: 0 }; t.ms += performance.now() - startClasses; t.files += classed.filter((f) => isClassFile(f.path)).length; timings.set('(site checks)', t); }
   const all = [...siteFindings, ...classFindings, ...lintFiles(files, { rules, requireReason, timings })];
   if (requireReason) all.push(...bareWaivers(files, rules));
