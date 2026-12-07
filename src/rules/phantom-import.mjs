@@ -8,6 +8,10 @@ import { project, NPM_MANIFEST, TS_CONFIG } from '../manifests.mjs';
 
 const JS = /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/i;
 
+// Docusaurus (@theme/, @site/, @generated/), VuePress (@temp/), Qwik City (@qwik-city-plan) and k6 (k6/http) provide
+// these at build or run time; they are never in a package.json.
+const VIRTUAL = /^(?:@theme(?:-original|-init)?\/|@site\/|@generated\/|@temp\/|@qwik-city-|k6(?:\/|$))/;
+
 const pkgOf = (spec) => (spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]);
 const NODE = new Set([...builtinModules, ...builtinModules.map((m) => m.split('/')[0]), 'bun', 'electron']);
 
@@ -26,6 +30,7 @@ function jsPhantom(file, p) {
   for (const imp of jsImports(file.text)) {
     const s = imp.spec;
     if (/^[./]|:|^[@~#$]\/|^[~#$]/.test(s)) continue; // relative, node:, virtual:, and the usual path aliases
+    if (VIRTUAL.test(s)) continue; // modules a framework or runtime makes up at build time
     if (p.aliases.some((a) => a && s.startsWith(a))) continue;
     const pkg = pkgOf(s);
     if (NODE.has(pkg) || NODE.has(s) || p.npm.has(pkg) || p.npm.has(`@types/${pkg.replace(/^@/, '').replace('/', '__')}`)) continue;

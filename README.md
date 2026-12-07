@@ -266,7 +266,15 @@ yourself with `node bench/corpus.mjs --check`. The first run makes shallow clone
 still dated and leans toward big, well-kept projects, so treat a low count as evidence rather than proof.
 Pull requests that add releases to `bench/corpus.json` are welcome.
 
-Then the other direction: does a tell show up in AI-built code at all? The eight rules from `backup-file` to `builder-readme` in the table below were mined from 139 public repos tied to an AI
+Then the other direction: does a tell show up in AI-built code at all? `bench/ai-sample.mjs` runs every rule over
+200 public repos with an AI-builder marker committed (a root `CLAUDE.md` or `AGENTS.md`, `.cursorrules`, Lovable,
+Bolt and the like), pinned to a commit each. 166 of the 200 trip at least one tell rule; 9 of the 21 human releases
+do. [docs/ai-sample.md](docs/ai-sample.md) has the rate for every rule on both sides, with the site rules split into
+look and copy signals (`decorative-pulse`, `glow-shadow`, `left-accent-card`: common on AI-built sites, absent from
+the human ones) and accessibility and search checks (common on both, as they should be). It also names the look
+rules that don't separate the two at all.
+
+The rule-by-rule history goes back further. The eight rules from `backup-file` to `builder-readme` in the table below were mined from 139 public repos tied to an AI
 builder (a committed `.cursorrules`, `.windsurfrules` or root `CLAUDE.md`, a Lovable or Bolt project, or commits
 co-authored by Claude). Each fires in 6 to 41 of those repos (4% to 29%), and none fires anywhere in the 8 releases above or
 in five more from before 2022 (create-react-app 4.0.3, Excalidraw 0.10.0, FastAPI 0.65.0, Gin 1.7.0, Next.js
@@ -511,7 +519,7 @@ change anything: "the door is unlocked" in a bar's opening hours is not marketin
 - `src/config.mjs`: reads and checks `.tellsweeprc.json`, and the path patterns it shares with `.tellsweepignore`.
 - `src/report-formats.mjs`: SARIF output and the baseline file.
 - `action.yml` and `.pre-commit-hooks.yaml`: the GitHub Action and the pre-commit hook.
-- `bench/`: the before-and-after samples and the human-code corpus check (see How well it works).
+- `bench/`: the before-and-after samples, the human-code corpus check and the AI-built sample (see How well it works).
 - `scripts/sync-version.mjs`: keeps the version in the README's examples in step on `npm version`.
 - `scripts/make-schema.mjs` and `scripts/make-rule-index.mjs`: write `.tellsweeprc.schema.json` and `docs/rules.md`
   from the rule catalog (tests fail when either is out of date).

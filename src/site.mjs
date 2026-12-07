@@ -13,6 +13,17 @@ import { keeper } from './waivers.mjs';
 // id: [severity, what it is, what to do]
 // the release that added each site rule, when later than 0.1.0 (the first release had all the others)
 export const SITE_SINCE = {};
+// The site rules that look for the stock generated look and copy, as opposed to accessibility, search and HTML
+// quality. These are signals, not proof: human designers use gradients and tracked caps too. bench/ai-sample.mjs and
+// docs/precision.md report the two groups apart, since they are wrong in different ways.
+export const SITE_LOOK = new Set([
+  'ai-default-indigo', 'emoji-icon', 'filler-copy', 'instrument-serif-italic', 'invented-metric', 'left-accent-card',
+  'purple-gradient', 'trust-gradient', 'caps-tracking', 'fake-urgency', 'gradient-text', 'italic-word-heading',
+  'long-dash', 'nested-cards', 'placeholder-image', 'single-typeface', 'slop-copy', 'stock-display-font',
+  'tight-headline-tracking', 'unverified-claim', 'bounce-easing', 'browser-chrome', 'decorative-pulse',
+  'eyebrow-label', 'filler-words', 'glass-everywhere', 'glow-shadow', 'hover-scale', 'icon-tile', 'proof-claim',
+  'status-dot', 'template-punctuation', 'oops-error', 'few-weights', 'scale-from-zero',
+]);
 
 export const SITE_RULES = {
   'purple-gradient': ['P0', 'Violet or indigo gradient, the stock AI palette.', 'Use a flat surface or one brand color.'],
