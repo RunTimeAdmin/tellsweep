@@ -30,7 +30,10 @@
     "dotenv",
     "accessibility",
     "seo",
-    "markdown"
+    "markdown",
+    "mcp",
+    "ai-agents",
+    "pre-commit"
   ],
   "type": "module",
   "bin": {

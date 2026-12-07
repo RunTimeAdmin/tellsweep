@@ -115,3 +115,10 @@ tellsweep only ever removes debris. It never rewrites copy or design, because th
 That's why `emoji-log` and `md-emoji-heading` have no `remove()`: taking an emoji out changes what people read.
 Committed files are never deleted either: `--fix` untracks `ai-tool-file` and `committed-env-file` hits and adds
 them to `.gitignore`. Every `remove()` needs a test that shows what it removes and what it leaves alone.
+
+## Cutting a release (maintainers)
+
+`npm version minor` (or `patch`) bumps `package.json`, runs `scripts/sync-version.mjs` so the README and
+`examples/tellsweep.yml` pin the new tag, then commits and tags. Push with `git push --follow-tags`, run
+`npm publish`, and create the GitHub release for the tag. `test/version.test.mjs` fails if the pins and
+`package.json` ever disagree.
