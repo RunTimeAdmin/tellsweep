@@ -1,0 +1,33 @@
+name: Bug
+description: tellsweep crashed, missed something it says it catches, or --fix changed the wrong thing
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what you got instead. Paste the output.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: A file that shows it
+      description: The smallest file or folder that makes it happen, or a link to a public repository. Remove anything private.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: tellsweep version
+      description: The output of tellsweep --version.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Node version and operating system
+      placeholder: Node 22, Windows 11
+    validations:
+      required: true

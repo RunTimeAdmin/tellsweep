@@ -1,0 +1,34 @@
+name: False alarm
+description: tellsweep flagged something a person wrote on purpose
+title: "False alarm: "
+labels: ["false alarm"]
+body:
+  - type: input
+    id: rule
+    attributes:
+      label: Which rule?
+      description: The rule id from the report, such as section-label-comment.
+    validations:
+      required: true
+  - type: textarea
+    id: snippet
+    attributes:
+      label: What it flagged
+      description: The lines it flagged, with a few lines around them, or a link to the file. Remove anything private.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it's fine
+      description: What the text is for, and whether a person or a tool wrote it.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: tellsweep version
+      description: The output of tellsweep --version.
+    validations:
+      required: true

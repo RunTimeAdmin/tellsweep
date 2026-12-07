@@ -81,7 +81,44 @@ test('--fail-on sets the exit code; bad options exit 2', () => {
     assert.equal(run(dir, '--fail-on', 'P9').status, 2);
     assert.equal(run(dir, '--wat').status, 2);
     assert.equal(run(dir, '--fix', '--changed', 'main').status, 2);
-    assert.equal(run().status, 2);
+    assert.equal(run(join(dir, 'no-such-folder')).status, 2);
+    assert.equal(run(dir, '-x').status, 2);
+    // with nothing after it, tellsweep checks the folder it runs in
+    const bare = spawnSync(process.execPath, [cli, '--fail-on', 'P1'], { encoding: 'utf8', env, cwd: dir });
+    assert.equal(bare.status, 1);
+    assert.match(bare.stdout, /notes\.md:1/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('usage mistakes say what went wrong in one line, on stderr; --version prints the version', () => {
+  const r = run('.', '--wat');
+  assert.equal(r.stdout, '');
+  assert.match(r.stderr, /^tellsweep: unknown option --wat\nRun tellsweep --help/);
+  const missing = run('no-such-folder');
+  assert.match(missing.stderr, /no file or folder called no-such-folder/);
+  assert.doesNotMatch(missing.stderr, /at |ENOENT/, 'no stack trace');
+  const version = JSON.parse(readFileSync(join(dirname(cli), 'package.json'), 'utf8')).version;
+  assert.equal(run('--version').stdout.trim(), version);
+  assert.equal(run('-v').stdout.trim(), version);
+});
+
+test('files saved on Windows: CRLF line ends and a byte-order mark are read the same, and --fix keeps them', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-cli-'));
+  const crlf = (s) => s.replace(/\n/g, '\r\n');
+  try {
+    writeFileSync(join(dir, 'README.md'), crlf('Certainly! Here is the README you asked for.\n\n# Tool\n\nIt ships fast.\n'));
+    writeFileSync(join(dir, 'NOTES.md'), '\uFEFF' + crlf('Here is the updated plan:\n\n- ship it\n'));
+    writeFileSync(join(dir, 'app.js'), crlf('// ── Routes ──────────\napp.get("/", h);\n'));
+    mkdirSync(join(dir, '.claude'));
+    writeFileSync(join(dir, '.claude', 'settings.json'), '\uFEFF' + crlf('{\n  "permissions": { "defaultMode": "bypassPermissions" }\n}\n'));
+    const ids = JSON.parse(run(dir, '--json').stdout)[0].findings.map((f) => `${f.id} ${f.file}:${f.line}`).sort();
+    assert.deepEqual(ids, ['agent-permission-bypass .claude/settings.json:2', 'box-drawing-divider app.js:1', 'chat-preamble NOTES.md:1', 'chat-preamble README.md:1']);
+    run(dir, '--fix');
+    assert.equal(readFileSync(join(dir, 'README.md'), 'utf8'), crlf('# Tool\n\nIt ships fast.\n'));
+    assert.equal(readFileSync(join(dir, 'NOTES.md'), 'utf8'), '\uFEFF' + crlf('- ship it\n'));
+    assert.equal(readFileSync(join(dir, 'app.js'), 'utf8'), crlf('// Routes\napp.get("/", h);\n'));
+    writeFileSync(join(dir, '.tellsweeprc.json'), '\uFEFF{ "failOn": "none" }'); // PowerShell 5 writes UTF-8 with a BOM
+    assert.equal(spawnSync(process.execPath, [cli, '.'], { encoding: 'utf8', env, cwd: dir }).status, 0);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
