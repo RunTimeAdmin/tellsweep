@@ -3,6 +3,8 @@
 // before it commits and tags, so the new tag's README already points at the new tag.
 //   node scripts/sync-version.mjs          rewrite the examples to package.json's version
 //   node scripts/sync-version.mjs --check  only report; exit 1 if any is out of step (the tests run this)
+// It also turns CHANGELOG.md's "## Unreleased" heading into the new release's, with today's date, and opens a fresh
+// Unreleased section above it.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +15,16 @@ const PIN = /RunTimeAdmin\/tellsweep@v\d+\.\d+\.\d+/g;
 // the pre-commit example's `rev:` line, which sits right under the repository URL
 const REV = /(repo: https:\/\/github\.com\/RunTimeAdmin\/tellsweep\n\s*rev: )v\d+\.\d+\.\d+/g;
 
+const CHANGELOG = join(root, 'CHANGELOG.md');
+const released = (text, version) => text.includes(`## [${version}]`);
+
+/* CHANGELOG.md with its Unreleased section named for this release, or the text unchanged if there is nothing to do */
+export function releaseChangelog(text, version, date = new Date().toISOString().slice(0, 10)) {
+  if (released(text, version) || !/^## Unreleased$/m.test(text)) return text;
+  const head = `## [${version}](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v${version}) - ${date}`;
+  return text.replace(/^## Unreleased$/m, `## Unreleased\n\n${head}`);
+}
+
 export function stale(version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version) {
   const want = `RunTimeAdmin/tellsweep@v${version}`, out = [];
   for (const f of FILES) {
@@ -20,6 +32,7 @@ export function stale(version = JSON.parse(readFileSync(join(root, 'package.json
     for (const m of text.matchAll(PIN)) if (m[0] !== want) out.push({ file: f, found: m[0], want });
     for (const m of text.matchAll(REV)) if (!m[0].endsWith(`v${version}`)) out.push({ file: f, found: m[0].split('rev: ')[1], want: `rev: v${version}` });
   }
+  if (!released(readFileSync(CHANGELOG, 'utf8'), version)) out.push({ file: 'CHANGELOG.md', found: 'no section', want: `## [${version}]` });
   return out;
 }
 
@@ -35,5 +48,7 @@ if (isMain) {
       const p = join(root, f), text = readFileSync(p, 'utf8'), next = text.replace(PIN, `RunTimeAdmin/tellsweep@v${version}`).replace(REV, `$1v${version}`);
       if (next !== text) { writeFileSync(p, next); console.log(`${f}: now pins v${version}`); }
     }
+    const log = readFileSync(CHANGELOG, 'utf8'), next = releaseChangelog(log, version);
+    if (next !== log) { writeFileSync(CHANGELOG, next); console.log(`CHANGELOG.md: Unreleased is now ${version}`); }
   }
 }

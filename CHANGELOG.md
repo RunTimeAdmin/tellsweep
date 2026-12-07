@@ -1,0 +1,104 @@
+# Changelog
+
+<!-- tellsweep-ok-file ai-self-reference chat-preamble chat-signoff chatgpt-citation: release notes quote the tells each rule catches -->
+
+Every release of tellsweep, newest first. Rule counts are the tell rules for code, docs, repos and agent files;
+the 115 site rules for HTML and CSS have been there since 0.1.0. The full list is in [docs/rules.md](docs/rules.md).
+
+Add a line under Unreleased with each change people will notice. `npm version` turns that heading into the new
+release's (scripts/sync-version.mjs).
+
+## Unreleased
+
+- `bench/ai-sample.mjs` and [docs/ai-sample.md](docs/ai-sample.md): how often each rule fires on 200 AI-built repos,
+  next to the human releases, with the site rules split into look and copy signals and accessibility and search checks.
+- `phantom-import` skips build-time modules from Docusaurus, VuePress, Qwik City and k6.
+- `--format junit`: JUnit XML for GitLab, Jenkins, Azure Pipelines and CircleCI test reports. Findings at the
+  `--fail-on` level are failed tests; the rest pass with their text attached.
+- `--rules <folder>` (and the Action's `rules` input) adds a team's own rules, one `.mjs` file each, without a fork.
+- The GitHub Action takes a `config` input: a `.tellsweeprc.json` other than the one at the repository root, for
+  monorepos with settings per package.
+- `npm version` also keeps the README's pre-commit `rev:` in step with the release.
+
+## [0.9.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.9.0) - 2026-12-07: rule index and measured precision
+
+- Every rule now has a category and the release it arrived in. `--list-rules` shows the category and
+  `--category <name>` filters by it. `--explain` says more. SARIF results link to the rule's docs.
+- `docs/rules.md`: a generated index of every rule.
+- The human-code benchmark grew from 8 releases to 21 (13,263 files, now covering PHP, Ruby, C#, Kotlin, Java, Swift,
+  Scala, Elixir, Lua, Dart and C). It runs on every pull request.
+- Fewer false alarms: private-key samples in tests, docs and doc comments, PEM headers with no key, doc-comment URL
+  examples, generator templates, wrapped comment sentences and built bundles no longer fire.
+- `docs/precision.md`: how often each rule fires on human code (97 findings across the 21 releases, none P0), what
+  each finding was, and the false alarms we kept on purpose.
+
+## [0.8.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.8.0) - 2026-12-07: stdin, quiet mode, config schema
+
+- `--quiet` (`-q`) prints the findings only, with no headers, counts or explanations.
+- `--stdin --stdin-filename <path>` lints text piped in, for editors.
+  `--stats` reports time per rule.
+- `.tellsweeprc.schema.json`: add `"$schema"` to your config for editor autocomplete and checking.
+- `agent-permission-bypass` catches `"*"` in an `allowedCommands` list (Roo Code, Cline-style settings).
+- The README lists the ideas we checked and left out, with the evidence.
+
+## [0.7.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.7.0) - 2026-12-07: config file, pre-commit hook, wider agent pack
+
+- `.tellsweeprc.json`: shared settings, per-rule levels (or "off") and per-path overrides. The command line wins.
+- `--staged` and a pre-commit hook (`.pre-commit-hooks.yaml`).
+- `--output <file>` and `--max-warnings <n>`.
+- `agent-permission-bypass` reads `.vscode/settings.json` and `.cursor/cli.json`; new `mcp-auto-approve` (P2);
+  Replit's `.local/` state in `ai-tool-file` (37 tell rules).
+- The README's Action examples now pin the current release and stay in step on `npm version`.
+- The Action's `fail-on` default is now empty, so a config file's setting applies.
+
+## [0.6.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.6.0) - 2026-12-07: agent permission bypasses and hidden instructions
+
+- New: `agent-permission-bypass` (P1): `bypassPermissions` or Bash allowed outright in `.claude/settings.json`,
+  `--dangerously-skip-permissions`, `danger-full-access` in `.codex/config.toml`.
+- New: `hidden-instruction-char` (P1): zero-width, bidi and tag characters in CLAUDE.md, AGENTS.md, rule files,
+  SKILL.md and MCP configs.
+- `prompt-echo-comment` also catches "per the task" and "per the plan" (36 tell rules).
+
+## [0.5.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.5.0) - 2026-12-06: agent files, MCP configs, SARIF and baselines
+
+- `ai-tool-file` knows about 20 more agent local-state paths; `secret-in-code` reads Aider histories and Jupyter
+  `.chat` files.
+- New MCP rules: `mcp-inline-secret` (P1), `mcp-unpinned-server` and `mcp-shell-wrapper` (P2) (34 tell rules).
+- `--format sarif` for GitHub code scanning.
+- `--baseline` and `--write-baseline` so CI fails only on new findings (never hides a P0). Action input `baseline`.
+- `--list-rules` and `--explain <rule>`.
+
+## [0.4.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.4.0) - 2026-12-06: Humanizer patterns
+
+- New: `bold-label-list`, `title-case-heading`, `section-label-comment` (31 tell rules).
+- Wider `emdash-prose`, `chat-signoff`, `ai-self-reference` and `prose-ai-phrases` (Humanizer, stop-slop and
+  SlopMonster patterns, all MIT and credited).
+
+## [0.3.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.3.0) - 2026-12-06: eight tells mined from 139 AI-built repos
+
+- New: `backup-file`, `ai-report-doc`, `builder-readme`, `stand-in-comment`, `fake-latency`, `change-label-comment`,
+  `emdash-comment`, `done-heading` (each fires in 4% to 29% of the AI-built repos and in none of the human ones).
+- New: `emdash-prose`, and the no-ai-slop phrase list in `prose-ai-phrases` (28 tell rules).
+
+## [0.2.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.2.0) - 2026-12-06: strict CI and a false-alarm benchmark
+
+- Waivers can carry a reason (`tellsweep-ok <rule>: <why>`), and `--require-reason` makes a bare waiver a finding.
+- New: `hedging-comment` and `local-path-leak` (19 tell rules).
+- A before-and-after sample for each rule, and a benchmark over pre-2022 human releases that CI holds to a baseline.
+
+## [0.1.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.1.0) - 2026-12-06: first release
+
+tellsweep finds the leftovers and tells that show something was AI-made, and cleans up the debris.
+
+- 17 tell rules for code, docs and repos: chat preambles and sign-offs, "As an AI language model", ChatGPT
+  citation markers, elided code ("// ... existing code ..."), stub comments, placeholder values, phantom imports,
+  emoji logs, box-drawing banners, undeclared Python imports, Markdown emoji headings, committed .env files, AI
+  tool files and live-looking API keys.
+- 115 site rules for the stock AI look and for HTML and CSS quality: purple gradients, emoji icons, Instrument
+  Serif italics, filler copy, plus accessibility, SEO and motion checks.
+- `--fix` removes debris only: chat preambles and sign-offs, citation markers, comments written to the chat,
+  box-drawing banners. Committed AI-tool and `.env` files are untracked and added to `.gitignore`, never deleted.
+  It never rewrites your copy or design. `--dry-run` shows what it would change.
+- `--fail-on`, `--format github`, `--changed <ref>`, and a GitHub Action.
+- `tellsweep-ok` comments keep a finding on purpose.
+- Zero dependencies, Node 18+, MIT.

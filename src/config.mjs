@@ -3,7 +3,7 @@
 //
 //   {
 //     "failOn": "P1",                         P0, P1, P2 or none
-//     "format": "text",                       text, json, github or sarif
+//     "format": "text",                       text, json, github, sarif or junit
 //     "maxWarnings": 20,
 //     "baseline": ".tellsweep-baseline.json",
 //     "requireReason": true,
@@ -31,7 +31,7 @@ export function ignoreMatcher(text) {
 const LEVELS = ['P0', 'P1', 'P2', 'off'];
 const KEYS = {
   failOn: (v) => ['P0', 'P1', 'P2', 'none'].includes(v) || 'is P0, P1, P2 or none',
-  format: (v) => ['text', 'json', 'github', 'sarif'].includes(v) || 'is text, json, github or sarif',
+  format: (v) => ['text', 'json', 'github', 'sarif', 'junit'].includes(v) || 'is text, json, github, sarif or junit',
   maxWarnings: (v) => (Number.isInteger(v) && v >= 0) || 'is a whole number, 0 or more',
   baseline: (v) => (typeof v === 'string' && v !== '') || 'is a file name',
   requireReason: (v) => typeof v === 'boolean' || 'is true or false',

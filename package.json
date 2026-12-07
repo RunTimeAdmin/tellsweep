@@ -55,6 +55,6 @@
   "scripts": {
     "test": "node --test",
     "bench": "node bench/samples.mjs && node bench/corpus.mjs --check",
-    "version": "node scripts/sync-version.mjs && git add README.md examples/tellsweep.yml"
+    "version": "node scripts/sync-version.mjs && git add README.md examples/tellsweep.yml CHANGELOG.md"
   }
 }

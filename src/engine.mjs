@@ -15,6 +15,7 @@ export const CATEGORIES = {
   prose: 'Prose and Markdown',
   site: 'Sites (HTML and CSS)',
   waivers: 'Waivers',
+  local: 'Your own rules (--rules)',
 };
 export const DOCS = 'https://github.com/RunTimeAdmin/tellsweep/blob/main/docs/rules.md';
 const RANK = { P0: 0, P1: 1, P2: 2 };
@@ -23,7 +24,7 @@ const inDotFolder = (path) => path.split('/').some((part) => part.startsWith('.'
 export const isSiteFile = (path) => /\.(?:html?|css)$/i.test(path) && !/\.min\.css$/i.test(path);
 
 /* what a rule file must hold; returns a list of problems, empty when the rule is well formed */
-export function ruleProblems(rule) {
+export function ruleProblems(rule, { local = false } = {}) {
   const p = [];
   if (!rule || typeof rule !== 'object') return ['not an object (export default { ... })'];
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(rule.id || '')) p.push(`id "${rule.id}" should be two or more lowercase words joined by hyphens`);
@@ -32,8 +33,9 @@ export function ruleProblems(rule) {
   if (!(rule.files instanceof RegExp)) p.push('files should be a regular expression matched against the file path');
   if (typeof rule.check !== 'function') p.push('check should be a function (file) => [{ at, snippet }]');
   if (rule.remove != null && typeof rule.remove !== 'function') p.push('remove, when given, should be a function');
-  if (!CATEGORIES[rule.category] || rule.category === 'site' || rule.category === 'waivers') p.push(`category should be one of ${Object.keys(CATEGORIES).filter((c) => c !== 'site' && c !== 'waivers').join(', ')}, not "${rule.category}"`);
-  if (!/^\d+\.\d+\.\d+$/.test(rule.since || '')) p.push(`since should be the release that first has the rule, such as '0.8.0', not "${rule.since}"`);
+  const own = Object.keys(CATEGORIES).filter((c) => !['site', 'waivers', 'local'].includes(c));
+  if (!(own.includes(rule.category) || (local && rule.category === 'local'))) p.push(`category should be one of ${own.join(', ')}, not "${rule.category}"`);
+  if (!local && !/^\d+\.\d+\.\d+$/.test(rule.since || '')) p.push(`since should be the release that first has the rule, such as '0.8.0', not "${rule.since}"`);
   return p;
 }
 
@@ -52,7 +54,7 @@ export function ruleInfo(rules = fileRules) {
   for (const [id, [severity, what, fix]] of Object.entries(SITE_RULES)) out[id] = { id, severity, category: 'site', fixable: false, since: SITE_SINCE[id] || '0.1.0', what, fix };
   for (const r of rules) out[r.id] = { id: r.id, severity: r.severity, category: r.category, fixable: r.remove ? 'removes' : r.untracks ? 'untracks' : false, since: r.since, what: r.what, fix: r.fix };
   out['waiver-no-reason'] = { id: 'waiver-no-reason', severity: 'P1', category: 'waivers', fixable: false, since: '0.2.0', what: WAIVER_NO_REASON[1], fix: WAIVER_NO_REASON[2] };
-  for (const r of Object.values(out)) r.docs = `${DOCS}#${r.id}`;
+  for (const r of Object.values(out)) if (r.category !== 'local') r.docs = `${DOCS}#${r.id}`;
   return out;
 }
 
