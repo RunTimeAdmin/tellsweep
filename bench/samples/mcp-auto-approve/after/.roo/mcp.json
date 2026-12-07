@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "supabase": {
+      "command": "npx",
+      "args": ["-y", "@supabase/mcp-server-supabase@0.4.5", "--read-only=false"],
+      "alwaysAllow": ["list_tables", "list_projects"]
+    }
+  }
+}

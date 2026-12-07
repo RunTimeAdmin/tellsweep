@@ -8,7 +8,7 @@
 
 A linter for the stuff AI leaves in your repo. Formerly deslop.
 
-![tellsweep finding 15 AI tells in a sample project, then --fix removing the debris and leaving 8 for a person](docs/demo.gif)
+![tellsweep finding 15 AI tells in a sample project, then --fix removing the debris and leaving 8 for a person](https://raw.githubusercontent.com/RunTimeAdmin/tellsweep/main/docs/demo.gif)
 
 It finds the tells that something was made with AI, and the debris AI tools leave behind: pasted chatbot replies,
 ChatGPT citation markers, code a model left out, personal tool files committed by mistake, stock phrases in docs,
@@ -35,8 +35,12 @@ node tellsweep.mjs <folder or file>...        # from a clone
 | `--changed <ref>` | Report only lines changed since a branch, tag or commit (from where it forked off), plus uncommitted work and new files. The way to adopt tellsweep on an old repository without a wall of findings |
 | `--write-baseline <file>` | Record today's findings in a baseline file, all but P0. Commit it |
 | `--baseline <file>` | Leave out findings the baseline already has, so CI fails only on new ones. Findings match by rule, file and text, not line number, so moving code around doesn't make them new. P0 findings always show. Run with the same path you wrote the baseline with |
+| `--output <file>` | Write the report to a file instead of the screen, in whichever `--format` you chose. Saves fighting with shell redirection on Windows |
+| `--max-warnings <n>` | Also exit 1 when more than `n` findings sit below the `--fail-on` level (with `--fail-on none`, every finding counts). Set it to today's count and lower it as you clean up, so the number can only go down |
+| `--config <file>` / `--no-config` | Read settings from another file than `./.tellsweeprc.json`, or from none. See [Sharing settings](#sharing-settings-with-your-team) |
 | `--list-rules` | Every rule with its severity and what it catches (`--format json` for JSON) |
 | `--explain <rule>` | What one rule catches and how to fix it |
+| `--staged` | Report only what the next commit adds: staged lines, read from git's index. For a pre-commit hook; see [Before each commit](#before-each-commit) |
 | `--require-reason` | For strict CI: a `tellsweep-ok` waiver keeps a finding only when it says why, in three words or more. One that doesn't keeps nothing and is reported as `waiver-no-reason` (P1). See [Keeping something on purpose](#keeping-something-on-purpose) |
 
 Exit code 1 when a finding reaches the `--fail-on` level, 2 for a usage mistake, 0 otherwise, so it can gate a
@@ -48,7 +52,7 @@ deploy or a CI step. Run the tests with `node --test`.
 - uses: actions/checkout@v4
   with:
     fetch-depth: 0      # changed-only compares the pull request with its base branch
-- uses: RunTimeAdmin/tellsweep@v0.1.0
+- uses: RunTimeAdmin/tellsweep@v0.6.0
   with:
     path: .
     fail-on: P0         # P1 or P2 to be stricter, none to only annotate
@@ -71,6 +75,54 @@ For GitHub code scanning, write SARIF and upload it:
 
 Findings show as annotations on the pull request. A full workflow is in
 [examples/tellsweep.yml](examples/tellsweep.yml).
+
+### Sharing settings with your team
+
+Put a `.tellsweeprc.json` where you run tellsweep (usually the repository root) and local runs, the pre-commit
+hook and CI all use the same settings. A flag on the command line wins over the file.
+
+```json
+{
+  "failOn": "P1",
+  "maxWarnings": 20,
+  "baseline": ".tellsweep-baseline.json",
+  "requireReason": true,
+  "ignore": ["fixtures/", "**/*.snap"],
+  "rules": { "emdash-prose": "off", "title-case-heading": "P1" },
+  "overrides": [{ "files": ["docs/**"], "rules": { "bold-label-list": "off" } }]
+}
+```
+
+| Setting | What it does |
+|---|---|
+| `failOn`, `format`, `maxWarnings`, `baseline`, `requireReason` | The same as the flags of those names |
+| `ignore` | Paths to skip, written the way `.tellsweepignore` lines are |
+| `rules` | A rule's level everywhere: `P0`, `P1`, `P2`, or `"off"`. A rule that's off is also left alone by `--fix` |
+| `overrides` | Levels for some paths only. A later override wins over an earlier one, and both win over `rules` |
+
+Paths are relative to the folder the file is in. A misspelt setting or rule name stops the run with a message,
+so a typo can't quietly turn a check off. `--config <file>` reads another file; `--no-config` ignores it. The
+Action reads it too, since it runs from the repository root.
+
+### Before each commit
+
+`--staged` checks only what the next commit adds: the lines you staged with `git add`, read from git's index
+rather than the working copy. With [pre-commit](https://pre-commit.com), add this to `.pre-commit-config.yaml`:
+
+```yaml
+- repo: https://github.com/RunTimeAdmin/tellsweep
+  rev: v0.7.0           # --staged needs 0.7.0 or later
+  hooks:
+    - id: tellsweep
+      # args: [--fail-on, P1]   # stricter than the default P0
+```
+
+Without pre-commit, put this in `.git/hooks/pre-commit` and make it executable (`chmod +x`):
+
+```sh
+#!/bin/sh
+exec npx --yes tellsweep . --staged
+```
 
 ### What it reads
 
@@ -142,10 +194,11 @@ turn the "before" into exactly the "after". Run `node bench/samples.mjs` for thi
 | `section-label-comment` | `section-label-comment` | yes | no (a person decides) |
 | `mcp-unpinned-server` | `mcp-unpinned-server` | yes | no (a person decides) |
 | `mcp-shell-wrapper` | `mcp-shell-wrapper` | yes | no (a person decides) |
+| `mcp-auto-approve` | `mcp-auto-approve` | yes | no (a person decides) |
 | `agent-permission-bypass` | `agent-permission-bypass` | yes | no (a person decides) |
 | `hidden-instruction-char` | `hidden-instruction-char` | yes | no (a person decides) |
 
-35 of 35 samples pass.
+36 of 36 samples pass.
 
 `secret-in-code` and `mcp-inline-secret` aren't in the set because a key-shaped string in a public repo trips every secret scanner. Its tests
 build fake keys at run time instead.
@@ -166,7 +219,7 @@ tools were common, so every finding there was earned by human code.
 | Cobra | 1.2.1 | 73 | 0 | 0 |
 | ripgrep | 13.0.0 | 123 | 0 | 0 |
 
-Across 5,123 files, the 36 tell rules for code, docs and repos report 6 findings. None is P0. Three are imports
+Across 5,123 files, the 37 tell rules for code, docs and repos report 6 findings. None is P0. Three are imports
 that really are undeclared: `sphinx` in Django's docs extension, `pygments` in the docs theme for Requests, and
 `memory-fs` in one Vue test. The other three are `local-path-leak` (P2) in Django's `django-admin` docs, which show
 a real Django developer's home folder (`/Users/<name>/Code/...`). So there are no outright false alarms, though none
@@ -224,7 +277,7 @@ releases.
 | P1 | `box-drawing-divider` | A comment banner drawn with box-drawing lines: `// ── Helpers ──────────` (directory trees are fine) |
 | P1 | `emoji-log` | A log or print line decorated with emoji: `console.log("🚀 Server running")`, `print("✅ Done")` (tests aside) |
 | P1 | `chat-signoff` | `I hope this helps`, `Let me know if you need any changes`, `Would you like me to...`, `You're absolutely right!`, `I apologize for the confusion`, a line that's only `Want me to...?` |
-| P1 | `ai-tool-file` | A personal tool file committed: `.aider.chat.history.md`, `.claude/settings.local.json`, `CLAUDE.local.md`, `AGENTS.local.md`, `.devin/config.local.json`, `.serena/project.local.yml`, or a folder of plans, memory or cache such as `.opencode/plans/`, `.zcode/`, `.claude/agent-memory-local/`, `.specstory/history/` (one finding a folder). Shared files such as `CLAUDE.md`, `AGENTS.md` and `.cursorrules` are fine |
+| P1 | `ai-tool-file` | A personal tool file committed: `.aider.chat.history.md`, `.claude/settings.local.json`, `CLAUDE.local.md`, `AGENTS.local.md`, `.devin/config.local.json`, `.serena/project.local.yml`, or a folder of plans, memory or cache such as `.opencode/plans/`, `.zcode/`, `.claude/agent-memory-local/`, `.specstory/history/`, Replit Agent's `.local/state/replit/` and `.local/skills/` (one finding a folder). Shared files such as `CLAUDE.md`, `AGENTS.md` and `.cursorrules` are fine |
 | P1 | `mcp-inline-secret` | An API key or token written into an MCP config (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`) in `env`, `headers` or `--api-key`, instead of `${VAR}`. Masked in the report |
 | P1 | `stub-comment` | A bare placeholder: `// TODO: implement`, `# Your code here`, `// Replace with actual API call`, or a Rust `todo!()` / `unimplemented!()` outside tests |
 | P1 | `placeholder-value` | A value never filled in: `YOUR_API_KEY`, `<your-token>`, `postgres://user:password@`, `changeme` (example, sample and test files aside) |
@@ -248,7 +301,8 @@ releases.
 | P2 | `title-case-heading` | A Markdown file whose long headings are nearly all In Title Case (four or more, 90% of those with four words or more). Reported once a file |
 | P2 | `mcp-unpinned-server` | An MCP server started with `npx`, `uvx` or `bunx` and no version (`@latest` counts): each start runs whatever the registry serves that day |
 | P2 | `mcp-shell-wrapper` | An MCP server started through a shell: `cmd /c npx ...`, `bash -c ...`, `powershell -Command ...` |
-| P1 | `agent-permission-bypass` | A coding agent's permission prompts turned off for everyone who opens the repo: `"defaultMode": "bypassPermissions"`, `"Bash"` or `"Bash(*)"` allowed outright, or `--dangerously-skip-permissions` in `.claude/settings.json`; `sandbox_mode = "danger-full-access"` in `.codex/config.toml` |
+| P2 | `mcp-auto-approve` | An MCP server's tools approved in advance in a shared config: Gemini's `"trust": true`, `"*"` in `alwaysAllow` (Roo Code, Cline) or `autoApprove` (Kiro), or a pre-approved tool that runs commands or code, executes SQL or writes files (`execute_sql`, `apply_migration`, `run_command`, `write_file`). Read-only tools are fine |
+| P1 | `agent-permission-bypass` | A coding agent's permission prompts turned off for everyone who opens the repo: `"defaultMode": "bypassPermissions"`, `"Bash"` or `"Bash(*)"` allowed outright, or `--dangerously-skip-permissions` in `.claude/settings.json`; `sandbox_mode = "danger-full-access"` in `.codex/config.toml`; `"chat.tools.autoApprove": true` (or the global or any-command terminal form) in `.vscode/settings.json`; `"Shell(*)"` or `"Shell(**)"` in `.cursor/cli.json` |
 | P1 | `hidden-instruction-char` | An invisible character (zero-width, bidirectional control, Unicode tag) in a file an agent reads as instructions: `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, Cursor and Copilot rules, `SKILL.md`, MCP configs. Tag characters are spelled out in the report. A leading byte order mark, emoji sequences and joiners a script needs are left alone |
 | P1 | `waiver-no-reason` | Only with `--require-reason`: a `tellsweep-ok` waiver that doesn't say why |
 

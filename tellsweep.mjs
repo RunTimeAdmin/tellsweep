@@ -3,20 +3,21 @@
 //
 //   node tellsweep.mjs <folder or file>... [--fix [--dry-run]] [--fail-on P0|P1|P2|none]
 //                      [--format text|json|github|sarif] [--changed <ref>] [--require-reason]
-//                      [--baseline <file>] [--write-baseline <file>]
+//                      [--staged] [--baseline <file>] [--write-baseline <file>] [--output <file>] [--max-warnings <n>]
 //   node tellsweep.mjs --list-rules | --explain <rule>
 //
 // Exit code 1 when anything must be fixed (P0, or the --fail-on level), 0 otherwise, 2 for a usage mistake.
 // The checks live in src/: site.mjs holds the HTML and CSS checks, src/rules/ holds the ones that read one file
 // at a time. CONTRIBUTING.md says how to add one.
 import { readFileSync, readdirSync, statSync, lstatSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
-import { join, relative, basename } from 'node:path';
+import { join, relative, basename, resolve, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { RULES, lint, lintSite, lintFiles, fixFiles, isSiteFile, fileRules } from './src/engine.mjs';
 import { sarif, makeBaseline, baselineFilter } from './src/report-formats.mjs';
+import { ignoreMatcher, configProblems, levelFor } from './src/config.mjs';
 
-export { RULES, lint, lintSite, lintFiles, fixFiles };
+export { RULES, lint, lintSite, lintFiles, fixFiles, ignoreMatcher };
 
 /* the files git would commit under a folder (tracked, or new and not ignored); null when it is not a git checkout */
 function gitFiles(dir) {
@@ -28,20 +29,11 @@ function gitFiles(dir) {
    node_modules. Other files go to the rules in src/rules/ that ask for them, minus what .gitignore leaves out and
    anything over 1 MB (generated); dot folders only for rules marked dotfiles, since that is where tools keep state. */
 /* .tellsweepignore at the folder's root: paths tellsweep skips, such as test fixtures full of tells on purpose.
-   One pattern a line, relative to that root; # starts a comment; * matches within a folder name, ** across
-   folders, and a trailing / or a plain folder name skips everything under it. */
-export function ignoreMatcher(text) {
-  const res = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => {
-    const body = l.replace(/^\//, '').replace(/\/$/, '').replace(/[.+^${}()|[\]\\]/g, '\\$&')
-      .replace(/\*\*\/?/g, '\0').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]').replace(/\0/g, '.*');
-    return new RegExp(`^${body}(?:/|$)`);
-  });
-  return (rel) => res.some((re) => re.test(rel));
-}
-
-function targetFiles(target) {
+   One pattern a line, relative to that root (src/config.mjs reads the patterns). */
+function targetFiles(target, staged) {
   const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..');
-  if (!isDir) return [{ path: basename(target), text: readFileSync(target, 'utf8') }];
+  const read = (p, rel) => staged?.(rel) ?? readFileSync(p, 'utf8');
+  if (!isDir) return [{ path: basename(target), text: read(target, basename(target)) }];
   const committed = gitFiles(target), list = [];
   const ignoreFile = join(target, '.tellsweepignore');
   const ignored = existsSync(ignoreFile) ? ignoreMatcher(readFileSync(ignoreFile, 'utf8')) : () => false;
@@ -55,13 +47,13 @@ function targetFiles(target) {
       // folder points at a file the walk reads anyway
       if (st.isSymbolicLink()) continue;
       if (st.isDirectory()) { walk(p, dot); continue; }
-      if (!dot && isSiteFile(rel)) { list.push({ path: rel, text: readFileSync(p, 'utf8') }); continue; }
+      if (!dot && isSiteFile(rel)) { list.push({ path: rel, text: read(p, rel) }); continue; }
       if (/\.min\.[cm]?js$/i.test(name) || (committed && !committed.has(rel))) continue;
       const rules = fileRules.filter((r) => r.files.test(rel) && (!dot || r.dotfiles));
       if (!rules.length) continue;
       const pathOnly = rules.every((r) => r.pathOnly);
       if (!pathOnly && st.size > 1 << 20) continue;
-      list.push({ path: rel, text: pathOnly ? '' : readFileSync(p, 'utf8') });
+      list.push({ path: rel, text: pathOnly ? '' : read(p, rel) });
     }
   };
   walk(target, false);
@@ -76,20 +68,20 @@ function siteRoot(target) {
   return { robots: robots ? readFileSync(join(target, robots), 'utf8') : null, sitemap: names.some((n) => /^sitemap.*\.xml$/i.test(n)) };
 }
 
-function report(target, files, findings) {
+function report(target, files, findings, print) {
   const nHtml = files.filter((f) => /\.html?$/i.test(f.path)).length, nCss = files.filter((f) => isSiteFile(f.path)).length - nHtml;
   const nOther = files.length - nHtml - nCss;
-  console.log(`\n${target}  (${nHtml} HTML, ${nCss} CSS${nOther ? `, ${nOther} other` : ''})`);
+  print(`\n${target}  (${nHtml} HTML, ${nCss} CSS${nOther ? `, ${nOther} other` : ''})`);
   const shown = new Map();
   for (const f of findings) {
     const key = f.file + '|' + f.id, n = (shown.get(key) || 0) + 1; shown.set(key, n);
     if (n > 3) continue;
     const where = f.file ? `${f.file}${f.line ? ':' + f.line : ''}` : '(whole site)';
-    console.log(`  ${f.severity}  ${f.id.padEnd(24)} ${where}  ${f.snippet}`);
-    if (n === 3) { const rest = findings.filter((g) => g.file + '|' + g.id === key).length - 3; if (rest > 0) console.log(`      and ${rest} more ${f.id} in ${f.file}`); }
+    print(`  ${f.severity}  ${f.id.padEnd(24)} ${where}  ${f.snippet}`);
+    if (n === 3) { const rest = findings.filter((g) => g.file + '|' + g.id === key).length - 3; if (rest > 0) print(`      and ${rest} more ${f.id} in ${f.file}`); }
   }
   const count = (s) => findings.filter((f) => f.severity === s).length;
-  console.log(findings.length ? `  ${findings.length} findings: ${count('P0')} must fix (P0), ${count('P1')} should fix (P1), ${count('P2')} nice to fix (P2)` : '  clean');
+  print(findings.length ? `  ${findings.length} findings: ${count('P0')} must fix (P0), ${count('P1')} should fix (P1), ${count('P2')} nice to fix (P2)` : '  clean');
 }
 
 const USAGE = `tellsweep <folder or file>... [options]
@@ -104,6 +96,8 @@ const USAGE = `tellsweep <folder or file>... [options]
   --json           the same as --format json
   --changed <ref>  report only lines changed since <ref> (a branch, tag or commit), plus uncommitted
                    changes: the way to adopt tellsweep on an old repository
+  --staged         report only what the next commit adds: the lines staged with git add, read from git's
+                   index rather than the working copy. For a pre-commit hook
   --require-reason a tellsweep-ok waiver keeps a finding only when it says why, in three words or more
                    (tellsweep-ok emoji-log: the emoji are the brand); one that doesn't is a P1 finding
                    of its own (waiver-no-reason). For strict CI.
@@ -112,6 +106,12 @@ const USAGE = `tellsweep <folder or file>... [options]
                    P0 findings are always reported.
   --write-baseline <f>
                    record today's findings (all but P0) in a baseline file and exit 0
+  --output <file>  write the report to this file instead of the screen, in any --format
+  --max-warnings <n>
+                   also exit 1 when more than n findings are below the --fail-on level: the way to
+                   hold the line on an old repository while the count comes down
+  --config <file>  read settings from this file instead of ./.tellsweeprc.json (flags still win)
+  --no-config      ignore ./.tellsweeprc.json
   --list-rules     every rule: its severity, id and what it catches (--format json for JSON)
   --explain <rule> what one rule catches and how to fix it`;
 
@@ -119,20 +119,28 @@ const UNTRACK = new Set(['ai-tool-file', 'committed-env-file', 'backup-file']);
 
 /* --changed: the lines each file gained since ref (its merge base with HEAD), counting uncommitted work, keyed by
    path relative to the target. A new file maps to null: every line counts. Returns null when git can't answer. */
+/* --staged (ref null): the lines each file gains in the next commit, from git's index; new files count whole */
 function changedLines(target, ref) {
   const dir = statSync(target).isDirectory() ? target : join(target, '..');
   const git = (...a) => spawnSync('git', ['-C', dir, ...a], { encoding: 'utf8', maxBuffer: 1 << 28 });
-  const base = git('merge-base', ref, 'HEAD');
-  if (base.status !== 0) return null;
-  const from = base.stdout.trim(), out = new Map();
-  const diff = git('diff', '-U0', '--no-color', '--no-renames', '--relative', from);
-  if (diff.status !== 0) return null;
+  let diff;
+  if (ref === null) {
+    diff = git('diff', '--cached', '-U0', '--no-color', '--no-renames', '--relative');
+    if (diff.status !== 0) return null;
+  } else {
+    const base = git('merge-base', ref, 'HEAD');
+    if (base.status !== 0) return null;
+    diff = git('diff', '-U0', '--no-color', '--no-renames', '--relative', base.stdout.trim());
+    if (diff.status !== 0) return null;
+  }
+  const out = new Map();
   let file = null;
   for (const line of diff.stdout.split('\n')) {
     if (line.startsWith('+++ ')) { file = line === '+++ /dev/null' ? null : line.slice(6); if (file) out.set(file, new Set()); continue; }
     const m = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
     if (m && file) for (let i = 0, n = m[2] === undefined ? 1 : +m[2]; i < n; i++) out.get(file).add(+m[1] + i);
   }
+  if (ref === null) return out; // an untracked file isn't in the commit
   // new files git doesn't track yet
   for (const f of git('ls-files', '--others', '--exclude-standard').stdout.split('\n').filter(Boolean)) out.set(f, null);
   return out;
@@ -144,10 +152,20 @@ const onChanged = (changed) => (f) => {
   return lines === null || !f.line || lines.has(f.line);
 };
 
+/* --staged: (path relative to the target) => the file's text in git's index, for the files the commit changes */
+function indexReader(target, changed) {
+  const dir = statSync(target).isDirectory() ? target : join(target, '..');
+  return (rel) => {
+    if (!changed.has(rel)) return undefined;
+    const r = spawnSync('git', ['-C', dir, 'show', `:./${rel}`], { encoding: 'utf8', maxBuffer: 1 << 28 });
+    return r.status === 0 ? r.stdout : undefined;
+  };
+}
+
 /* --fix: write the cleaned files and untrack committed tool files. Returns lines for the report. */
-function applyFixes(target, files, findings, dryRun, requireReason) {
+function applyFixes(target, files, findings, dryRun, requireReason, rulesOn) {
   const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..'), notes = [];
-  for (const f of fixFiles(files, { requireReason })) {
+  for (const f of files.flatMap((file) => fixFiles([file], { requireReason, rules: rulesOn(file.path) }))) {
     notes.push(`${dryRun ? 'would clean' : 'cleaned'} ${f.path} (${f.removed} removed)`);
     if (!dryRun) writeFileSync(join(root, f.path), f.text);
   }
@@ -178,8 +196,10 @@ if (process.argv[1] && isMain()) main();
 // down a pipe (macOS drops long JSON that way)
 function main() {
   const args = process.argv.slice(2), targets = [];
-  let format = 'text', failOn = 'P0', fix = false, dryRun = false, changedRef = null, requireReason = false, bad = null;
-  let baselineFile = null, writeBaseline = null, listRules = false, explain = null;
+  // null: not on the command line, so .tellsweeprc.json or the default decides
+  let format = null, failOn = null, fix = false, dryRun = false, changedRef = null, staged = false, requireReason = null, bad = null;
+  let baselineFile = null, writeBaseline = null, listRules = false, explain = null, output = null, maxWarnings = null;
+  let configFile = null, noConfig = false;
   for (let i = 0; i < args.length; i++) {
     const a = args[i], value = () => (a.includes('=') ? a.split('=')[1] : args[++i]);
     if (a === '--json') format = 'json';
@@ -189,14 +209,37 @@ function main() {
     else if (a === '--dry-run') dryRun = true;
     else if (a === '--require-reason') requireReason = true;
     else if (a.startsWith('--changed')) changedRef = value();
+    else if (a === '--staged') staged = true;
     else if (a.startsWith('--write-baseline')) writeBaseline = value();
     else if (a.startsWith('--baseline')) baselineFile = value();
+    else if (a.startsWith('--output')) output = value();
+    else if (a.startsWith('--max-warnings')) maxWarnings = value();
+    else if (a === '--no-config') noConfig = true;
+    else if (a.startsWith('--config')) configFile = value();
     else if (a === '--list-rules') listRules = true;
     else if (a.startsWith('--explain')) explain = value() ?? '';
     else if (a === '--help' || a === '-h') { console.log(USAGE); process.exit(0); }
     else if (a.startsWith('--')) bad = `unknown option ${a}`;
     else targets.push(a);
   }
+  if (configFile === undefined || configFile === '') bad = '--config needs a file name';
+  if (configFile && noConfig) bad = '--config and --no-config: pick one';
+  // .tellsweeprc.json: fills in what the command line left out
+  let config = {};
+  const configPath = noConfig || bad ? null : configFile ?? (existsSync('.tellsweeprc.json') ? '.tellsweeprc.json' : null);
+  if (configPath) {
+    try { config = JSON.parse(readFileSync(configPath, 'utf8')); } catch (e) {
+      console.error(`tellsweep: can't read ${configPath} (${e.code === 'ENOENT' ? 'no such file' : e.message})`); process.exit(2);
+    }
+    const problems = configProblems(config, (id) => !!RULES[id]);
+    if (problems.length) { console.error(`tellsweep: ${configPath} has ${problems.length === 1 ? 'a problem' : 'problems'}:\n${problems.map((p) => '  ' + p).join('\n')}`); process.exit(2); }
+  }
+  const configDir = resolve(configPath ? dirname(configPath) : '.');
+  format ??= config.format ?? 'text';
+  failOn ??= config.failOn ?? 'P0';
+  requireReason ??= config.requireReason ?? false;
+  if (maxWarnings === null && config.maxWarnings !== undefined) maxWarnings = config.maxWarnings;
+  if (baselineFile === null && config.baseline && !writeBaseline) baselineFile = resolve(configDir, config.baseline);
   if (!['text', 'json', 'github', 'sarif'].includes(format)) bad = `--format is text, json, github or sarif, not ${format}`;
   if (listRules) {
     const rows = Object.entries(RULES).map(([id, [severity, what, fix]]) => ({ id, severity, what, fix }))
@@ -212,8 +255,13 @@ function main() {
   }
   if (baselineFile === undefined || baselineFile === '' || writeBaseline === undefined || writeBaseline === '') bad = '--baseline and --write-baseline need a file name';
   if (writeBaseline && fix) bad = '--write-baseline records findings; run --fix on its own';
+  if (output === undefined || output === '') bad = '--output needs a file name';
+  if (maxWarnings !== null && !/^\d+$/.test(String(maxWarnings))) bad = `--max-warnings is a whole number, 0 or more, not ${maxWarnings}`;
+  if (output && writeBaseline) bad = '--write-baseline already writes a file; --output is for the report';
   if (!['P0', 'P1', 'P2', 'none'].includes(failOn)) bad = `--fail-on is P0, P1, P2 or none, not ${failOn}`;
   if (changedRef && fix) bad = '--fix works on whole files, so it does not combine with --changed; run it on its own';
+  if (staged && changedRef) bad = '--staged and --changed each pick the lines to report; use one';
+  if (staged && fix) bad = '--fix edits the working copy, not what is staged; run it on its own';
   if (changedRef === undefined || changedRef === '') bad = '--changed needs a branch, tag or commit to compare with';
   if (bad || !targets.length) { console.log((bad ? bad + '\n\n' : '') + USAGE); process.exit(2); }
 
@@ -224,34 +272,49 @@ function main() {
     }
   }
   const known = baseline ? baselineFilter(baseline) : null;
+  // the report, kept until the end so --output can send it to a file
+  const lines = [], print = (s) => lines.push(s);
   // a finding's path as seen from where tellsweep runs: the target folder, then the file inside it
   const prefixOf = (t) => (statSync(t).isDirectory() ? t : join(t, '..')).split('\\').join('/').replace(/^\.\/|\/$/g, '') || '.';
   const all = [];
-  const scan = (t) => { const files = targetFiles(t); return { files, findings: lint(files, { root: files.some((f) => /\.html?$/i.test(f.path)) ? siteRoot(t) : undefined, requireReason }) }; };
+  // the config's ignore list and rule levels, for paths relative to the config's folder
+  const ignoredByConfig = config.ignore ? ignoreMatcher(config.ignore) : () => false, level = levelFor(config);
+  const fromConfig = (t, file) => relative(configDir, resolve(statSync(t).isDirectory() ? t : join(t, '..'), file)).split('\\').join('/');
+  const scan = (t, staged) => {
+    const files = targetFiles(t, staged).filter((f) => !ignoredByConfig(fromConfig(t, f.path)));
+    const findings = lint(files, { root: files.some((f) => /\.html?$/i.test(f.path)) ? siteRoot(t) : undefined, requireReason })
+      .map((f) => { const l = level(f.id, f.file ? fromConfig(t, f.file) : null); return l === undefined ? f : { ...f, severity: l }; })
+      .filter((f) => f.severity !== 'off')
+      .sort((a, b) => LEVEL[a.severity] - LEVEL[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));
+    return { files, findings };
+  };
+  // --fix: only the rules that run on each file, after the config's levels
+  const rulesOn = (t, path) => fileRules.filter((r) => level(r.id, fromConfig(t, path)) !== 'off');
   for (const t of targets) {
-    let { files, findings } = scan(t);
-    const changed = changedRef ? changedLines(t, changedRef) : null;
+    const changed = changedRef ? changedLines(t, changedRef) : staged ? changedLines(t, null) : null;
     if (changedRef && !changed) { console.error(`tellsweep: can't compare ${t} with ${changedRef} (is it a git checkout with that ref fetched?)`); process.exit(2); }
+    if (staged && !changed) { console.error(`tellsweep: can't read what is staged in ${t} (is it a git checkout?)`); process.exit(2); }
+    let { files, findings } = scan(t, staged ? indexReader(t, changed) : undefined);
     const only = changed ? onChanged(changed) : () => true;
     findings = findings.filter(only);
     let dropped = 0;
     if (known) { const before = findings.length; findings = findings.filter((f) => known(f, prefixOf(t))); dropped = before - findings.length; }
     let fixed = [];
     if (fix) {
-      fixed = applyFixes(t, files, findings, dryRun, requireReason);
+      fixed = applyFixes(t, files, findings, dryRun, requireReason, (path) => rulesOn(t, path));
       if (!dryRun && fixed.length) { ({ files, findings } = scan(t)); findings = findings.filter(only); if (known) { const k = baselineFilter(baseline); findings = findings.filter((f) => k(f, prefixOf(t))); } }
     }
     all.push({ target: t, prefix: prefixOf(t), files: files.length, findings, ...(fix ? { fixed } : {}), ...(known ? { inBaseline: dropped } : {}) });
     if (writeBaseline) continue;
     if (format === 'text') {
-      if (fixed.length) { console.log(`\n${t}  --fix${dryRun ? ' --dry-run' : ''}`); for (const n of fixed) console.log(`  ${n}`); }
-      report(t, files, findings);
-      if (dropped) console.log(`  (${dropped} more already in the baseline)`);
+      if (fixed.length) { print(`\n${t}  --fix${dryRun ? ' --dry-run' : ''}`); for (const n of fixed) print(`  ${n}`); }
+      report(t, files, findings, print);
+      if (dropped) print(`  (${dropped} more already in the baseline)`);
     }
     if (format === 'github') for (const f of findings) {
       const file = f.file ? join(statSync(t).isDirectory() ? t : join(t, '..'), f.file).split('\\').join('/') : null;
       const where = file ? ` file=${escProp(file)}${f.line ? `,line=${f.line}` : ''},` : ' ';
-      console.log(`::${ANNOTATION[f.severity]}${where}title=${escProp(`tellsweep ${f.id} (${f.severity})`)}::${esc(`${RULES[f.id][1]} ${RULES[f.id][2]}\n${f.snippet}`)}`);
+      print(`::${ANNOTATION[f.severity]}${where}title=${escProp(`tellsweep ${f.id} (${f.severity})`)}::${esc(`${RULES[f.id][1]} ${RULES[f.id][2]}\n${f.snippet}`)}`);
     }
   }
   if (writeBaseline) {
@@ -262,12 +325,21 @@ function main() {
     process.exitCode = 0;
     return;
   }
-  if (format === 'json') console.log(JSON.stringify(all.map(({ prefix, ...s }) => s), null, 1));
-  if (format === 'sarif') console.log(JSON.stringify(sarif(all, RULES, JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version), null, 1));
+  if (format === 'json') print(JSON.stringify(all.map(({ prefix, ...s }) => s), null, 1));
+  if (format === 'sarif') print(JSON.stringify(sarif(all, RULES, JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version), null, 1));
   if (format === 'text') {
     const seen = [...new Set(all.flatMap((s) => s.findings.map((f) => f.id)))];
-    if (seen.length) { console.log('\nWhat they mean:'); for (const id of Object.keys(RULES).filter((k) => seen.includes(k))) console.log(`  ${id}: ${RULES[id][1]} ${RULES[id][2]}`); }
+    if (seen.length) { print('\nWhat they mean:'); for (const id of Object.keys(RULES).filter((k) => seen.includes(k))) print(`  ${id}: ${RULES[id][1]} ${RULES[id][2]}`); }
   }
   const failing = failOn !== 'none' && all.some((s) => s.findings.some((f) => LEVEL[f.severity] <= LEVEL[failOn]));
-  process.exitCode = failing ? 1 : 0; // not process.exit(): it cuts off output still going down a pipe
+  // --max-warnings: the findings that don't fail the run on their own, counted against a ceiling
+  const warnings = all.reduce((n, s) => n + s.findings.filter((f) => failOn === 'none' || LEVEL[f.severity] > LEVEL[failOn]).length, 0);
+  const tooMany = maxWarnings !== null && warnings > +maxWarnings;
+  if (tooMany && format === 'text') print(`\n${warnings} findings below the --fail-on level, more than --max-warnings ${maxWarnings} allows.`);
+  if (output) {
+    try { writeFileSync(output, lines.join('\n') + '\n'); } catch (e) { console.error(`tellsweep: can't write ${output} (${e.message})`); process.exitCode = 2; return; }
+    const n = all.reduce((a, s) => a + s.findings.length, 0);
+    console.log(`tellsweep: ${n} finding${n === 1 ? '' : 's'} written to ${output}${tooMany ? `; ${warnings} below the --fail-on level, more than --max-warnings ${maxWarnings}` : ''}`);
+  } else if (lines.length) console.log(lines.join('\n'));
+  process.exitCode = failing || tooMany ? 1 : 0; // not process.exit(): it cuts off output still going down a pipe
 }

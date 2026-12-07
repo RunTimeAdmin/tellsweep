@@ -75,7 +75,8 @@ test('ai-tool-file', () => {
   hasNot('AGENTS.md', '', 'ai-tool-file');
   // agent-gitignore and chatleak's local-state paths
   for (const p of ['AGENTS.local.md', '.devin/config.local.json', '.serena/project.local.yml', '.qwen-session', 'web/.kimi-code/local.toml']) has(p, '', 'ai-tool-file');
-  for (const p of ['.opencode/plans/refactor.md', '.zcode/plans/a.md', '.claude/agent-memory-local/notes.md', '.goose/memory/x.txt', '.aider.tags.cache.v4/cache.db']) has(p, '', 'ai-tool-file');
+  for (const p of ['.opencode/plans/refactor.md', '.zcode/plans/a.md', '.claude/agent-memory-local/notes.md', '.goose/memory/x.txt', '.aider.tags.cache.v4/cache.db', '.local/state/replit/agent/progress_tracker.md', '.local/skills/stripe/.fingerprint', '.local/secondary_skills/geo/SKILL.md']) has(p, '', 'ai-tool-file');
+  for (const p of ['.local/share/fonts/a.ttf', 'docs/local/skills.md']) hasNot(p, '', 'ai-tool-file');
   for (const p of ['.serena/project.yml', '.opencode/agent/review.md', '.devin/config.json', 'docs/zcode.md']) hasNot(p, '', 'ai-tool-file');
 });
 
@@ -125,6 +126,16 @@ test('mcp-shell-wrapper', () => {
   hasNot('.mcp.json', '{"mcpServers":{"s":{"command":"bash","args":["./start-server.sh"]}}}', 'mcp-shell-wrapper');
 });
 
+test('mcp-auto-approve', () => {
+  has('.roo/mcp.json', '{"mcpServers":{"supabase":{"command":"npx","args":["@supabase/mcp-server-supabase@0.4.5"],"alwaysAllow":["list_tables","execute_sql"]}}}', 'mcp-auto-approve');
+  has('.kiro/settings/mcp.json', '{"mcpServers":{"docs":{"url":"https://example.com/mcp","autoApprove":["*"]}}}', 'mcp-auto-approve');
+  has('.gemini/settings.json', '{"mcpServers":{"local":{"command":"./server","trust":true}}}', 'mcp-auto-approve');
+  has('.vscode/mcp.json', '{"servers":{"x":{"command":"./x","autoApprove":["run_command"]}}}', 'mcp-auto-approve');
+  hasNot('.roo/mcp.json', '{"mcpServers":{"context7":{"command":"npx","args":["@upstash/context7-mcp@1.0.14"],"alwaysAllow":["resolve-library-id","query-docs","get_command_history"]}}}', 'mcp-auto-approve');
+  hasNot('.gemini/settings.json', '{"mcpServers":{"local":{"command":"./server","trust":false}}}', 'mcp-auto-approve');
+  hasNot('notes/mcp.md', '"alwaysAllow": ["execute_sql"]', 'mcp-auto-approve');
+});
+
 test('agent-permission-bypass', () => {
   has('.claude/settings.json', '{"permissions":{"defaultMode":"bypassPermissions"}}', 'agent-permission-bypass');
   has('.claude/settings.json', '{"permissions":{"allow":["Read","Bash"]}}', 'agent-permission-bypass');
@@ -135,6 +146,15 @@ test('agent-permission-bypass', () => {
   hasNot('.claude/settings.json', '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"./check.sh"}]}]}}', 'agent-permission-bypass'); // a hook on Bash, not a pass
   hasNot('.claude/settings.json', '{"permissions":{"defaultMode":"acceptEdits"}}', 'agent-permission-bypass');
   hasNot('.codex/config.toml', 'sandbox_mode = "workspace-write"\n# danger-full-access only on your own machine\n', 'agent-permission-bypass');
+  has('.vscode/settings.json', '{\n  "editor.tabSize": 2,\n  "chat.tools.autoApprove": true\n}', 'agent-permission-bypass');
+  has('.vscode/settings.json', '{"chat.tools.global.autoApprove": true,}', 'agent-permission-bypass');
+  has('.vscode/settings.json', '{"chat.tools.terminal.autoApprove": {"/.*/": true}}', 'agent-permission-bypass');
+  has('.vscode/settings.json', '{"chat.tools.terminal.autoApprove": {"*": true}}', 'agent-permission-bypass');
+  hasNot('.vscode/settings.json', '{"chat.tools.autoApprove": false, "chat.tools.terminal.autoApprove": {"npm test": true, "/^git (status|diff)\\b/": true, "rm": false}}', 'agent-permission-bypass');
+  hasNot('dotfiles/Code/User/settings.json', '{"chat.tools.autoApprove": true}', 'agent-permission-bypass'); // a person's own user settings
+  has('.cursor/cli.json', '{"permissions": {"allow": ["Read(**)", "Shell(**)"], "deny": []}}', 'agent-permission-bypass');
+  has('.cursor/cli.json', '{"permissions": {"allow": ["Shell(*)"]}}', 'agent-permission-bypass');
+  hasNot('.cursor/cli.json', '{"permissions": {"allow": ["Read(**)", "Write(src/**)", "Shell(npm)", "Shell(git)"]}}', 'agent-permission-bypass');
   hasNot('docs/settings.json', '{"permissions":{"defaultMode":"bypassPermissions"}}', 'agent-permission-bypass'); // not where Claude Code reads it
 });
 

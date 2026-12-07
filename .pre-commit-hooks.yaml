@@ -1,0 +1,13 @@
+# For https://pre-commit.com. In your repository's .pre-commit-config.yaml:
+#   - repo: https://github.com/RunTimeAdmin/tellsweep
+#     rev: v0.7.0           # --staged needs 0.7.0 or later
+#     hooks:
+#       - id: tellsweep
+- id: tellsweep
+  name: tellsweep
+  description: Find AI tells and the debris AI tools leave behind, in what this commit adds
+  entry: tellsweep . --staged
+  language: node
+  pass_filenames: false
+  always_run: true
+  stages: [pre-commit]

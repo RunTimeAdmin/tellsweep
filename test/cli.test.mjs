@@ -185,3 +185,89 @@ test('runs through a symlink, the way npm links the tellsweep command', { skip: 
     assert.match(r.stdout, /--fail-on/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('--output writes the report to a file; --max-warnings caps what --fail-on lets through', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-out-'));
+  try {
+    writeFileSync(join(dir, 'notes.md'), 'I hope this helps!\n\nHope this helps!\n'); // two P1
+    const file = join(dir, 'report.sarif');
+    const r = run(dir, '--format', 'sarif', '--output', file);
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /^tellsweep: 2 findings written to /);
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).runs[0].results.length, 2);
+    assert.equal(run(dir, '--output').status, 2);
+    assert.equal(run(dir, `--output=${join(dir, 'no-such-folder', 'r.txt')}`).status, 2);
+
+    assert.equal(run(dir, '--max-warnings', '2').status, 0);
+    const over = run(dir, '--max-warnings', '1');
+    assert.equal(over.status, 1);
+    assert.match(over.stdout, /2 findings below the --fail-on level, more than --max-warnings 1 allows/);
+    assert.equal(run(dir, '--fail-on', 'P1', '--max-warnings', '0').status, 1); // P1 fails on its own
+    assert.equal(run(dir, '--fail-on', 'none', '--max-warnings=1').status, 1); // with none, every finding counts
+    assert.equal(run(dir, '--max-warnings', 'lots').status, 2);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('--staged reports only what the next commit adds, as it stands in the index', { skip: !hasGit }, () => {
+  const dir = repo({ 'notes.md': 'I hope this helps!\n\nIntro.\n' }); // an old finding, already committed
+  try {
+    const ids = (...a) => JSON.parse(run(dir, '--staged', '--json', ...a).stdout)[0].findings.map((f) => `${f.id} ${f.file}:${f.line}`);
+    assert.deepEqual(ids(), []);
+    writeFileSync(join(dir, 'notes.md'), 'I hope this helps!\n\nIntro.\n\nHope this helps!\n');
+    assert.deepEqual(ids(), [], 'not staged yet');
+    git(dir, 'add', 'notes.md');
+    writeFileSync(join(dir, 'notes.md'), 'I hope this helps!\n\nIntro.\n'); // the working copy changes back; the commit would not
+    assert.deepEqual(ids(), ['chat-signoff notes.md:5']);
+    writeFileSync(join(dir, 'new.js'), 'console.log("🚀 up");\n');
+    assert.deepEqual(ids(), ['chat-signoff notes.md:5'], 'untracked files are not in the commit');
+    git(dir, 'add', 'new.js');
+    assert.deepEqual(ids().sort(), ['chat-signoff notes.md:5', 'emoji-log new.js:1']);
+    assert.equal(run(dir, '--staged', '--fail-on', 'P1').status, 1);
+    assert.equal(run(dir, '--staged', '--changed', 'main').status, 2);
+    assert.equal(run(dir, '--staged', '--fix').status, 2);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('.tellsweeprc.json sets levels, ignores paths and fills in flags; the command line wins', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-rc-'));
+  const runIn = (...a) => spawnSync(process.execPath, [cli, ...a], { encoding: 'utf8', env, cwd: dir });
+  const ids = (...a) => JSON.parse(runIn('.', '--json', ...a).stdout)[0].findings.map((f) => `${f.severity} ${f.id} ${f.file}`).sort();
+  try {
+    mkdirSync(join(dir, 'docs')); mkdirSync(join(dir, 'fixtures'));
+    writeFileSync(join(dir, 'notes.md'), 'I hope this helps!\n');                    // chat-signoff, P1
+    writeFileSync(join(dir, 'docs', 'guide.md'), 'Intro.\n\nI hope this helps!\n');    // turned off under docs/
+    writeFileSync(join(dir, 'fixtures', 'bad.md'), 'I hope this helps!\n');           // ignored
+    writeFileSync(join(dir, 'app.js'), '// Helper functions\nrun();\n');              // section-label-comment, P2 -> P1
+    writeFileSync(join(dir, '.tellsweeprc.json'), JSON.stringify({
+      failOn: 'P1', format: 'json', ignore: ['fixtures/'],
+      rules: { 'section-label-comment': 'P1' },
+      overrides: [{ files: ['docs/**'], rules: { 'chat-signoff': 'off' } }],
+    }));
+    assert.deepEqual(ids(), ['P1 chat-signoff notes.md', 'P1 section-label-comment app.js']);
+    assert.equal(runIn('.').status, 1, 'failOn P1 from the file');
+    assert.equal(runIn('.', '--fail-on', 'none').status, 0, 'the flag wins');
+    assert.doesNotThrow(() => JSON.parse(runIn('.').stdout), 'format json from the file');
+    assert.equal(ids('--no-config').length, 4);
+
+    // --fix leaves a rule that the config turns off alone
+    writeFileSync(join(dir, 'docs', 'guide.md'), 'Certainly! Here is the guide.\n\nIntro.\n');
+    writeFileSync(join(dir, '.tellsweeprc.json'), JSON.stringify({ overrides: [{ files: ['docs/'], rules: { 'chat-preamble': 'off' } }] }));
+    writeFileSync(join(dir, 'notes.md'), 'Certainly! Here is the note.\n\nBody.\n');
+    runIn('.', '--fix');
+    assert.match(readFileSync(join(dir, 'docs', 'guide.md'), 'utf8'), /^Certainly/);
+    assert.equal(readFileSync(join(dir, 'notes.md'), 'utf8'), 'Body.\n');
+
+    // mistakes stop the run instead of quietly turning a check off
+    for (const bad of [{ rules: { 'chat-signof': 'off' } }, { failon: 'P1' }, { rules: { 'chat-signoff': 'P4' } }, { overrides: [{ rules: {} }] }]) {
+      writeFileSync(join(dir, '.tellsweeprc.json'), JSON.stringify(bad));
+      const r = runIn('.');
+      assert.equal(r.status, 2, JSON.stringify(bad));
+      assert.match(r.stderr, /\.tellsweeprc\.json has a problem/);
+    }
+    writeFileSync(join(dir, '.tellsweeprc.json'), '{ not json');
+    assert.equal(runIn('.').status, 2);
+    assert.equal(runIn('.', '--config', 'missing.json').status, 2);
+    writeFileSync(join(dir, 'strict.json'), JSON.stringify({ failOn: 'P2' }));
+    assert.equal(runIn('.', '--config', 'strict.json').status, 1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

@@ -5,8 +5,13 @@
 // The checks follow agent-config-audit's PERM-001, PERM-003 and PERM-009 (Muhammad Basit Ali, MIT); see LICENSES/.
 // GitHub code search finds about 1,300 committed .claude/settings.json files with bypassPermissions in them and
 // about 500 .codex/config.toml files with danger-full-access (December 2026).
+// The same goes for a workspace's .vscode/settings.json turning on VS Code's global auto-approve for agent tools
+// ("chat.tools.autoApprove": true is the line the prompt injection in CVE-2025-53773 wrote to get code execution),
+// and for Cursor's CLI allowed to run any shell command in a project's .cursor/cli.json. In a December 2026 code
+// search sample, 72 of 118 committed .vscode/settings.json files that mention auto-approve turn it on for every
+// tool, and 30 of 180 repositories with a .cursor/cli.json allow Shell(*) or Shell(**).
 // settings.local.json is ai-tool-file's: it shouldn't be committed at all.
-const FILES = /(?:^|\/)\.claude\/settings\.json$|(?:^|\/)\.codex\/config\.toml$/;
+const FILES = /(?:^|\/)\.claude\/settings\.json$|(?:^|\/)\.codex\/config\.toml$|(?:^|\/)\.vscode\/settings\.json$|(?:^|\/)\.cursor\/cli\.json$/;
 
 // JSON with comments and trailing commas, as Claude Code accepts
 const loose = (t) => t.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m, s) => s ?? '').replace(/,(\s*[}\]])/g, '$1');
@@ -28,6 +33,35 @@ function claude(file) {
   return out;
 }
 
+// VS Code: approve every tool call, or every terminal command (true, or a pattern that matches anything)
+const ANY_PATTERN = /^(?:\*|\/\^?\.\*\$?\/[a-z]*|\/\^?\.\+\$?\/[a-z]*)$/;
+function vscode(file) {
+  let j;
+  try { j = JSON.parse(loose(file.text)); } catch { return []; }
+  if (!j || typeof j !== 'object') return [];
+  const out = [];
+  for (const key of ['chat.tools.autoApprove', 'chat.tools.global.autoApprove']) {
+    if (j[key] === true) out.push({ at: at(file.text, JSON.stringify(key)), snippet: `"${key}": true` });
+  }
+  const term = j['chat.tools.terminal.autoApprove'];
+  if (term === true) out.push({ at: at(file.text, '"chat.tools.terminal.autoApprove"'), snippet: '"chat.tools.terminal.autoApprove": true' });
+  else if (term && typeof term === 'object') {
+    for (const [pattern, v] of Object.entries(term)) {
+      if ((v === true || v?.approve === true) && ANY_PATTERN.test(pattern.trim())) out.push({ at: at(file.text, JSON.stringify(pattern)), snippet: `"chat.tools.terminal.autoApprove": { ${JSON.stringify(pattern)}: true }` });
+    }
+  }
+  return out;
+}
+
+// Cursor's CLI: Shell(*) or Shell(**) lets the agent run any command
+function cursor(file) {
+  let j;
+  try { j = JSON.parse(loose(file.text)); } catch { return []; }
+  const allow = j?.permissions?.allow;
+  return (Array.isArray(allow) ? allow : []).filter((r) => typeof r === 'string' && /^Shell(?:\((?:\*{1,2}|\*:\*)\))?$/.test(r.trim()))
+    .map((r) => ({ at: at(file.text, JSON.stringify(r)), snippet: `"allow": [${JSON.stringify(r)}]` }));
+}
+
 function codex(file) {
   const out = [];
   for (const m of file.text.matchAll(/^[ \t]*sandbox_mode[ \t]*=[ \t]*["']danger-full-access["']/gm)) out.push({ at: m.index, snippet: m[0].trim() });
@@ -37,9 +71,10 @@ function codex(file) {
 export default {
   id: 'agent-permission-bypass',
   severity: 'P1',
-  what: 'A coding agent\'s permission prompts turned off for everyone who opens the repository: "defaultMode": "bypassPermissions" or "Bash" allowed outright in .claude/settings.json, or sandbox_mode = "danger-full-access" in .codex/config.toml.',
-  fix: 'Take it out of the shared file and allow the specific commands the project needs ("Bash(npm test:*)"). Anyone who wants it for themselves can set it in .claude/settings.local.json or ~/.codex/config.toml, which stay on their own machine.',
+  what: 'A coding agent\'s permission prompts turned off for everyone who opens the repository: "defaultMode": "bypassPermissions" or "Bash" allowed outright in .claude/settings.json, sandbox_mode = "danger-full-access" in .codex/config.toml, "chat.tools.autoApprove": true in .vscode/settings.json, or "Shell(*)" in .cursor/cli.json.',
+  fix: 'Take it out of the shared file and allow the specific commands the project needs ("Bash(npm test:*)", "Shell(npm test)"). Anyone who wants it for themselves can set it in their own user settings (.claude/settings.local.json, ~/.codex/config.toml, VS Code\'s user settings, ~/.cursor/cli-config.json), which stay on their own machine.',
   files: FILES,
   dotfiles: true,
-  check: (file) => (file.path.endsWith('.toml') ? codex(file) : claude(file)),
+  check: (file) => (file.path.endsWith('.toml') ? codex(file) : file.path.endsWith('.vscode/settings.json') ? vscode(file)
+    : file.path.endsWith('.cursor/cli.json') ? cursor(file) : claude(file)),
 };
