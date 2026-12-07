@@ -126,7 +126,7 @@ rather than the working copy. With [pre-commit](https://pre-commit.com), add thi
 
 ```yaml
 - repo: https://github.com/RunTimeAdmin/tellsweep
-  rev: v0.7.0           # --staged needs 0.7.0 or later
+  rev: v0.9.0           # --staged needs 0.7.0 or later
   hooks:
     - id: tellsweep
       # args: [--fail-on, P1]   # stricter than the default P0
