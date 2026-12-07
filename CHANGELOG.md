@@ -15,6 +15,7 @@ release's (scripts/sync-version.mjs).
 - `phantom-import` skips build-time modules from Docusaurus, VuePress, Qwik City and k6.
 - `--format junit`: JUnit XML for GitLab, Jenkins, Azure Pipelines and CircleCI test reports. Findings at the
   `--fail-on` level are failed tests; the rest pass with their text attached.
+- `--rules <folder>` (and the Action's `rules` input) adds a team's own rules, one `.mjs` file each, without a fork.
 - The GitHub Action takes a `config` input: a `.tellsweeprc.json` other than the one at the repository root, for
   monorepos with settings per package.
 - `npm version` also keeps the README's pre-commit `rev:` in step with the release.

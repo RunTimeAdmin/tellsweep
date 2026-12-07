@@ -25,9 +25,9 @@ export function ruleIndex() {
     '',
     '| Category | Rules |',
     '|---|---|',
-    ...Object.entries(CATEGORIES).map(([c, name]) => `| [${name}](#${anchor(name)}) | ${rules.filter((r) => r.category === c).length} |`),
+    ...Object.entries(CATEGORIES).filter(([c]) => c !== 'local').map(([c, name]) => `| [${name}](#${anchor(name)}) | ${rules.filter((r) => r.category === c).length} |`),
   ];
-  for (const [c, name] of Object.entries(CATEGORIES)) {
+  for (const [c, name] of Object.entries(CATEGORIES).filter(([c]) => c !== 'local')) {
     out.push('', `## ${name}`);
     for (const r of rules.filter((x) => x.category === c).sort((a, b) => a.severity.localeCompare(b.severity) || a.id.localeCompare(b.id))) {
       out.push('', `### ${r.id}`, '', `${r.severity}, since ${r.since}. ${FIX[r.fixable]}.`, '', r.what, '', `Fix: ${r.fix}`);

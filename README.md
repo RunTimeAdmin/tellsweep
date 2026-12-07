@@ -135,6 +135,32 @@ so a typo can't quietly turn a check off. The `$schema` line is optional; with i
 and rule names as you type and underline mistakes. `--config <file>` reads another file; `--no-config` ignores it. The
 Action reads it too, since it runs from the repository root.
 
+### Your own rules
+
+House rules don't need a fork. Put each one in its own `.mjs` file, written the way the built-in rules in `src/rules/`
+are (CONTRIBUTING.md walks through one), and name the folder:
+
+```sh
+npx tellsweep . --rules tools/tellsweep-rules
+```
+
+```js
+// tools/tellsweep-rules/fixme-no-ticket.mjs
+export default {
+  id: 'fixme-no-ticket',
+  severity: 'P1',
+  what: 'A FIXME with no ticket number.',
+  fix: 'Add the ticket: FIXME(ABC-123).',
+  files: /\.(?:js|ts)$/,
+  check: (file) => [...file.text.matchAll(/FIXME(?!\()/g)].map((m) => ({ at: m.index, snippet: 'FIXME' })),
+};
+```
+
+Your rules show in `--list-rules --category local`, honor waivers and `.tellsweeprc.json` levels, and appear in
+every report format. A rule file is code and runs with tellsweep's permissions, the way your tests do, so tellsweep
+loads one only when the command line (or the Action's `rules` input) names its folder. A config file can't, and
+neither can a repository you scan.
+
 ### Before each commit
 
 `--staged` checks only what the next commit adds: the lines you staged with `git add`, read from git's index

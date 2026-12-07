@@ -327,3 +327,26 @@ test('--format junit: findings at the fail-on level fail, the rest pass with the
     assert.match(clean.stdout, /tests="1" failures="0"/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('--rules adds a team\'s own rules, and refuses a bad one', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-local-rules-'));
+  try {
+    mkdirSync(join(dir, 'rules')); mkdirSync(join(dir, 'src')); mkdirSync(join(dir, 'bad'));
+    writeFileSync(join(dir, 'rules', 'fixme.mjs'), `export default {
+  id: 'fixme-no-ticket', severity: 'P1', what: 'A FIXME with no ticket.', fix: 'Add the ticket: FIXME(ABC-123).',
+  files: /\\.js$/, check: (file) => [...file.text.matchAll(/FIXME(?!\\()/g)].map((m) => ({ at: m.index, snippet: 'FIXME' })),
+};\n`);
+    writeFileSync(join(dir, 'src', 'a.js'), '// FIXME later\nrun();\n// FIXME(ABC-1) fine\n');
+    const r = run(join(dir, 'src'), '--rules', join(dir, 'rules'), '--json', '--fail-on', 'P1');
+    assert.equal(r.status, 1);
+    assert.deepEqual(JSON.parse(r.stdout)[0].findings.map((f) => `${f.id}:${f.line}`), ['fixme-no-ticket:1']);
+    assert.equal(run(join(dir, 'src'), '--json').status, 0); // without --rules, nothing
+    const listed = JSON.parse(run('--rules', join(dir, 'rules'), '--list-rules', '--category', 'local', '--format', 'json').stdout);
+    assert.deepEqual(listed.map((x) => x.id), ['fixme-no-ticket']);
+    writeFileSync(join(dir, 'bad', 'clash.mjs'), "export default { id: 'emoji-log', severity: 'P9', what: 'x', fix: 'y', files: /x/, check: () => [] };\n");
+    const bad = run(join(dir, 'src'), '--rules', join(dir, 'bad'));
+    assert.equal(bad.status, 2);
+    assert.match(bad.stderr, /severity should be P0, P1 or P2/);
+    assert.match(bad.stderr, /id "emoji-log" is already taken/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

@@ -105,6 +105,12 @@ Two checks keep the rule set honest (README, "How well it works"):
   repos. A tell rule that fires on none of them needs other evidence in the pull request, such as a code search.
   Rerun with `--write` to update `bench/ai-sample-results.json`, and update `docs/ai-sample.md` to match.
 
+## A rule only your team needs
+
+If a rule fits your codebase but not everyone's, keep it in your own repository and load it with
+`--rules <folder>`. It's written exactly like a rule here, but `category` and `since` can be left out. Ids must not
+clash with the built-in ones.
+
 ## Changelog
 
 Add a line under `## Unreleased` in `CHANGELOG.md` for each change a user will notice: a new rule, a new flag, a
