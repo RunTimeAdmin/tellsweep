@@ -22,6 +22,8 @@ import { RULES, RULE_INFO, CATEGORIES, catalog, ruleInfo, lint, lintSite, lintFi
 import { loadLocalRules } from './src/local-rules.mjs';
 import { sarif, junit, makeBaseline, baselineFilter } from './src/report-formats.mjs';
 import { ignoreMatcher, configProblems, levelFor } from './src/config.mjs';
+import { PRESETS, inPreset } from './src/presets.mjs';
+import { init } from './src/init.mjs';
 
 export { RULES, lint, lintSite, lintFiles, fixFiles, ignoreMatcher };
 
@@ -102,6 +104,10 @@ function report(target, files, findings, print, quiet = false) {
 }
 
 const USAGE = `tellsweep [folder or file]... [options]
+tellsweep init [--preset agent|site]
+
+  init writes a .tellsweeprc.json and a GitHub Actions workflow, keeps any that are already there,
+  and runs a first check. (A folder called init: tellsweep ./init)
 
   With no folder or file it checks the current folder. Exit code 1 when a finding reaches --fail-on,
   2 when it couldn't check (a mistake in the command or the config, or a folder it can't read),
@@ -120,6 +126,8 @@ const USAGE = `tellsweep [folder or file]... [options]
                    changes: the way to adopt tellsweep on an old repository
   --staged         report only what the next commit adds: the lines staged with git add, read from git's
                    index rather than the working copy. For a pre-commit hook
+  --preset <name>  run one part of tellsweep: agent (pasted chat, AI tool files, keys, MCP and agent
+                   settings, code leftovers) or site (the HTML and CSS checks). Default: everything
   --require-reason a tellsweep-ok waiver keeps a finding only when it says why, in three words or more
                    (tellsweep-ok emoji-log: the emoji are the brand); one that doesn't is a P1 finding
                    of its own (waiver-no-reason). For strict CI.
@@ -251,11 +259,12 @@ if (process.argv[1] && isMain()) await main();
 // process.exit() only for usage mistakes; elsewhere set exitCode and return, since exit cuts off output still going
 // down a pipe (macOS drops long JSON that way)
 async function main() {
+  if (process.argv[2] === 'init') { process.exitCode = init(process.argv.slice(3), { cli: process.argv[1] }); return; }
   const args = process.argv.slice(2), targets = [];
   // null: not on the command line, so .tellsweeprc.json or the default decides
   let format = null, failOn = null, fix = false, dryRun = false, changedRef = null, staged = false, requireReason = null, bad = null;
   let baselineFile = null, writeBaseline = null, listRules = false, explain = null, output = null, maxWarnings = null;
-  let category = null;
+  let category = null, preset = null;
   let configFile = null, noConfig = false, quiet = false, stats = false, stdin = false, stdinName = null;
   const ruleDirs = [];
   for (let i = 0; i < args.length; i++) {
@@ -281,6 +290,7 @@ async function main() {
     else if (a.startsWith('--rules')) ruleDirs.push(value() ?? '');
     else if (a === '--list-rules') listRules = true;
     else if (a.startsWith('--category')) category = value() ?? '';
+    else if (a.startsWith('--preset')) preset = value() ?? '';
     else if (a.startsWith('--explain')) explain = value() ?? '';
     else if (a === '--help' || a === '-h') { console.log(USAGE); process.exit(0); }
     else if (a === '--version' || a === '-v') { console.log(readJson(new URL('./package.json', import.meta.url)).version); process.exit(0); }
@@ -310,13 +320,16 @@ async function main() {
   const configDir = resolve(configPath ? dirname(configPath) : '.');
   format ??= config.format ?? 'text';
   failOn ??= config.failOn ?? 'P0';
+  preset ??= config.preset ?? null;
+  if (preset !== null && !Object.hasOwn(PRESETS, preset)) bad = `--preset is ${Object.keys(PRESETS).join(' or ')}, not ${preset || 'empty'}`;
   requireReason ??= config.requireReason ?? false;
   if (maxWarnings === null && config.maxWarnings !== undefined) maxWarnings = config.maxWarnings;
   if (baselineFile === null && config.baseline && !writeBaseline) baselineFile = resolve(configDir, config.baseline);
   if (!['text', 'json', 'github', 'sarif', 'junit'].includes(format)) bad = `--format is text, json, github, sarif or junit, not ${format}`;
   if (category !== null && !CATEGORIES[category]) { console.error(`--category is one of ${Object.keys(CATEGORIES).join(', ')}, not ${category}`); process.exit(2); }
   if (listRules) {
-    const rows = Object.values(INFO).filter((r) => category === null || r.category === category)
+    const shown = inPreset(Object.hasOwn(PRESETS, preset ?? '') ? preset : null, INFO);
+    const rows = Object.values(INFO).filter((r) => (category === null || r.category === category) && shown(r.id))
       .sort((a, b) => a.severity.localeCompare(b.severity) || a.id.localeCompare(b.id));
     console.log(format === 'json' ? JSON.stringify(rows, null, 1) : rows.map((r) => `${r.severity}  ${r.id.padEnd(26)} ${r.category.padEnd(11)} ${r.what}`).join('\n') + `\n\n${rows.length} rule${rows.length === 1 ? '' : 's'}. tellsweep --explain <rule> for one; docs/rules.md has them all.`);
     return;
@@ -360,12 +373,17 @@ async function main() {
   const prefixOf = (t) => (statSync(t).isDirectory() ? t : join(t, '..')).split('\\').join('/').replace(/^\.\/|\/$/g, '') || '.';
   const all = [];
   // the config's ignore list and rule levels, for paths relative to the config's folder
-  const ignoredByConfig = config.ignore ? ignoreMatcher(config.ignore) : () => false, level = levelFor(config);
+  // --preset turns off the rules outside it, unless the config names one with a level
+  const ignoredByConfig = config.ignore ? ignoreMatcher(config.ignore) : () => false, named = levelFor(config), on = inPreset(preset, INFO);
+  const level = (id, rel) => named(id, rel) ?? (on(id) ? undefined : 'off');
+  // a preset without the site rules skips HTML and CSS files, unless the config turns a site rule back on
+  const siteNamed = [config.rules, ...(config.overrides || []).map((o) => o.rules)].some((r) => r && Object.keys(r).some((id) => SITE_IDS.has(id)));
+  const readSite = !preset || PRESETS[preset].categories.includes('site') || siteNamed;
   const fromConfig = (t, file) => relative(configDir, resolve(statSync(t).isDirectory() ? t : join(t, '..'), file)).split('\\').join('/');
   // --stdin: one file, its text from standard input, as if it sat at the given path under the current folder
   const piped = stdin ? loadText(stdinName.split('\\').join('/').replace(/^\.\//, ''), readFileSync(0, 'utf8')) : null;
   const scan = (t, staged, timings) => {
-    const files = (piped ? [piped] : targetFiles(t, staged)).filter((f) => !ignoredByConfig(fromConfig(t, f.path)));
+    const files = (piped ? [piped] : targetFiles(t, staged)).filter((f) => !ignoredByConfig(fromConfig(t, f.path)) && (readSite || !isSiteFile(f.path)));
     const findings = lint(files, { root: !piped && files.some((f) => /\.html?$/i.test(f.path)) ? siteRoot(t) : undefined, rules: ruleset, requireReason, timings })
       .map((f) => { const l = level(f.id, f.file ? fromConfig(t, f.file) : null); return l === undefined ? f : { ...f, severity: l }; })
       .filter((f) => f.severity !== 'off')

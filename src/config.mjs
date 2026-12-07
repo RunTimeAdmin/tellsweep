@@ -1,5 +1,6 @@
 // .tellsweeprc.json: settings a team shares between local runs and CI. A flag on the command line wins over the
-// file. tellsweep looks for the file in the folder it runs from; --config <file> names another, --no-config skips it.
+// file. tellsweep looks for the file in the folder it runs from, then the folders above it up to the top of the git
+// checkout; --config <file> names another, --no-config skips it.
 //
 //   {
 //     "failOn": "P1",                         P0, P1, P2 or none
@@ -7,6 +8,7 @@
 //     "maxWarnings": 20,
 //     "baseline": ".tellsweep-baseline.json",
 //     "requireReason": true,
+//     "preset": "agent",                      run only one part of tellsweep: agent or site (src/presets.mjs)
 //     "ignore": ["fixtures/**", "**/*.snap"], paths to skip, like .tellsweepignore
 //     "rules": { "emdash-prose": "off", "title-case-heading": "P2" },
 //     "overrides": [{ "files": ["docs/**"], "rules": { "bold-label-list": "off" } }]
@@ -15,6 +17,8 @@
 // Paths are relative to the folder the file is in. A later override wins over an earlier one, and both win over
 // "rules". Anything the file gets wrong (a misspelt key or rule, a bad level) stops the run with a message, so a
 // typo never quietly turns a check off.
+
+import { PRESETS } from './presets.mjs';
 
 /* paths in .tellsweepignore's style: # starts a comment; * matches within a folder name, ** across folders, and a
    trailing / or a plain folder name skips everything under it */
@@ -36,6 +40,7 @@ const KEYS = {
   baseline: (v) => (typeof v === 'string' && v !== '') || 'is a file name',
   requireReason: (v) => typeof v === 'boolean' || 'is true or false',
   ignore: (v) => (Array.isArray(v) && v.every((x) => typeof x === 'string')) || 'is a list of paths',
+  preset: (v) => Object.hasOwn(PRESETS, v) || `is ${Object.keys(PRESETS).join(' or ')}`,
   rules: () => true,
   overrides: (v) => Array.isArray(v) || 'is a list of { "files": [...], "rules": {...} }',
 };

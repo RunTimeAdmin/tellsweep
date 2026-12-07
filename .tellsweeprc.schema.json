@@ -41,6 +41,13 @@
       "minLength": 1,
       "description": "A baseline file from --write-baseline, relative to this file (--baseline)."
     },
+    "preset": {
+      "enum": [
+        "agent",
+        "site"
+      ],
+      "description": "agent: what AI tools leave in a repository: pasted chat, tool and backup files, keys, MCP and agent settings, and code leftovers. site: the HTML and CSS checks: the generated-site look and copy, plus accessibility and search basics. Rules outside the preset are off unless \"rules\" or \"overrides\" name them (--preset)."
+    },
     "requireReason": {
       "type": "boolean",
       "description": "A tellsweep-ok waiver counts only when it says why (--require-reason)."
