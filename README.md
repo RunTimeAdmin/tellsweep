@@ -52,7 +52,7 @@ deploy or a CI step. Run the tests with `node --test`.
 - uses: actions/checkout@v4
   with:
     fetch-depth: 0      # changed-only compares the pull request with its base branch
-- uses: RunTimeAdmin/tellsweep@v0.6.0
+- uses: RunTimeAdmin/tellsweep@v0.7.0
   with:
     path: .
     fail-on: P0         # P1 or P2 to be stricter, none to only annotate
