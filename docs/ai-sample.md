@@ -77,8 +77,9 @@ of 118 `.vscode/settings.json` files that auto-approve every tool.
 
 ## Site rules
 
-The site rules only read HTML and CSS, so this table counts only repos that have some: 142 of the 200 AI-built
-repos and 11 of the 21 human releases. Eleven human sites is a small base, and they are documentation sites and admin
+The site rules read HTML and CSS, and (since 0.11.0) the Tailwind classes in `.jsx`, `.tsx`, `.vue`, `.svelte` and
+`.astro` components, so this table counts only repos that have some: 148 of the 200 AI-built repos and 11 of the 21
+human releases. Eleven human sites is a small base, and they are documentation sites and admin
 templates rather than landing pages, so treat the human column as a rough guide.
 
 The rules split in two. The look and copy signals look for the stock generated look: purple gradients, glow
@@ -88,27 +89,28 @@ problems whoever made the page: missing labels, no `lang`, low contrast. `src/si
 
 ### Look and copy signals
 
-| Rule | Level | AI-built (of 142) | Human (of 11) |
+| Rule | Level | AI-built (of 148) | Human (of 11) |
 |---|---|---|---|
-| `decorative-pulse` | P2 | 49 (35%) | 0 (0%) |
-| `few-weights` | P2 | 40 (28%) | 5 (45%) |
-| `single-typeface` | P1 | 36 (25%) | 4 (36%) |
-| `caps-tracking` | P1 | 32 (23%) | 4 (36%) |
-| `hover-scale` | P2 | 31 (22%) | 0 (0%) |
-| `glow-shadow` | P2 | 27 (19%) | 0 (0%) |
+| `decorative-pulse` | P2 | 49 (33%) | 0 (0%) |
+| `few-weights` | P2 | 40 (27%) | 5 (45%) |
+| `glow-shadow` | P2 | 38 (26%) | 0 (0%) |
+| `single-typeface` | P1 | 36 (24%) | 4 (36%) |
+| `purple-gradient` | P1 | 35 (24%) | 0 (0%) |
+| `caps-tracking` | P1 | 32 (22%) | 4 (36%) |
+| `gradient-text` | P1 | 32 (22%) | 0 (0%) |
+| `hover-scale` | P2 | 31 (21%) | 0 (0%) |
 | `stock-display-font` | P1 | 26 (18%) | 0 (0%) |
-| `long-dash` | P1 | 24 (17%) | 3 (27%) |
-| `tight-headline-tracking` | P1 | 21 (15%) | 1 (9%) |
+| `long-dash` | P1 | 24 (16%) | 3 (27%) |
+| `tight-headline-tracking` | P1 | 21 (14%) | 1 (9%) |
+| `left-accent-card` | P1 | 20 (14%) | 0 (0%) |
 | `status-dot` | P2 | 19 (13%) | 0 (0%) |
-| `left-accent-card` | P1 | 16 (11%) | 0 (0%) |
 | `glass-everywhere` | P2 | 16 (11%) | 0 (0%) |
 | `ai-default-indigo` | P1 | 13 (9%) | 0 (0%) |
 | `emoji-icon` | P1 | 13 (9%) | 0 (0%) |
-| `gradient-text` | P1 | 13 (9%) | 0 (0%) |
-| `template-punctuation` | P2 | 11 (8%) | 1 (9%) |
+| `trust-gradient` | P1 | 12 (8%) | 0 (0%) |
+| `template-punctuation` | P2 | 11 (7%) | 1 (9%) |
 | `slop-copy` | P1 | 10 (7%) | 0 (0%) |
 | `bounce-easing` | P2 | 7 (5%) | 0 (0%) |
-| `purple-gradient` | P1 | 6 (4%) | 0 (0%) |
 | `icon-tile` | P2 | 6 (4%) | 0 (0%) |
 | `eyebrow-label` | P2 | 6 (4%) | 0 (0%) |
 | `scale-from-zero` | P2 | 4 (3%) | 1 (9%) |
@@ -118,7 +120,6 @@ problems whoever made the page: missing labels, no `lang`, low contrast. `src/si
 | `italic-word-heading` | P1 | 2 (1%) | 1 (9%) |
 | `placeholder-image` | P1 | 2 (1%) | 0 (0%) |
 | `filler-copy` | P0 | 1 (1%) | 1 (9%) |
-| `trust-gradient` | P1 | 1 (1%) | 0 (0%) |
 | `invented-metric` | P0 | 1 (1%) | 0 (0%) |
 | `unverified-claim` | P1 | 1 (1%) | 0 (0%) |
 | `browser-chrome` | P2 | 1 (1%) | 0 (0%) |
@@ -128,9 +129,13 @@ problems whoever made the page: missing labels, no `lang`, low contrast. `src/si
 
 What this shows:
 
-- The strongest signals fire on AI-built sites and never on the human ones: `decorative-pulse` (35%), `hover-scale`
-  (22%), `glow-shadow` (19%), `stock-display-font` (18%), `status-dot` (13%), `left-accent-card` (11%),
-  `glass-everywhere` (11%), `ai-default-indigo`, `emoji-icon` and `gradient-text` (9% each).
+- The strongest signals fire on AI-built sites and never on the human ones: `decorative-pulse` (33%),
+  `glow-shadow` (26%), `purple-gradient` (24%), `gradient-text` (22%), `hover-scale` (21%), `stock-display-font`
+  (18%), `left-accent-card` (14%), `status-dot` (13%), `glass-everywhere` (11%), `ai-default-indigo` and `emoji-icon`
+  (9% each). Reading Tailwind classes took `purple-gradient` from 4% to 24% and `gradient-text` from 9% to 22%: most
+  AI-built sites write their gradients as classes in components, not in CSS. The human releases have no Tailwind
+  components, so for that side three human-built Tailwind apps from 2021 (Cal.com, Headless UI and Next.js
+  Commerce, about 1,800 files) were checked too: the class rules found nothing in them.
 - Some don't separate at all. `few-weights`, `single-typeface`, `caps-tracking`, `long-dash` and `oops-error` fire on
   a larger share of the human sites than the AI ones. They are typography and copy checks that hold for any site,
   not signs of generation. Read a hit from them as a quality note.
@@ -140,28 +145,28 @@ What this shows:
 
 ### Accessibility, search and quality checks
 
-| Rule | Level | AI-built (of 142) | Human (of 11) |
+| Rule | Level | AI-built (of 148) | Human (of 11) |
 |---|---|---|---|
-| `robots-sitemap` | P2 | 109 (77%) | 8 (73%) |
-| `no-canonical` | P2 | 104 (73%) | 5 (45%) |
-| `sticky-hover` | P2 | 96 (68%) | 8 (73%) |
-| `h1-count` | P2 | 90 (63%) | 5 (45%) |
-| `no-og-image` | P2 | 89 (63%) | 5 (45%) |
-| `no-description` | P2 | 77 (54%) | 5 (45%) |
-| `title-length` | P2 | 76 (54%) | 5 (45%) |
-| `pure-black-white` | P2 | 65 (46%) | 10 (91%) |
-| `vh-height` | P2 | 45 (32%) | 2 (18%) |
-| `low-contrast` | P1 | 39 (27%) | 6 (55%) |
-| `transition-all` | P2 | 38 (27%) | 3 (27%) |
-| `reduced-motion` | P1 | 32 (23%) | 0 (0%) |
-| `input-no-label` | P1 | 27 (19%) | 6 (55%) |
-| `layout-animation` | P2 | 27 (19%) | 1 (9%) |
+| `robots-sitemap` | P2 | 109 (74%) | 8 (73%) |
+| `no-canonical` | P2 | 104 (70%) | 5 (45%) |
+| `sticky-hover` | P2 | 96 (65%) | 8 (73%) |
+| `h1-count` | P2 | 90 (61%) | 5 (45%) |
+| `no-og-image` | P2 | 89 (60%) | 5 (45%) |
+| `no-description` | P2 | 77 (52%) | 5 (45%) |
+| `title-length` | P2 | 76 (51%) | 5 (45%) |
+| `pure-black-white` | P2 | 65 (44%) | 10 (91%) |
+| `vh-height` | P2 | 45 (30%) | 2 (18%) |
+| `low-contrast` | P1 | 39 (26%) | 6 (55%) |
+| `transition-all` | P2 | 38 (26%) | 3 (27%) |
+| `reduced-motion` | P1 | 32 (22%) | 0 (0%) |
+| `input-no-label` | P1 | 27 (18%) | 6 (55%) |
+| `layout-animation` | P2 | 27 (18%) | 1 (9%) |
 | `svg-no-label` | P2 | 22 (15%) | 2 (18%) |
 | `three-dot-ellipsis` | P2 | 20 (14%) | 2 (18%) |
 | `huge-z-index` | P2 | 19 (13%) | 0 (0%) |
-| `focus-removed` | P1 | 18 (13%) | 5 (45%) |
-| `heading-skip` | P2 | 18 (13%) | 3 (27%) |
-| `new-tab-unannounced` | P2 | 14 (10%) | 3 (27%) |
+| `focus-removed` | P1 | 18 (12%) | 5 (45%) |
+| `heading-skip` | P2 | 18 (12%) | 3 (27%) |
+| `new-tab-unannounced` | P2 | 14 (9%) | 3 (27%) |
 | `no-viewport` | P1 | 13 (9%) | 5 (45%) |
 | `straight-quotes` | P2 | 13 (9%) | 4 (36%) |
 | `no-lang` | P1 | 13 (9%) | 3 (27%) |
@@ -170,7 +175,7 @@ What this shows:
 | `img-no-size` | P2 | 10 (7%) | 3 (27%) |
 | `too-many-families` | P2 | 10 (7%) | 3 (27%) |
 | `link-as-button` | P2 | 10 (7%) | 2 (18%) |
-| `slow-ui-motion` | P2 | 8 (6%) | 0 (0%) |
+| `slow-ui-motion` | P2 | 8 (5%) | 0 (0%) |
 | `charset-missing` | P2 | 7 (5%) | 4 (36%) |
 | `zoom-disabled` | P1 | 7 (5%) | 2 (18%) |
 | `vw-width` | P2 | 7 (5%) | 2 (18%) |
@@ -178,7 +183,7 @@ What this shows:
 | `text-justify` | P2 | 7 (5%) | 1 (9%) |
 | `img-no-alt` | P1 | 6 (4%) | 3 (27%) |
 | `hidden-until-js` | P1 | 6 (4%) | 2 (18%) |
-| `double-sticky` | P2 | 5 (4%) | 0 (0%) |
+| `double-sticky` | P2 | 5 (3%) | 0 (0%) |
 | `no-title` | P1 | 4 (3%) | 3 (27%) |
 | `unnamed-control` | P1 | 4 (3%) | 2 (18%) |
 | `small-target` | P2 | 4 (3%) | 0 (0%) |
