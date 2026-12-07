@@ -8,7 +8,7 @@
 
 A linter for the stuff AI leaves in your repo. Formerly deslop.
 
-![tellsweep finding 15 AI tells in a sample project, then --fix removing the debris and leaving 8 for a person](docs/demo.gif)
+![tellsweep finding 15 AI tells in a sample project, then --fix removing the debris and leaving 8 for a person](https://raw.githubusercontent.com/RunTimeAdmin/tellsweep/main/docs/demo.gif)
 
 It finds the tells that something was made with AI, and the debris AI tools leave behind: pasted chatbot replies,
 ChatGPT citation markers, code a model left out, personal tool files committed by mistake, stock phrases in docs,
@@ -48,7 +48,7 @@ deploy or a CI step. Run the tests with `node --test`.
 - uses: actions/checkout@v4
   with:
     fetch-depth: 0      # changed-only compares the pull request with its base branch
-- uses: RunTimeAdmin/tellsweep@v0.1.0
+- uses: RunTimeAdmin/tellsweep@v0.6.0
   with:
     path: .
     fail-on: P0         # P1 or P2 to be stricter, none to only annotate
