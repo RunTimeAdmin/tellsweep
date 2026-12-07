@@ -99,6 +99,8 @@ Two checks keep the rule set honest (README, "How well it works"):
 - Run `node bench/corpus.mjs --check`. It runs tellsweep over pre-2022 releases of human projects and fails if any
   tell rule fires more often than `bench/corpus-results.json` records. A new rule should add no hits there. If it
   adds one that is a real problem rather than a false alarm, say so in the pull request and rerun with `--write`.
+  Then update the rule's row in `docs/precision.md`. A false alarm you can't fix without losing AI-side hits goes
+  under "Known false alarms we kept" there, with what you tried.
 
 ## Waivers
 

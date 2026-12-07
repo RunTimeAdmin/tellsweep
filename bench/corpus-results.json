@@ -1,7 +1,7 @@
 {
- "tellsweep": "0.3.0",
- "files": 5123,
- "tellRules": 31,
+ "tellsweep": "0.7.0",
+ "files": 13263,
+ "tellRules": 37,
  "tells": [
   {
    "severity": "P2",
@@ -44,64 +44,715 @@
    "file": "test/ssr/compile-with-webpack.js",
    "line": 3,
    "repo": "vue"
+  },
+  {
+   "severity": "P2",
+   "id": "prose-ai-phrases",
+   "file": "guides/source/3_0_release_notes.md",
+   "line": 127,
+   "repo": "rails"
+  },
+  {
+   "severity": "P2",
+   "id": "prose-ai-phrases",
+   "file": "guides/source/3_0_release_notes.md",
+   "line": 359,
+   "repo": "rails"
+  },
+  {
+   "severity": "P2",
+   "id": "prose-ai-phrases",
+   "file": "guides/source/3_0_release_notes.md",
+   "line": 488,
+   "repo": "rails"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "guides/source/active_support_instrumentation.md",
+   "line": 308,
+   "repo": "rails"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "guides/source/active_support_instrumentation.md",
+   "line": 321,
+   "repo": "rails"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "guides/source/active_support_instrumentation.md",
+   "line": 337,
+   "repo": "rails"
+  },
+  {
+   "severity": "P2",
+   "id": "title-case-heading",
+   "file": "guides/source/contributing_to_ruby_on_rails.md",
+   "line": 30,
+   "repo": "rails"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "guides/source/engines.md",
+   "line": 612,
+   "repo": "rails"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "guides/source/engines.md",
+   "line": 613,
+   "repo": "rails"
+  },
+  {
+   "severity": "P2",
+   "id": "title-case-heading",
+   "file": "guides/source/form_helpers.md",
+   "line": 45,
+   "repo": "rails"
+  },
+  {
+   "severity": "P2",
+   "id": "prose-ai-phrases",
+   "file": "guides/source/getting_started.md",
+   "line": 493,
+   "repo": "rails"
+  },
+  {
+   "severity": "P2",
+   "id": "prose-ai-phrases",
+   "file": "guides/source/getting_started.md",
+   "line": 494,
+   "repo": "rails"
+  },
+  {
+   "severity": "P2",
+   "id": "prose-ai-phrases",
+   "file": "guides/source/getting_started.md",
+   "line": 1335,
+   "repo": "rails"
+  },
+  {
+   "severity": "P1",
+   "id": "chat-signoff",
+   "file": "sinatra-contrib/lib/sinatra/namespace.rb",
+   "line": 185,
+   "repo": "sinatra"
+  },
+  {
+   "severity": "P2",
+   "id": "bold-label-list",
+   "file": "docs/tls_configuration_history.md",
+   "line": 25,
+   "repo": "okhttp"
+  },
+  {
+   "severity": "P2",
+   "id": "bold-label-list",
+   "file": "docs/upgrading_to_okhttp_4.md",
+   "line": 75,
+   "repo": "okhttp"
+  },
+  {
+   "severity": "P2",
+   "id": "md-emoji-heading",
+   "file": "docs/works_with_okhttp.md",
+   "line": 15,
+   "repo": "okhttp"
+  },
+  {
+   "severity": "P2",
+   "id": "md-emoji-heading",
+   "file": "docs/works_with_okhttp.md",
+   "line": 26,
+   "repo": "okhttp"
+  },
+  {
+   "severity": "P2",
+   "id": "md-emoji-heading",
+   "file": "docs/works_with_okhttp.md",
+   "line": 30,
+   "repo": "okhttp"
+  },
+  {
+   "severity": "P2",
+   "id": "md-emoji-heading",
+   "file": "docs/works_with_okhttp.md",
+   "line": 31,
+   "repo": "okhttp"
+  },
+  {
+   "severity": "P2",
+   "id": "md-emoji-heading",
+   "file": "docs/works_with_okhttp.md",
+   "line": 34,
+   "repo": "okhttp"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 4,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 11,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 18,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 25,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 32,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 39,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 46,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 53,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 60,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 67,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 74,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 81,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 88,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 95,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 102,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 109,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 116,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 123,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 130,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 137,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 144,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 151,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 158,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 165,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/docsets/Alamofire.docset/Contents/Resources/Documents/undocumented.json",
+   "line": 172,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 4,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 11,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 18,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 25,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 32,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 39,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 46,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 53,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 60,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 67,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 74,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 81,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 88,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 95,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 102,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 109,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 116,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 123,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 130,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 137,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 144,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 151,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 158,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 165,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "local-path-leak",
+   "file": "docs/undocumented.json",
+   "line": 172,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "prose-ai-phrases",
+   "file": "Documentation/Usage.md",
+   "line": 132,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "prose-ai-phrases",
+   "file": "Documentation/Usage.md",
+   "line": 533,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "prose-ai-phrases",
+   "file": "Documentation/Usage.md",
+   "line": 595,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "prose-ai-phrases",
+   "file": "Documentation/Usage.md",
+   "line": 614,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P2",
+   "id": "prose-ai-phrases",
+   "file": "Documentation/Usage.md",
+   "line": 659,
+   "repo": "alamofire"
+  },
+  {
+   "severity": "P1",
+   "id": "chat-signoff",
+   "file": "guides/views.md",
+   "line": 169,
+   "repo": "phoenix"
+  },
+  {
+   "severity": "P2",
+   "id": "emdash-prose",
+   "file": "guides/contexts.md",
+   "line": 19,
+   "repo": "phoenix"
+  },
+  {
+   "severity": "P2",
+   "id": "section-label-comment",
+   "file": "js/src/alert.js",
+   "line": 13,
+   "repo": "bootstrap"
+  },
+  {
+   "severity": "P2",
+   "id": "section-label-comment",
+   "file": "js/src/button.js",
+   "line": 12,
+   "repo": "bootstrap"
+  },
+  {
+   "severity": "P2",
+   "id": "section-label-comment",
+   "file": "js/src/carousel.js",
+   "line": 13,
+   "repo": "bootstrap"
+  },
+  {
+   "severity": "P2",
+   "id": "section-label-comment",
+   "file": "js/src/collapse.js",
+   "line": 13,
+   "repo": "bootstrap"
+  },
+  {
+   "severity": "P2",
+   "id": "section-label-comment",
+   "file": "js/src/dropdown.js",
+   "line": 14,
+   "repo": "bootstrap"
+  },
+  {
+   "severity": "P2",
+   "id": "section-label-comment",
+   "file": "js/src/modal.js",
+   "line": 13,
+   "repo": "bootstrap"
+  },
+  {
+   "severity": "P2",
+   "id": "section-label-comment",
+   "file": "js/src/popover.js",
+   "line": 13,
+   "repo": "bootstrap"
+  },
+  {
+   "severity": "P2",
+   "id": "section-label-comment",
+   "file": "js/src/scrollspy.js",
+   "line": 13,
+   "repo": "bootstrap"
+  },
+  {
+   "severity": "P2",
+   "id": "section-label-comment",
+   "file": "js/src/tab.js",
+   "line": 13,
+   "repo": "bootstrap"
+  },
+  {
+   "severity": "P2",
+   "id": "section-label-comment",
+   "file": "js/src/toast.js",
+   "line": 13,
+   "repo": "bootstrap"
+  },
+  {
+   "severity": "P2",
+   "id": "section-label-comment",
+   "file": "js/src/tooltip.js",
+   "line": 18,
+   "repo": "bootstrap"
+  },
+  {
+   "severity": "P2",
+   "id": "emdash-prose",
+   "file": "site/content/docs/4.6/components/card.md",
+   "line": 119,
+   "repo": "bootstrap"
+  },
+  {
+   "severity": "P2",
+   "id": "emdash-prose",
+   "file": "site/content/docs/4.6/components/forms.md",
+   "line": 38,
+   "repo": "bootstrap"
   }
  ],
  "siteTotals": {
-  "focus-removed": 11,
-  "caps-tracking": 8,
-  "low-contrast": 6,
+  "focus-removed": 17,
+  "caps-tracking": 13,
+  "low-contrast": 49,
   "italic-word-heading": 1,
-  "input-no-label": 45,
+  "input-no-label": 346,
   "no-doctype": 8,
   "bad-dir": 3,
   "zoom-disabled": 2,
   "noindex-left-on": 3,
-  "no-lang": 12,
-  "no-viewport": 28,
+  "no-lang": 24,
+  "no-viewport": 325,
   "clickable-div": 3,
-  "no-title": 8,
-  "unnamed-control": 2,
+  "no-title": 11,
+  "unnamed-control": 3,
   "positive-tabindex": 3,
-  "img-no-alt": 4,
+  "img-no-alt": 893,
   "duplicate-id": 5,
-  "oops-error": 1,
-  "sticky-hover": 4,
+  "oops-error": 9,
+  "sticky-hover": 8,
   "tiny-text": 4,
-  "tight-line-height": 4,
-  "pure-black-white": 18,
-  "font-display": 5,
+  "tight-line-height": 6,
+  "pure-black-white": 55,
+  "font-display": 8,
   "font-not-woff2": 5,
-  "vw-width": 1,
-  "vh-height": 1,
-  "straight-quotes": 134,
-  "link-as-button": 18,
-  "charset-missing": 11,
-  "no-description": 31,
-  "no-canonical": 33,
-  "no-og-image": 32,
-  "h1-count": 23,
-  "img-no-size": 5,
+  "vw-width": 4,
+  "vh-height": 6,
+  "straight-quotes": 174,
+  "link-as-button": 340,
+  "charset-missing": 26,
+  "no-description": 338,
+  "no-canonical": 339,
+  "no-og-image": 339,
+  "h1-count": 29,
+  "img-no-size": 919,
   "broken-idref": 20,
-  "heading-skip": 5,
-  "title-length": 17,
-  "new-tab-unannounced": 2,
+  "heading-skip": 312,
+  "title-length": 97,
+  "new-tab-unannounced": 299,
   "accesskey": 2,
-  "too-many-families": 2,
-  "robots-sitemap": 10,
+  "too-many-families": 3,
+  "robots-sitemap": 16,
   "vague-button": 2,
   "template-punctuation": 1,
-  "three-dot-ellipsis": 1,
-  "section-no-heading": 2,
+  "three-dot-ellipsis": 6,
+  "section-no-heading": 522,
   "iframe-no-title": 2,
   "list-markup": 5,
-  "transition-all": 4,
-  "few-weights": 2,
-  "long-dash": 1,
-  "duplicate-title": 1,
-  "mixed-content": 1,
-  "hidden-until-js": 1,
-  "svg-no-label": 2,
-  "button-no-type": 1
+  "transition-all": 5,
+  "few-weights": 5,
+  "long-dash": 9191,
+  "duplicate-title": 163,
+  "mixed-content": 3,
+  "hidden-until-js": 3,
+  "svg-no-label": 4,
+  "button-no-type": 1,
+  "single-typeface": 4,
+  "tight-headline-tracking": 2,
+  "filler-copy": 4,
+  "layout-animation": 1,
+  "scale-from-zero": 2,
+  "text-justify": 1,
+  "generic-image-name": 2,
+  "fake-disabled": 1,
+  "underline-element": 1,
+  "unlabelled-navs": 4,
+  "tabindex-removed": 1,
+  "filler-words": 1,
+  "meta-refresh": 2,
+  "lazy-first-image": 2
  },
  "repos": [
   {
@@ -159,6 +810,97 @@
    "files": 123,
    "tells": 0,
    "site": 0
+  },
+  {
+   "name": "laravel",
+   "ref": "v8.40.0",
+   "files": 1693,
+   "tells": 0,
+   "site": 4
+  },
+  {
+   "name": "rails",
+   "ref": "v6.1.4",
+   "files": 3271,
+   "tells": 13,
+   "site": 83
+  },
+  {
+   "name": "sinatra",
+   "ref": "v2.1.0",
+   "files": 182,
+   "tells": 1,
+   "site": 0
+  },
+  {
+   "name": "newtonsoft.json",
+   "ref": "13.0.1",
+   "files": 959,
+   "tells": 0,
+   "site": 0
+  },
+  {
+   "name": "okhttp",
+   "ref": "parent-4.9.1",
+   "files": 464,
+   "tells": 7,
+   "site": 5
+  },
+  {
+   "name": "gson",
+   "ref": "gson-parent-2.8.9",
+   "files": 245,
+   "tells": 0,
+   "site": 0
+  },
+  {
+   "name": "alamofire",
+   "ref": "5.4.4",
+   "files": 424,
+   "tells": 55,
+   "site": 13772
+  },
+  {
+   "name": "scopt",
+   "ref": "v4.0.1",
+   "files": 49,
+   "tells": 0,
+   "site": 0
+  },
+  {
+   "name": "phoenix",
+   "ref": "v1.5.9",
+   "files": 299,
+   "tells": 2,
+   "site": 9
+  },
+  {
+   "name": "luarocks",
+   "ref": "v3.7.0",
+   "files": 168,
+   "tells": 0,
+   "site": 0
+  },
+  {
+   "name": "dart-http",
+   "ref": "0.13.3",
+   "files": 52,
+   "tells": 0,
+   "site": 0
+  },
+  {
+   "name": "jq",
+   "ref": "jq-1.6",
+   "files": 65,
+   "tells": 0,
+   "site": 0
+  },
+  {
+   "name": "bootstrap",
+   "ref": "v4.6.0",
+   "files": 269,
+   "tells": 13,
+   "site": 569
   }
  ]
 }

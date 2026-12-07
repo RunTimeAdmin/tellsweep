@@ -111,3 +111,34 @@ export function onlyCommentLine(text, at) {
   const line = text.slice(a, b).trim();
   return /^(?:\/\/|#(?![!\[{])|--\s)/.test(line) || /^\{?\/\*.*\*\/\}?$/.test(line) || (/^\*(?!\/)/.test(line) && !line.includes('*/'));
 }
+
+/* the line of a text that holds offset `at`, without its newline */
+const lineOf = (text, at) => {
+  const a = text.lastIndexOf('\n', at - 1) + 1;
+  let b = text.indexOf('\n', at); b = b < 0 ? text.length : b;
+  return { a, b, line: text.slice(a, b) };
+};
+const LEAD = /^\s*(?:\/\/+|\/\*+|\*+(?!\/)|#+|--+)\s?/;
+const bodyOf = (line) => (LEAD.test(line) ? line.replace(LEAD, '').replace(/\s*\*\/\s*$/, '').trim() : null);
+
+/* true when the comment line at `at` carries on a sentence from the comment line above: that line is long, ends with
+   no stop, and this one starts in lower case ("...Subclasses MAY\n# implement this method."). Used by rules that
+   read one comment line at a time, so a wrapped sentence isn't taken for a short label. */
+export function wrapsFromAbove(text, at) {
+  const { a, line } = lineOf(text, at);
+  if (a === 0 || !/^[^A-Za-z]*[a-z]/.test(bodyOf(line) ?? '')) return false;
+  const above = bodyOf(lineOf(text, a - 1).line);
+  return !!above && /[A-Za-z]/.test(above) && above.length >= 40 && !/[.!?:;]$/.test(above);
+}
+
+/* true when the comment at `at` is the only thing on its line, not a note trailing code ("case 72: /* Imports *\/") */
+export function ownLine(text, at) {
+  const { a } = lineOf(text, at);
+  return /^\s*(?:\/\/+|\/\*+|\*+|#+|--+|<!--)?\s*$/.test(text.slice(a, at));
+}
+
+/* true when the line holding `at` sits inside a doc comment (" * ..." in a /** block, or "/// ..."), where code is shown
+   as an example. A commented-out line ("// x", "# x") is not a doc comment. */
+export function inDocComment(text, at) {
+  return /^\s*(?:\*(?!\/)|\/\/\/)/.test(text.slice(text.lastIndexOf('\n', at - 1) + 1, at));
+}

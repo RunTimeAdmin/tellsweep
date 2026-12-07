@@ -1,0 +1,114 @@
+# How often each rule is wrong
+
+<!-- tellsweep-ok-file chat-signoff prose-ai-phrases: this page quotes the false alarms on purpose -->
+
+A rule that fires on code nobody generated is a false alarm. To count those, `bench/corpus.mjs` runs tellsweep over
+21 releases tagged before 2022, before AI coding tools were common. Every finding there was earned by human code.
+
+This page has the count for each tell rule, what each finding turned out to be, and the false alarms we know about
+and kept. It covers the 37 tell rules (code, docs, repos, agent files). The site rules check HTML and CSS quality and
+are covered in the README.
+
+Last run: December 2026, on the code after 0.7.0, 13,263 files.
+
+## The corpus
+
+| Language | Releases |
+|---|---|
+| Python | Django 3.2, Flask 2.0.1, Requests 2.26.0 |
+| JavaScript | Express 4.17.1, Vue 2.6.14, Commander.js 8.0.0, Bootstrap 4.6.0 |
+| Go | Cobra 1.2.1 |
+| Rust | ripgrep 13.0.0 |
+| PHP | Laravel 8.40.0 |
+| Ruby | Rails 6.1.4, Sinatra 2.1.0 |
+| C# | Newtonsoft.Json 13.0.1 |
+| Kotlin and Java | OkHttp 4.9.1, Gson 2.8.9 |
+| Swift | Alamofire 5.4.4 |
+| Scala | scopt 4.0.1 |
+| Elixir | Phoenix 1.5.9 |
+| Lua | LuaRocks 3.7.0 |
+| Dart | http 0.13.3 |
+| C | jq 1.6 |
+
+The full list, with commits, is in `bench/corpus.json`. The baseline the CI check holds us to is
+`bench/corpus-results.json`.
+
+## Per rule
+
+"Real" means the finding is true about the file: the import really is undeclared, the path really is someone's home
+folder. It still isn't AI debris. A rule flags the mistake whoever made it. "False alarm" means the pattern matched
+but the thing it stands for isn't there.
+
+| Rule | Level | Findings | Real | False alarms | What they were |
+|---|---|---|---|---|---|
+| `local-path-leak` | P2 | 58 | 58 | 0 | Real home folders: Alamofire's generated docset (50, `/Users/<name>/Desktop/Code/...`), Rails guides (5), Django docs (3) |
+| `prose-ai-phrases` | P2 | 11 | 0 | 11 | "seamlessly" in the Rails 3.0 release notes and guides (6); "leverage" and "It's important to remember" in Alamofire's usage guide (5) |
+| `section-label-comment` | P2 | 11 | 0 | 11 | Bootstrap's hand-drawn `* Constants` banners, one per plugin in `js/src` |
+| `md-emoji-heading` | P2 | 5 | 0 | 5 | OkHttp's "works with OkHttp" list, which uses ⬜️ as a checkbox |
+| `emdash-prose` | P2 | 3 | 0 | 3 | Bootstrap docs (2) and a Phoenix guide (1) |
+| `title-case-heading` | P2 | 2 | 0 | 2 | Two Rails guide headings ("Creating a Bug Report") |
+| `bold-label-list` | P2 | 2 | 0 | 2 | OkHttp's TLS history and upgrade guide |
+| `py-undeclared-import` | P2 | 2 | 2 | 0 | `sphinx` in Django's docs extension, `pygments` in the Requests docs theme |
+| `chat-signoff` | P1 | 2 | 0 | 2 | Sinatra: "I hope that helps you use `Sinatra::Namespace` in every way imaginable!"; Phoenix guide: "That's a great question!" |
+| `phantom-import` | P1 | 1 | 1 | 0 | `memory-fs` in one Vue test, not in Vue's package.json |
+| every other tell rule | | 0 | | | |
+
+97 findings in all: 61 real, 36 false alarms. None is P0. Two P1 findings are false alarms, both `chat-signoff`.
+
+Twenty-seven rules found nothing at all. For some that means more than for others. The rules that look for files a
+human project doesn't have (`ai-tool-file`, `ai-report-doc`, `agent-permission-bypass`, the `mcp-*` rules) can only
+score zero here, so the corpus says little about them. Their evidence is the AI-side sampling in the README. The
+rules that read every comment and every doc (`elided-code`, `stub-comment`, `placeholder-value`, `emoji-log`,
+`chat-preamble`, `ai-self-reference`) read all 13,263 files, so their zero means something.
+
+## False alarms found and fixed
+
+Widening the corpus from 8 releases to 21 first turned up 168 findings, 15 of them P0. The fixes below took that to
+97 with no P0. Each fix was checked against code-search samples of the same pattern so that it didn't cost hits on
+AI-built code. Each has a test with the human case and the AI case side by side.
+
+| Rule | What fired | Fix | Cost on AI-side samples |
+|---|---|---|---|
+| `secret-in-code` | 15 private-key headers in OkHttp: test fixtures, Markdown docs, KDoc examples, and code that writes a PEM header | A private key in a test file, in Markdown, or in a doc comment is taken as a sample, and a header needs a key body after it. API keys get no such pass. Chat logs under `.specstory/` still count | none measured: the samples had no private keys in those places |
+| `placeholder-value` | 5 `username:password@host` lines in OkHttp's KDoc tables | Values inside a doc comment (` * ...`, `/// ...`) are skipped. A commented-out line of code still counts | 0 of 65 repos lost (100 files with `"YOUR_API_KEY"`) |
+| `phantom-import` | 8 imports in Phoenix's project generator templates | Files under a `templates/` folder are skipped | none measured |
+| `stub-comment` | 4 lines in Rails where a sentence wraps onto "implement this method." | A comment line that finishes a long sentence from the line above is skipped | 2 of 9 Ruby repos lost, both carrying that same Rails comment |
+| `section-label-comment` | 34 labels in Bootstrap's built bundles, 1 in Rails ("constants." ending a sentence), 1 in jq's generated parser (`case 72: /* Imports */`) | Built bundles (`dist/`, `build/`, `*.min.js`, `*.bundle.js`), notes after code on the same line, and the tail of a wrapped sentence are skipped | 2 of 124 TypeScript repos lost (`export {...} // helper functions`) |
+| `local-path-leak` | `/Users/myusername/` in OkHttp's Android test notes | `myusername` joins the stand-in names | none |
+
+## Known false alarms we kept
+
+Each of these could be silenced with a narrower pattern, but every narrower pattern we tried also lost real hits.
+
+- `prose-ai-phrases`: "seamlessly", "leverage" and "It's important to" are the words models overuse, and people use
+  them too. It's P2 for that reason. Look at how many fire in one file, not at one hit.
+- `section-label-comment`: some people write `// Constants` by hand, and Bootstrap draws them in banners. We tried
+  skipping labels inside a banner of dashes, and it lost about a third of the TypeScript repos in the sample (33
+  banner labels), because `// ==== Helper Functions ====` is a common AI layout.
+- `md-emoji-heading`: a list that uses an emoji as a checkbox (⬜️, ✅) looks the same as an emoji-decorated list.
+- `chat-signoff`: "I hope that helps" and "That's a great question!" are things a chatbot says, and things a friendly
+  doc writer says. A hit in a chat log or a README written in one go is far more likely to be pasted.
+- `emdash-prose`, `title-case-heading`, `bold-label-list`: house style for some human writers. Each needs several in
+  one file before it fires, and stays P2.
+
+If one of these fires on your code and you meant it, keep it with a waiver that says why:
+`tellsweep-ok section-label-comment: Bootstrap-style banners`. Or turn the rule off or down in `.tellsweeprc.json`.
+
+## Which languages the comment rules read
+
+The rules that read comments (`elided-code`, `stub-comment`, `emoji-log`, `section-label-comment`, `emdash-comment`,
+`hedging-comment` and the rest) know the comment syntax of: JavaScript and TypeScript (`.js`, `.cjs`, `.mjs`, `.jsx`,
+`.ts`, `.tsx`), Vue, Svelte, Astro, Python, Ruby, Go, Rust, Java, Kotlin, Swift, C, C++, C#, PHP, shell (`.sh`,
+`.bash`, `.zsh`), PowerShell, SQL, Lua, Dart, Scala, R and Elixir. Other files are read as prose if they're Markdown,
+text, reStructuredText or AsciiDoc, and skipped by those rules otherwise.
+
+## Run it yourself
+
+```sh
+node bench/corpus.mjs           # print the report
+node bench/corpus.mjs --check   # exit 1 if any tell rule fires more often than the baseline
+```
+
+The first run makes shallow clones of about 270 MB. Set `TELLSWEEP_BENCH_CACHE` to keep them somewhere else. Adding a
+release is a pull request to `bench/corpus.json` plus a new baseline from `node bench/corpus.mjs --write`; say in the
+pull request what each new finding was.
