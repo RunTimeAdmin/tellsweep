@@ -35,10 +35,20 @@ function gitFiles(dir) {
    anything over 1 MB (generated); dot folders only for rules marked dotfiles, since that is where tools keep state. */
 /* .tellsweepignore at the folder's root: paths tellsweep skips, such as test fixtures full of tells on purpose.
    One pattern a line, relative to that root (src/config.mjs reads the patterns). */
+/* Files saved on Windows: a byte-order mark and CRLF line ends are set aside before the rules read a file (they
+   match line ends as \n), and put back when --fix writes it. A file with mixed line ends is read as it is. */
+export function loadText(path, raw) {
+  const bom = raw.startsWith('\uFEFF'), body = bom ? raw.slice(1) : raw;
+  const crlf = body.includes('\r\n') && !/(?:^|[^\r])\n/.test(body);
+  return { path, text: crlf ? body.replace(/\r\n/g, '\n') : body, ...(bom && { bom }), ...(crlf && { crlf }) };
+}
+export const saveText = (file, text) => (file?.bom ? '\uFEFF' : '') + (file?.crlf ? text.replace(/\n/g, '\r\n') : text);
+const readJson = (path) => JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
+
 function targetFiles(target, staged) {
   const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..');
-  const read = (p, rel) => staged?.(rel) ?? readFileSync(p, 'utf8');
-  if (!isDir) return [{ path: basename(target), text: read(target, basename(target)) }];
+  const read = (p, rel) => loadText(rel, staged?.(rel) ?? readFileSync(p, 'utf8'));
+  if (!isDir) return [read(target, basename(target))];
   const committed = gitFiles(target), list = [];
   const ignoreFile = join(target, '.tellsweepignore');
   const ignored = existsSync(ignoreFile) ? ignoreMatcher(readFileSync(ignoreFile, 'utf8')) : () => false;
@@ -52,13 +62,13 @@ function targetFiles(target, staged) {
       // folder points at a file the walk reads anyway
       if (st.isSymbolicLink()) continue;
       if (st.isDirectory()) { walk(p, dot); continue; }
-      if (!dot && isSiteFile(rel)) { list.push({ path: rel, text: read(p, rel) }); continue; }
+      if (!dot && isSiteFile(rel)) { list.push(read(p, rel)); continue; }
       if (/\.min\.[cm]?js$/i.test(name) || (committed && !committed.has(rel))) continue;
       const rules = fileRules.filter((r) => r.files.test(rel) && (!dot || r.dotfiles));
       if (!rules.length) continue;
       const pathOnly = rules.every((r) => r.pathOnly);
       if (!pathOnly && st.size > 1 << 20) continue;
-      list.push({ path: rel, text: pathOnly ? '' : read(p, rel) });
+      list.push(pathOnly ? { path: rel, text: '' } : read(p, rel));
     }
   };
   walk(target, false);
@@ -87,10 +97,13 @@ function report(target, files, findings, print, quiet = false) {
     if (n === 3) { const rest = findings.filter((g) => g.file + '|' + g.id === key).length - 3; if (rest > 0) print(`      and ${rest} more ${f.id} in ${f.file}`); }
   }
   const count = (s) => findings.filter((f) => f.severity === s).length;
-  if (!quiet) print(findings.length ? `  ${findings.length} findings: ${count('P0')} must fix (P0), ${count('P1')} should fix (P1), ${count('P2')} nice to fix (P2)` : '  clean');
+  if (!quiet) print(findings.length ? `  ${findings.length} finding${findings.length === 1 ? '' : 's'}: ${count('P0')} must fix (P0), ${count('P1')} should fix (P1), ${count('P2')} nice to fix (P2)` : '  clean');
 }
 
-const USAGE = `tellsweep <folder or file>... [options]
+const USAGE = `tellsweep [folder or file]... [options]
+
+  With no folder or file it checks the current folder. Exit code 1 when a finding reaches --fail-on,
+  2 for a mistake in the command or the config, 0 otherwise.
 
   --fix            remove debris: chat preambles and sign-off lines, ChatGPT citation markers, comments
                    written to the chat, box-drawing banners, and committed AI-tool, backup and .env
@@ -130,7 +143,9 @@ const USAGE = `tellsweep <folder or file>... [options]
   --list-rules     every rule: its severity, id and what it catches (--format json for JSON)
   --category <c>   with --list-rules, only one kind: chat, tool-files, secrets, mcp, agent, code, prose,
                    site or waivers
-  --explain <rule> what one rule catches and how to fix it`;
+  --explain <rule> what one rule catches and how to fix it
+  --version, -v    the version of tellsweep
+  --help, -h       this list`;
 
 const UNTRACK = new Set(fileRules.filter((r) => r.untracks).map((r) => r.id));
 
@@ -184,7 +199,7 @@ function applyFixes(target, files, findings, dryRun, requireReason, rulesOn) {
   const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..'), notes = [];
   for (const f of files.flatMap((file) => fixFiles([file], { requireReason, rules: rulesOn(file.path) }))) {
     notes.push(`${dryRun ? 'would clean' : 'cleaned'} ${f.path} (${f.removed} removed)`);
-    if (!dryRun) writeFileSync(join(root, f.path), f.text);
+    if (!dryRun) writeFileSync(join(root, f.path), saveText(files.find((x) => x.path === f.path), f.text));
   }
   const tools = [...new Set(findings.filter((x) => UNTRACK.has(x.id)).map((x) => x.untrack || x.file))]; // a folder ends in /
   if (tools.length && isDir) {
@@ -195,7 +210,8 @@ function applyFixes(target, files, findings, dryRun, requireReason, rulesOn) {
       notes.push(`${dryRun ? 'would untrack' : 'untracked'} ${t} (the file stays on disk${env ? '; rotate any secret in it, git history still has it' : ''})`);
       if (!dryRun) spawnSync('git', ['-C', root, 'rm', '-r', '--cached', '-q', '--', t.replace(/\/$/, '')]);
     }
-    if (add.length && !dryRun) writeFileSync(ignore, had + (had && !had.endsWith('\n') ? '\n' : '') + '# AI tool, backup and .env files (tellsweep --fix)\n' + add.map((t) => '/' + t).join('\n') + '\n');
+    const nl = had.includes('\r\n') ? '\r\n' : '\n';
+    if (add.length && !dryRun) writeFileSync(ignore, had + (had && !had.endsWith('\n') ? nl : '') + `# AI tool, backup and .env files (tellsweep --fix)${nl}` + add.map((t) => '/' + t).join(nl) + nl);
   }
   return notes;
 }
@@ -221,7 +237,7 @@ async function main() {
   let configFile = null, noConfig = false, quiet = false, stats = false, stdin = false, stdinName = null;
   const ruleDirs = [];
   for (let i = 0; i < args.length; i++) {
-    const a = args[i], value = () => (a.includes('=') ? a.split('=')[1] : args[++i]);
+    const a = args[i], value = () => (a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[++i]);
     if (a === '--json') format = 'json';
     else if (a.startsWith('--format')) format = value();
     else if (a.startsWith('--fail-on')) failOn = value();
@@ -245,7 +261,8 @@ async function main() {
     else if (a.startsWith('--category')) category = value() ?? '';
     else if (a.startsWith('--explain')) explain = value() ?? '';
     else if (a === '--help' || a === '-h') { console.log(USAGE); process.exit(0); }
-    else if (a.startsWith('--')) bad = `unknown option ${a}`;
+    else if (a === '--version' || a === '-v') { console.log(readJson(new URL('./package.json', import.meta.url)).version); process.exit(0); }
+    else if (/^-./.test(a)) bad = `unknown option ${a}`;
     else targets.push(a);
   }
   if (configFile === undefined || configFile === '') bad = '--config needs a file name';
@@ -262,7 +279,7 @@ async function main() {
   let config = {};
   const configPath = noConfig || bad ? null : configFile ?? (existsSync('.tellsweeprc.json') ? '.tellsweeprc.json' : null);
   if (configPath) {
-    try { config = JSON.parse(readFileSync(configPath, 'utf8')); } catch (e) {
+    try { config = readJson(configPath); } catch (e) {
       console.error(`tellsweep: can't read ${configPath} (${e.code === 'ENOENT' ? 'no such file' : e.message})`); process.exit(2);
     }
     const problems = configProblems(config, (id) => !!RULES_[id]);
@@ -275,16 +292,16 @@ async function main() {
   if (maxWarnings === null && config.maxWarnings !== undefined) maxWarnings = config.maxWarnings;
   if (baselineFile === null && config.baseline && !writeBaseline) baselineFile = resolve(configDir, config.baseline);
   if (!['text', 'json', 'github', 'sarif', 'junit'].includes(format)) bad = `--format is text, json, github, sarif or junit, not ${format}`;
-  if (category !== null && !CATEGORIES[category]) { console.log(`--category is one of ${Object.keys(CATEGORIES).join(', ')}, not ${category}`); process.exit(2); }
+  if (category !== null && !CATEGORIES[category]) { console.error(`--category is one of ${Object.keys(CATEGORIES).join(', ')}, not ${category}`); process.exit(2); }
   if (listRules) {
     const rows = Object.values(INFO).filter((r) => category === null || r.category === category)
       .sort((a, b) => a.severity.localeCompare(b.severity) || a.id.localeCompare(b.id));
-    console.log(format === 'json' ? JSON.stringify(rows, null, 1) : rows.map((r) => `${r.severity}  ${r.id.padEnd(26)} ${r.category.padEnd(11)} ${r.what}`).join('\n') + `\n\n${rows.length} rules. tellsweep --explain <rule> for one; docs/rules.md has them all.`);
+    console.log(format === 'json' ? JSON.stringify(rows, null, 1) : rows.map((r) => `${r.severity}  ${r.id.padEnd(26)} ${r.category.padEnd(11)} ${r.what}`).join('\n') + `\n\n${rows.length} rule${rows.length === 1 ? '' : 's'}. tellsweep --explain <rule> for one; docs/rules.md has them all.`);
     return;
   }
   if (explain !== null) {
     const r = INFO[explain];
-    if (!r) { console.log(`no rule called "${explain}". tellsweep --list-rules shows them all.`); process.exitCode = 2; return; }
+    if (!r) { console.error(`no rule called "${explain}". tellsweep --list-rules shows them all.`); process.exitCode = 2; return; }
     const fixes = r.fixable === 'removes' ? '--fix removes it' : r.fixable === 'untracks' ? '--fix untracks the file and adds it to .gitignore' : '--fix leaves it to a person';
     console.log(`${explain} (${r.severity}, ${CATEGORIES[r.category]}${r.category === 'local' ? '' : `, since ${r.since}`})\n\n${r.what}\n\nFix: ${r.fix}\n${fixes}.${r.docs ? `\n\n${r.docs}` : ''}`);
     return;
@@ -303,11 +320,14 @@ async function main() {
   if (stdin && !stdinName) bad = '--stdin needs --stdin-filename <path>: the path decides which rules read the text';
   if (stdin && targets.length) bad = '--stdin reads standard input; leave out the folders and files';
   if (stdin && (fix || changedRef || staged || writeBaseline)) bad = '--stdin checks text as given; --fix, --changed, --staged and --write-baseline need files';
-  if (bad || (!targets.length && !stdin)) { console.log((bad ? bad + '\n\n' : '') + USAGE); process.exit(2); }
+  if (bad) { console.error(`tellsweep: ${bad}\nRun tellsweep --help to see the options.`); process.exit(2); }
+  if (!targets.length && !stdin) targets.push('.'); // npx tellsweep, with nothing after it, checks the current folder
+  const missing = targets.find((t) => !existsSync(t));
+  if (missing) { console.error(`tellsweep: there is no file or folder called ${missing}`); process.exit(2); }
 
   let baseline = null;
   if (baselineFile) {
-    try { baseline = JSON.parse(readFileSync(baselineFile, 'utf8')); } catch (e) {
+    try { baseline = readJson(baselineFile); } catch (e) {
       console.error(`tellsweep: can't read the baseline ${baselineFile} (${e.code === 'ENOENT' ? 'no such file; make one with --write-baseline' : e.message})`); process.exit(2);
     }
   }
@@ -321,7 +341,7 @@ async function main() {
   const ignoredByConfig = config.ignore ? ignoreMatcher(config.ignore) : () => false, level = levelFor(config);
   const fromConfig = (t, file) => relative(configDir, resolve(statSync(t).isDirectory() ? t : join(t, '..'), file)).split('\\').join('/');
   // --stdin: one file, its text from standard input, as if it sat at the given path under the current folder
-  const piped = stdin ? { path: stdinName.split('\\').join('/').replace(/^\.\//, ''), text: readFileSync(0, 'utf8') } : null;
+  const piped = stdin ? loadText(stdinName.split('\\').join('/').replace(/^\.\//, ''), readFileSync(0, 'utf8')) : null;
   const scan = (t, staged, timings) => {
     const files = (piped ? [piped] : targetFiles(t, staged)).filter((f) => !ignoredByConfig(fromConfig(t, f.path)));
     const findings = lint(files, { root: !piped && files.some((f) => /\.html?$/i.test(f.path)) ? siteRoot(t) : undefined, rules: ruleset, requireReason, timings })
@@ -375,7 +395,7 @@ async function main() {
   }
   if (format === 'json') print(JSON.stringify(all.map(({ prefix, ...s }) => s), null, 1));
   if (format === 'junit') print(junit(all, INFO, failOn).trimEnd());
-  if (format === 'sarif') print(JSON.stringify(sarif(all, INFO, JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version), null, 1));
+  if (format === 'sarif') print(JSON.stringify(sarif(all, INFO, readJson(new URL('./package.json', import.meta.url)).version), null, 1));
   // --stats in a report that isn't text or JSON goes to stderr, so the SARIF, JUnit or annotations stay clean
   if (stats && format !== 'json') {
     const say = format === 'text' ? print : (line) => console.error(line);

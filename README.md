@@ -8,6 +8,11 @@
 
 A linter for the stuff AI leaves in your repo. Formerly deslop.
 
+**In short:** run `npx tellsweep` in your project. P0 findings (a pasted chatbot reply, code a model left out, a
+live key) should be fixed before you ship; P1 and P2 are worth a look. `npx tellsweep --fix` removes the pure
+debris and never touches your copy or design. To keep it out for good, add the [GitHub Action](#in-github-actions)
+or the [pre-commit hook](#before-each-commit).
+
 ![tellsweep finding 15 AI tells in a sample project, then --fix removing the debris and leaving 8 for a person](https://raw.githubusercontent.com/RunTimeAdmin/tellsweep/main/docs/demo.gif)
 
 It finds the tells that something was made with AI, and the debris AI tools leave behind: pasted chatbot replies,
@@ -27,7 +32,8 @@ Each new tell is one small rule file, and you can propose one without writing co
 ## Run it
 
 ```
-npx tellsweep .                               # no install
+npx tellsweep                                 # no install; checks the folder you're in
+npx tellsweep docs README.md                   # or name folders and files
 npm install -g tellsweep                      # or keep it around
 node tellsweep.mjs <folder or file>...        # from a clone
 ```
@@ -53,8 +59,9 @@ node tellsweep.mjs <folder or file>...        # from a clone
 | `--require-reason` | For strict CI: a `tellsweep-ok` waiver keeps a finding only when it says why, in three words or more. One that doesn't keeps nothing and is reported as `waiver-no-reason` (P1). See [Keeping something on purpose](#keeping-something-on-purpose) |
 
 Exit code 1 when a finding reaches the `--fail-on` level (or there are more than `--max-warnings`), 2 for a usage
-mistake or a bad config file, 0 otherwise, so it can gate a
-deploy or a CI step. Run the tests with `node --test`.
+mistake, a path that doesn't exist or a bad config file, 0 otherwise, so it can gate a deploy or a CI step.
+`--version` prints the version. Files saved on Windows (CRLF line ends, a byte-order mark) read the same as any
+other, and `--fix` keeps them that way. Run the tests with `node --test`.
 
 ### In GitHub Actions
 
@@ -72,6 +79,9 @@ deploy or a CI step. Run the tests with `node --test`.
     # config: packages/web/.tellsweeprc.json # a config other than the one at the repository root
 ```
 
+The Action runs on the runner's own Node (18 or later; GitHub's hosted runners have it). On a self-hosted runner
+without Node, add `actions/setup-node` first.
+
 Leave `fail-on` out to use the `failOn` in your `.tellsweeprc.json` (or P0 if there is none). In a monorepo, run
 the step once per package, with that package's folder as `path` and its own file as `config`; paths in a config
 file are read from the folder it sits in.
@@ -80,7 +90,8 @@ file are read from the folder it sits in.
 lines a pull request touches. A baseline looks at the whole repo but forgives what was there when you wrote it,
 which also covers whole-file findings such as committed tool files.
 
-For GitHub code scanning, write SARIF and upload it:
+For GitHub code scanning, write SARIF and upload it. The upload step needs `security-events: write` in the job's
+`permissions`:
 
 ```yaml
 - run: npx tellsweep . --format sarif --fail-on none > tellsweep.sarif   # SARIF needs 0.5.0 or later

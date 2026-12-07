@@ -11,6 +11,16 @@ release's (scripts/sync-version.mjs).
 ## Unreleased
 
 - `npm version` now updates the README's pre-commit `rev:` on Windows too (CRLF line endings hid it in 0.10.0).
+- Files saved on Windows read the same as any other. A byte-order mark no longer hides a chatbot opener on line 1
+  or breaks the JSON of an MCP or agent settings file, and CRLF line ends no longer slip past rules that look at
+  the end of a line. `--fix` keeps a file's line ends and byte-order mark as they were.
+- A `.tellsweeprc.json` or baseline with a byte-order mark (PowerShell 5 writes one) loads instead of failing.
+- `npx tellsweep` with no folder checks the current one, instead of printing the help.
+- A path that doesn't exist is a one-line message and exit code 2, not a stack trace and exit 1. Other usage
+  mistakes print one line and point to `--help`, on stderr, instead of the whole option list.
+- `--version` (`-v`).
+- "1 finding", not "1 findings".
+- New issue forms for a false alarm and for a bug, and a link to private security reporting.
 
 ## [0.10.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.10.0) - 2026-12-07
 
