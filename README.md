@@ -69,9 +69,12 @@ deploy or a CI step. Run the tests with `node --test`.
     changed-only: true  # on pull requests, only the lines they change
     # baseline: .tellsweep-baseline.json   # or: fail only on findings that aren't in this file
     # max-warnings: 20                      # also fail past this many findings below fail-on
+    # config: packages/web/.tellsweeprc.json # a config other than the one at the repository root
 ```
 
-Leave `fail-on` out to use the `failOn` in your `.tellsweeprc.json` (or P0 if there is none).
+Leave `fail-on` out to use the `failOn` in your `.tellsweeprc.json` (or P0 if there is none). In a monorepo, run
+the step once per package, with that package's folder as `path` and its own file as `config`; paths in a config
+file are read from the folder it sits in.
 
 `changed-only` and `baseline` are two ways to adopt tellsweep on an old repository. `changed-only` looks at the
 lines a pull request touches. A baseline looks at the whole repo but forgives what was there when you wrote it,

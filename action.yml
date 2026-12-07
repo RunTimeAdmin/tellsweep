@@ -27,6 +27,11 @@ inputs:
     description: >
       Also fail when more than this many findings sit below the fail-on level. Empty means no limit.
     default: ''
+  config:
+    description: >
+      A .tellsweeprc.json to read instead of the one at the repository root, relative to the root. For a monorepo
+      where each package keeps its own settings, run the step once per package with its path and config.
+    default: ''
   baseline:
     description: >
       A baseline file written with tellsweep --write-baseline, relative to the repository root. Findings it
@@ -43,6 +48,7 @@ runs:
         TELLSWEEP_CHANGED_ONLY: ${{ inputs.changed-only }}
         TELLSWEEP_REQUIRE_REASON: ${{ inputs.require-reason }}
         TELLSWEEP_BASELINE: ${{ inputs.baseline }}
+        TELLSWEEP_CONFIG: ${{ inputs.config }}
         TELLSWEEP_MAX_WARNINGS: ${{ inputs.max-warnings }}
       # findings show as annotations on the pull request's changed lines
       run: |
@@ -50,6 +56,7 @@ runs:
         if [ -n "$TELLSWEEP_FAIL_ON" ]; then args+=(--fail-on "$TELLSWEEP_FAIL_ON"); fi
         if [ "$TELLSWEEP_REQUIRE_REASON" = "true" ]; then args+=(--require-reason); fi
         if [ -n "$TELLSWEEP_BASELINE" ]; then args+=(--baseline "$TELLSWEEP_BASELINE"); fi
+        if [ -n "$TELLSWEEP_CONFIG" ]; then args+=(--config "$TELLSWEEP_CONFIG"); fi
         if [ -n "$TELLSWEEP_MAX_WARNINGS" ]; then args+=(--max-warnings "$TELLSWEEP_MAX_WARNINGS"); fi
         if [ "$TELLSWEEP_CHANGED_ONLY" = "true" ] && [ -n "$GITHUB_BASE_REF" ]; then
           git fetch --no-tags --quiet origin "$GITHUB_BASE_REF" || true

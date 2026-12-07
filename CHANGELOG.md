@@ -15,6 +15,8 @@ release's (scripts/sync-version.mjs).
 - `phantom-import` skips build-time modules from Docusaurus, VuePress, Qwik City and k6.
 - `--format junit`: JUnit XML for GitLab, Jenkins, Azure Pipelines and CircleCI test reports. Findings at the
   `--fail-on` level are failed tests; the rest pass with their text attached.
+- The GitHub Action takes a `config` input: a `.tellsweeprc.json` other than the one at the repository root, for
+  monorepos with settings per package.
 - `npm version` also keeps the README's pre-commit `rev:` in step with the release.
 
 ## [0.9.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.9.0) - 2026-12-07: rule index and measured precision
