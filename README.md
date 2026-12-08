@@ -29,7 +29,7 @@ GitHub Actions workflow in one step.
 - **Sites (HTML and CSS):** the generated look and copy (violet gradients, Tailwind default indigo, "unlock seamless"
   hero copy, lorem ipsum, "10x faster") plus accessibility and search basics.
 
-That's 37 rules for repos, docs and agent files, and 115 for sites. [docs/what-it-catches.md](docs/what-it-catches.md)
+That's 39 rules for repos, docs and agent files, and 115 for sites. [docs/what-it-catches.md](docs/what-it-catches.md)
 has a line and an example for each; [docs/rules.md](docs/rules.md) is the full index. It is not an AI detector (no
 probability scores, only findings you can check) and not a security scanner. No dependencies, Node 18 or later, and
 it sends nothing over the network.

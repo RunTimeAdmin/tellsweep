@@ -86,7 +86,7 @@ Swift, Scala, Elixir, Lua, Dart and C.
 | jq | 1.6 | 65 | 0 | 0 |
 | Bootstrap | 4.6.0 | 269 | 11 | 569 |
 
-Across 13,263 files, the 37 tell rules report 97 findings. None is P0. 61 are real problems a person made: 58 real
+Across 13,263 files, the 39 tell rules report 97 findings. None is P0. 61 are real problems a person made: 58 real
 home-folder paths (`local-path-leak`, 50 of them in Alamofire's generated docset), two undeclared Python imports and
 one undeclared JavaScript import. 36 are false alarms, all but two at P2: AI-favored words like "seamlessly" in the
 Rails guides, Bootstrap's hand-drawn `Constants` banners, an emoji checkbox list in OkHttp's docs. The two P1 false
