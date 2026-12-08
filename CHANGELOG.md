@@ -10,6 +10,9 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- New benchmark, [docs/agent-benchmark.md](docs/agent-benchmark.md): tellsweep, Cisco's AI Skill Scanner and Piton
+  on 200 labeled skills from MalSkills (`node bench/skills-benchmark.mjs`). tellsweep flags 87 of 100 malicious
+  skills and 0 of 100 benign ones; the page lists why that number is a best case.
 - New rule `agent-remote-exec` (P1): a skill (`SKILL.md` and files in a `skills/` folder), an agent rule file or a
   Claude Code hook with a command that runs a base64-encoded payload, unpacks a password-protected archive, pipes a
   download from a bare IP address or a paste site into a shell, or sends a credential file over the network. These are

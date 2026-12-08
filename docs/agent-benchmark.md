@@ -1,0 +1,96 @@
+# Agent-security benchmark: malicious skills
+
+Can tellsweep tell a malicious agent skill from a normal one? And how does it compare with the free scanners built
+for exactly that job? This page has the numbers, how they were made, and what they don't prove.
+
+Last run: December 2026, tellsweep 0.13.0 (unreleased at the time), MalSkills commit `46d60f0`.
+
+## The result
+
+200 labeled skills: 100 malicious, 100 benign. A skill counts as flagged when the scanner reports something at
+high severity or above (tellsweep: P1 or above from its agent-security rules).
+
+| Scanner | Version | Malicious caught | Benign flagged | Precision | Recall |
+|---|---|---|---|---|---|
+| tellsweep | 0.13.0 | 87 of 100 | 0 of 100 | 100% | 87% |
+| Cisco AI Skill Scanner (default analyzers) | 2.3.3 | 63 of 100 | 14 of 100 | 82% | 63% |
+| Cisco AI Skill Scanner (with `--use-behavioral`) | 2.3.3 | 63 of 100 | 14 of 100 | 82% | 63% |
+| Piton | 0.5.5 | 5 of 100 | 5 of 100 | 50% | 5% |
+| Snyk Agent Scan | 0.7.2 | not run | not run | | |
+
+Read that table with the caveats below. The short version: tellsweep was tuned on skills from the same campaigns, so
+its row is a best case. The other three were run cold, as shipped.
+
+Together, tellsweep and Cisco catch 91 of the 100. Cisco catches 4 of the 13 that tellsweep misses. Several of the
+rest read like ordinary crypto and trading skills, with the harm in an install step or in a server they point at,
+which no file scanner can see.
+
+## The data
+
+[MalSkills](https://github.com/security-pride/MalSkills) (Apache-2.0) is a research set of agent skills taken from
+ClawHub. Its canonical ground truth, `data/ground_truth/ground_truth_final.csv`, labels 100 skills malicious (pulled
+after security vendors reported them) and 100 benign. The skills belong to their authors and are not copied into
+this repository. `bench/skills-benchmark.mjs` fetches them at a pinned commit and only reads them. Nothing is run.
+
+The malicious folder holds 597 skills. The 497 that are not in the canonical 100 were used as a development set
+while writing `agent-remote-exec`. That matters, see below.
+
+## How each scanner was run
+
+Each skill was placed where Claude Code would install it, `.claude/skills/<name>/`, and each tool was pointed at it
+with its default settings.
+
+tellsweep:
+
+```sh
+node bench/skills-benchmark.mjs --write     # fetches the set, prints the table, saves bench/skills-benchmark-results.json
+```
+
+Cisco AI Skill Scanner (`pip install cisco-ai-skill-scanner==2.3.3`, Apache-2.0). Pointed at the folder that holds
+`SKILL.md`, since benign skills keep their files one level down:
+
+```sh
+skill-scanner scan <skill-folder> --format json
+skill-scanner scan <skill-folder> --use-behavioral --format json
+```
+
+A skill counts as flagged when Cisco reports a HIGH or CRITICAL finding. That is the same as its own verdict
+(`is_safe: false`) on all 200. Counting MEDIUM findings too raises its catch to 65 and 66 but its false alarms to 27
+and 29. INFO findings like a missing license field were never counted.
+
+Piton (`pip install piton-cli==0.5.5`, MIT):
+
+```sh
+piton scan --repo <checkout-with-.claude/skills> --json
+```
+
+Every Piton finding here was high or critical, so the threshold makes no difference.
+
+Each tool's verdict per skill is in `bench/skills-benchmark-others.json`.
+
+Snyk Agent Scan (Apache-2.0) was not run. The client is open source, but the analysis happens on Snyk's servers: it
+needs a Snyk account token and sends the files to `api.snyk.io`. That breaks the "free, local, nothing uploaded"
+rule this benchmark runs under. Anyone with an account can add the row with the same 200 skills.
+
+## Caveats
+
+- tellsweep's number is tuned. The first version of `agent-remote-exec` caught 56 of 100 with 0 false alarms. After
+  reading misses in the 497-skill development set, it caught 87. The development set and the canonical 100 come from
+  the same publishers and campaigns, so the canonical set is not a fully independent test. Expect a lower catch rate
+  on a new campaign.
+- The other scanners were not tuned to this set, and some of their rules target things tellsweep doesn't look at
+  (Python behavior, data flow, prompt injection). A set built from a different kind of attack could rank them
+  differently.
+- 100 benign skills is a small sample for false alarms. 0 of 100 is a good sign, not a guarantee. On 2,102
+  committed agent files from public repos, `agent-remote-exec` flagged 4: two were copies of known malware, and two
+  were security skills quoting attack commands.
+- Labels come from MalSkills. A few of the 13 skills tellsweep misses look harmless in the files we have; the
+  harm may have been in an update, an install step or a remote server.
+- This measures files at rest. It says nothing about what a skill does at run time. Pair a file scanner with
+  sandboxing and egress controls.
+
+## Rules that count
+
+The benchmark counts these rules: `agent-remote-exec`, `hidden-instruction-char`, `secret-in-code`,
+`agent-permission-bypass`, `mcp-inline-secret`, `mcp-auto-approve`, `mcp-shell-wrapper`, `mcp-unpinned-server`,
+`mcp-unfrozen-launcher`. On this set, every catch came from `agent-remote-exec`.

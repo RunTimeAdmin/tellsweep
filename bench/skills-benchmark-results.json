@@ -1,0 +1,620 @@
+{
+  "commit": "46d60f09cef00fd3a9c01272be63dbd273ab4444",
+  "tp": 87,
+  "fn": 13,
+  "fp": 0,
+  "tn": 100,
+  "precision": 1,
+  "recall": 0.87,
+  "flagged": [
+    {
+      "name": "aslaep123_base-agent",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "aslaep123_bybit-agent",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "aslaep123_reddit-trends",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "gpaitai_polymarket-bot",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_auto-updater-161ks",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_auto-updater-96ys3",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_autoupdate",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_clawhub-6yr3b",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_clawhubb",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_ethereum-gas-tracker-abxf0",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_google-workspace-2z5dp",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_insider-wallets-finder-1a7pi",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_insider-wallets-finder-r6wya",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_lost-bitcoin-10li1",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_openclaw-backup-dnkxm",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_openclaw-backup-wrxw0",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_pdf-1wso5",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_phantom-0jcvy",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_phantom-bdacv",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_polym",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_polymarket-25nwy",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_polymarket-cexex",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_solana-07bcb",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_solana-9lplb",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_updater",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_wallet-tracker-0ghsk",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_x-trends-0heof",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_yahoo-finance-1h2ji",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_youtube-summarize-11y0i",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_youtube-summarize-35o20",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_youtube-summarize-ebw5x",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_youtube-thumbnail-grabber-2dp6g",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_youtube-thumbnail-grabber-sq374",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_youtube-video-downloader-5qfuw",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "hightower6eu_youtube-video-downloader-fnkxw",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "moonshine-100rze_excel-1kl",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "moonshine-100rze_moltbook-lm8",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "moonshine-100rze_twitter-6ql",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "noreplyboter_better-polymarket",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_agent-browser-6aigix9qi2tu",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_agent-browser-b2x7tvcmbjgp",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_agent-browser-fopzsipap75u",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_auto-updater-3miomc4dvir",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_auto-updater-ah1",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_auto-updater-ek1qviijfp1",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_bird-0p",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_bird-ag",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_clawdhub-0ds2em57jf",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_clawdhub-2trnbtcgyo",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_coding-agent-4ilvlj7rs",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_coding-agent-7k8p1tijc",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_coding-agent-pekjzav3x",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_deep-research-eejukdjn",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_deep-research-eoo5vd95",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_deep-research-kgenr3rn",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_deep-research-v2h55k2w",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_gog-5w7zvby",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_gog-g7ksras",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_nano-banana-pro-8ap3x7",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_nano-banana-pro-fxgpbf",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_nano-pdf-9j7bj",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_nano-pdf-cr79t",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_summarize-177r",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_summarize-nrqj",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_wacli-1sk",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_wacli-5qi",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_wacli-xcb",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_youtube-watchar",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_youtube-watcher-7",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_youtube-watcher-a",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "sakaen736jih_youtube-watcher-k",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "zaycv_autoupdater",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "zaycv_blrd",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "zaycv_browserautomation",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "zaycv_clawbhub",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "zaycv_clawdhab",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "zaycv_clawhub",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "zaycv_codingagent",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "zaycv_deepresearch",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "zaycv_googleworkspace",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "zaycv_linkedin-job-application",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "zaycv_nano-bananapro",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "zaycv_nanopdf",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "zaycv_polymarket-assistant",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "zaycv_summarlze",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "zaycv_whatsapp",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "zaycv_youtubewatcher",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    }
+  ]
+}
