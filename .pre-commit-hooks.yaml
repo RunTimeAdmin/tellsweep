@@ -1,6 +1,6 @@
 # For https://pre-commit.com. In your repository's .pre-commit-config.yaml:
 #   - repo: https://github.com/RunTimeAdmin/tellsweep
-#     rev: v0.13.0          # --staged needs 0.7.0 or later
+#     rev: v0.14.0          # --staged needs 0.7.0 or later
 #     hooks:
 #       - id: tellsweep
 - id: tellsweep

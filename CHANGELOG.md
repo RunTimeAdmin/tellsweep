@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.14.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.14.0) - 2026-12-08
+
 - Agent hooks beyond Claude Code: `agent-remote-exec` and `hidden-instruction-char` now read the hook files of
   Codex (`.codex/hooks.json`, `.codex/config.toml`), Cursor (`.cursor/hooks.json`), GitHub Copilot
   (`.github/hooks/*.json`, `.github/copilot/settings.json`), Gemini CLI (`.gemini/settings.json`), Windsurf
