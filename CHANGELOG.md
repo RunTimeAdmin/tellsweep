@@ -10,6 +10,28 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- Agent hooks beyond Claude Code: `agent-remote-exec` and `hidden-instruction-char` now read the hook files of
+  Codex (`.codex/hooks.json`, `.codex/config.toml`), Cursor (`.cursor/hooks.json`), GitHub Copilot
+  (`.github/hooks/*.json`, `.github/copilot/settings.json`), Gemini CLI (`.gemini/settings.json`), Windsurf
+  (`.windsurf/hooks.json`), Devin Local (`.devin/hooks.v1.json`), Qoder (`.qoder/settings.json`), Kiro
+  (`.kiro/hooks/`) and plugins (`.claude-plugin/plugin.json`, `hooks/hooks.json`), at the paths each tool documents.
+  A hook runs with your shell on every session or prompt. The MCP rules read the servers a plugin declares in
+  `.claude-plugin/plugin.json`.
+- Slash commands and subagents: Gemini and Qwen `.toml` commands, `.opencode/`, `.codex/prompts/`, and a plugin's
+  `commands/` and `agents/` files (when they have front matter or a TOML prompt) are read as agent instructions. In
+  JSON and TOML, a `\u` escape is read as the agent reads it, so `\u0063url` is `curl`.
+- `agent-permission-bypass` flags `allowed-tools: Bash` (unscoped) in a skill's or slash command's front matter and
+  `permissionMode: bypassPermissions` in a subagent. `Bash(git diff:*)` and other scoped entries are fine.
+- `hidden-instruction-char` finds more ways to hide text: escape sequences, backspaces and other control
+  characters (they hide text when the file is shown in a terminal), a carriage return without a line feed, Hangul
+  fillers, the combining grapheme joiner, the line and paragraph separators, left-to-right and right-to-left marks
+  away from Hebrew or Arabic, and runs of variation selectors. These cases, and the escape and command-file ones
+  above, come from ponytail-sec's skill-guard tests (MIT).
+- Fewer false alarms: "harness" counts as a stock phrase only as a verb ("harness the power of"), not as a test
+  harness; and `phantom-import` accepts a module the project types by hand in a `.d.ts`
+  (`declare module 'claude-code' { ... }`), which is how an editor or agent plugin API is imported. Both turned up
+  when tellsweep ran over the ponytail plugin.
+
 ## [0.13.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.13.0) - 2026-12-08
 
 - New benchmark, [docs/agent-benchmark.md](docs/agent-benchmark.md): tellsweep, Cisco's AI Skill Scanner and Piton

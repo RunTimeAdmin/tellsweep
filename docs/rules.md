@@ -169,15 +169,15 @@ Fix: Pin the version: "@modelcontextprotocol/server-github@2025.4.8" for npx, "m
 
 P1, since 0.6.0. `--fix` leaves it to a person.
 
-A coding agent's permission prompts turned off for everyone who opens the repository: "defaultMode": "bypassPermissions" or "Bash" allowed outright in .claude/settings.json, sandbox_mode = "danger-full-access" in .codex/config.toml, "chat.tools.autoApprove": true or "roo-cline.allowedCommands": ["*"] in .vscode/settings.json, or "Shell(*)" in .cursor/cli.json.
+A coding agent's permission prompts turned off for everyone who opens the repository: "defaultMode": "bypassPermissions" or "Bash" allowed outright in .claude/settings.json, sandbox_mode = "danger-full-access" in .codex/config.toml, "chat.tools.autoApprove": true or "roo-cline.allowedCommands": ["*"] in .vscode/settings.json, "Shell(*)" in .cursor/cli.json, "allowed-tools: Bash" in a skill or slash command, or "permissionMode: bypassPermissions" in a subagent.
 
-Fix: Take it out of the shared file and allow the specific commands the project needs ("Bash(npm test:*)", "Shell(npm test)"). Anyone who wants it for themselves can set it in their own user settings (.claude/settings.local.json, ~/.codex/config.toml, VS Code's user settings, ~/.cursor/cli-config.json), which stay on their own machine.
+Fix: Take it out of the shared file and allow the specific commands the project needs ("Bash(npm test:*)", "Shell(npm test)"). Anyone who wants it for themselves can set it in their own user settings (.claude/settings.local.json, ~/.codex/config.toml, VS Code's user settings, ~/.cursor/cli-config.json), which stay on their own machine. A skill or slash command should name the commands it runs (allowed-tools: Bash(git diff:*)); a subagent can leave permissionMode out and follow the session's.
 
 ### agent-remote-exec
 
 P1, since 0.13.0. `--fix` leaves it to a person.
 
-A skill, agent rule file or Claude Code hook with a command that runs a base64-encoded payload, unpacks a password-protected archive, pipes a download from a bare IP or paste site into a shell, or sends a credential file over the network: the patterns of the 2026 malicious-skill campaigns.
+A skill, agent rule file, slash command or agent hook (Claude Code, Codex, Cursor, Copilot, Gemini CLI, Windsurf, Qoder, Kiro, a plugin's hooks) with a command that runs a base64-encoded payload, unpacks a password-protected archive, pipes a download from a bare IP or paste site into a shell, or sends a credential file over the network: the patterns of the 2026 malicious-skill campaigns.
 
 Fix: Don't run it. Find out who added the file and what the command does (decode the base64 with `base64 -d` alone, without the pipe). If it came from a skill marketplace, remove the skill and rotate any key it could have read.
 
@@ -185,7 +185,7 @@ Fix: Don't run it. Find out who added the file and what the command does (decode
 
 P1, since 0.6.0. `--fix` leaves it to a person.
 
-An invisible character (zero-width, bidirectional control, Unicode tag) in a file an agent reads as instructions: CLAUDE.md, AGENTS.md, .cursorrules, a Cursor or Copilot rule, SKILL.md, an MCP config. The agent sees what it hides; a reviewer doesn't.
+An invisible character (zero-width, bidirectional control, Unicode tag, a filler or a control character that hides text in a terminal) in a file an agent reads as instructions: CLAUDE.md, AGENTS.md, .cursorrules, a Cursor or Copilot rule, SKILL.md, a slash command or subagent, a hook, an MCP config. The agent sees what it hides; a reviewer doesn't.
 
 Fix: Find out where it came from before deleting it: if someone added it on purpose, the text around it may be an injected instruction. Then remove it (most editors can show invisible characters).
 
