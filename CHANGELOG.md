@@ -10,6 +10,11 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- New rule `mcp-unfrozen-launcher` (P2): an MCP server pinned to a version but still started with `npx`, `uvx`,
+  `bunx` or `pnpm dlx`. The pin holds the package, not what it depends on: those are resolved fresh from the registry,
+  so the code that runs changes while the version stays the same. `--before=<date>` for npx or `--exclude-newer
+  <date>` for uvx freezes them. `mcp-unpinned-server`'s fix text now says a version pin alone isn't enough.
+
 ## [0.12.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.12.0) - 2026-12-07
 
 - React components: the copy rules (`slop-copy`, `filler-copy`, `invented-metric`, `unverified-claim`,

@@ -104,7 +104,7 @@ accessibility and search checks, which need a whole page. Details in [docs/usage
 
 ## How well it works
 
-- **It catches what it should.** 38 before-and-after samples: every "before" is caught, every "after" comes back
+- **It catches what it should.** 39 before-and-after samples: every "before" is caught, every "after" comes back
   clean, and `--fix` turns one into the other where it applies.
 - **It doesn't cry wolf.** Over 13,263 files from 21 releases tagged before 2022 (Django, Rails, Laravel, OkHttp,
   Phoenix and more), the repo and prose rules report 97 findings, none P0. 61 are real mistakes a person made, 36

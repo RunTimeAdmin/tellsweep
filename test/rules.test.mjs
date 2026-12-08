@@ -119,6 +119,20 @@ test('mcp-unpinned-server', () => {
   hasNot('.mcp.json', '{\n  // VS Code allows comments\n  "mcpServers": {"x": {"command": "npx", "args": ["./tools/server"],},},\n}', 'mcp-unpinned-server');
 });
 
+test('mcp-unfrozen-launcher', () => {
+  has('.mcp.json', '{"mcpServers":{"github":{"command":"npx","args":["-y","@modelcontextprotocol/server-github@2025.4.8"]}}}', 'mcp-unfrozen-launcher');
+  has('.mcp.json', '{"mcpServers":{"fetch":{"command":"uvx","args":["mcp-server-fetch==2025.4.7"]}}}', 'mcp-unfrozen-launcher');
+  has('.cursor/mcp.json', '{"mcpServers":{"x":{"command":"uvx","args":["--from","git+https://github.com/acme/x-mcp@3f2a9c1","x-mcp"]}}}', 'mcp-unfrozen-launcher');
+  has('.mcp.json', '{"mcpServers":{"b":{"command":"bunx","args":["some-mcp@1.2.0"]}}}', 'mcp-unfrozen-launcher');
+  hasNot('.mcp.json', '{"mcpServers":{"github":{"command":"npx","args":["-y","--before=2026-11-01","@modelcontextprotocol/server-github@2025.4.8"]}}}', 'mcp-unfrozen-launcher');
+  hasNot('.mcp.json', '{"mcpServers":{"fetch":{"command":"uvx","args":["--exclude-newer","2026-11-01","mcp-server-fetch==2025.4.7"]}}}', 'mcp-unfrozen-launcher');
+  hasNot('.mcp.json', '{"mcpServers":{"fetch":{"command":"uvx","args":["mcp-server-fetch==2025.4.7"],"env":{"UV_EXCLUDE_NEWER":"2026-11-01"}}}}', 'mcp-unfrozen-launcher');
+  hasNot('.mcp.json', '{"mcpServers":{"github":{"command":"./node_modules/.bin/mcp-server-github"}}}', 'mcp-unfrozen-launcher');
+  hasNot('.mcp.json', '{"mcpServers":{"x":{"command":"npx","args":["./tools/server"]}}}', 'mcp-unfrozen-launcher');
+  // no version at all is mcp-unpinned-server's finding, reported once
+  hasNot('.mcp.json', '{"mcpServers":{"github":{"command":"npx","args":["-y","@modelcontextprotocol/server-github"]}}}', 'mcp-unfrozen-launcher');
+});
+
 test('mcp-shell-wrapper', () => {
   has('.mcp.json', '{"mcpServers":{"supabase":{"command":"cmd","args":["/c","npx","-y","@supabase/mcp-server-supabase@0.4.5"]}}}', 'mcp-shell-wrapper');
   has('.cursor/mcp.json', '{"mcpServers":{"r":{"command":"bash","args":["-lc","uvx reviewer-mcp==1.0"]}}}', 'mcp-shell-wrapper');
