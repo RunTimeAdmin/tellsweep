@@ -29,8 +29,9 @@ inputs:
     default: ''
   preset:
     description: >
-      Run one part of tellsweep: agent (pasted chat, AI tool files, keys, MCP and agent settings, code leftovers)
-      or site (the HTML and CSS checks). Empty means the preset in .tellsweeprc.json, or everything.
+      Run one part of tellsweep: agent (pasted chat, AI tool files, keys, MCP and agent settings, code leftovers),
+      site (the HTML and CSS checks) or launch (a website's pre-launch checklist). Empty means the preset in
+      .tellsweeprc.json, or everything.
     default: ''
   config:
     description: >

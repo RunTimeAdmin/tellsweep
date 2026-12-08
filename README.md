@@ -28,8 +28,11 @@ GitHub Actions workflow in one step.
 - **Prose:** stock phrases, walls of `**Label:**` bullets, emoji headings, em dash clusters.
 - **Sites (HTML and CSS):** the generated look and copy (violet gradients, Tailwind default indigo, "unlock seamless"
   hero copy, lorem ipsum, "10x faster") plus accessibility and search basics.
+- **Launch readiness:** `--preset launch` checks a website for what it most often ships without: an AI key with a
+  `VITE_` or `NEXT_PUBLIC_` name, a favicon, a 404 page, a sitemap, share images, privacy and terms pages, broken
+  links and heavy images. [docs/launch.md](docs/launch.md) maps a common launch checklist item by item.
 
-That's 39 rules for repos, docs and agent files, and 115 for sites. [docs/what-it-catches.md](docs/what-it-catches.md)
+That's 40 rules for repos, docs and agent files, and 123 for sites, launch checks included. [docs/what-it-catches.md](docs/what-it-catches.md)
 has a line and an example for each; [docs/rules.md](docs/rules.md) is the full index. It is not an AI detector (no
 probability scores, only findings you can check) and not a security scanner. No dependencies, Node 18 or later, and
 it sends nothing over the network.
@@ -41,6 +44,7 @@ npx tellsweep                      # no install; checks the folder you're in
 npx tellsweep init                 # write .tellsweeprc.json and a GitHub Actions workflow, then check
 npx tellsweep --fix                # remove debris; copy and design are left alone
 npx tellsweep --preset agent       # only AI leftovers, agent and MCP settings (or --preset site)
+npx tellsweep --preset launch      # a website's pre-launch checklist (docs/launch.md)
 npx tellsweep --explain emoji-log  # what one rule catches and how to fix it
 ```
 

@@ -525,6 +525,7 @@ test('command line: exit 1 with a must-fix finding, 0 without', () => {
     assert.match(r.stdout, /no robots\.txt/); assert.match(r.stdout, /no sitemap\.xml/);
     writeFileSync(join(dir, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: https://a.fun/sitemap.xml\n');
     writeFileSync(join(dir, 'sitemap.xml'), '<urlset></urlset>');
+    writeFileSync(join(dir, 'favicon.ico'), '');
     r = spawnSync(process.execPath, [cli, dir], { encoding: 'utf8' });
     assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /clean/);
     // a look rule is a warning: reported, but the build passes

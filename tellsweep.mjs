@@ -23,6 +23,7 @@ import { loadLocalRules } from './src/local-rules.mjs';
 import { sarif, junit, makeBaseline, baselineFilter } from './src/report-formats.mjs';
 import { ignoreMatcher, configProblems, levelFor } from './src/config.mjs';
 import { PRESETS, inPreset } from './src/presets.mjs';
+import { siteRoot } from './src/site-root.mjs';
 import { init } from './src/init.mjs';
 
 export { RULES, lint, lintSite, lintFiles, fixFiles, ignoreMatcher };
@@ -53,6 +54,8 @@ function targetFiles(target, staged) {
   const read = (p, rel) => loadText(rel, staged?.(rel) ?? readFileSync(p, 'utf8'));
   if (!isDir) return [read(target, basename(target))];
   const committed = gitFiles(target), list = [];
+  // every file's name and size, for the whole-site checks (src/site-root.mjs): a favicon, a 404 page, heavy images
+  list.tree = [];
   const ignoreFile = join(target, '.tellsweepignore');
   const ignored = existsSync(ignoreFile) ? ignoreMatcher(readFileSync(ignoreFile, 'utf8')) : () => false;
   const walk = (dir, inDot) => {
@@ -65,6 +68,7 @@ function targetFiles(target, staged) {
       // folder points at a file the walk reads anyway
       if (st.isSymbolicLink()) continue;
       if (st.isDirectory()) { walk(p, dot); continue; }
+      if (!dot) list.tree.push({ path: rel, size: st.size, tracked: !committed || committed.has(rel) });
       if (!dot && isSiteFile(rel)) { list.push(read(p, rel)); continue; }
       if (/\.min\.[cm]?js$/i.test(name) || (committed && !committed.has(rel))) continue;
       const rules = fileRules.filter((r) => r.files.test(rel) && (!dot || r.dotfiles));
@@ -79,12 +83,15 @@ function targetFiles(target, staged) {
   return list;
 }
 
-/* what a folder target keeps at its root for crawlers; a single file has no root */
-function siteRoot(target) {
+/* what a folder target says about the site as a whole (src/site-root.mjs); a single file has no root. A folder
+   that is not a website still has its robots.txt read, for a robots.txt that blocks every crawler. */
+function rootOf(target, files) {
   if (!statSync(target).isDirectory()) return undefined;
-  const names = readdirSync(target);
-  const robots = names.find((n) => n.toLowerCase() === 'robots.txt');
-  return { robots: robots ? readFileSync(join(target, robots), 'utf8') : null, sitemap: names.some((n) => /^sitemap.*\.xml$/i.test(n)) };
+  const read = (rel) => { try { return readFileSync(join(target, rel), 'utf8'); } catch { return null; } };
+  const site = siteRoot(files.tree || [], read);
+  if (site) return site;
+  const robots = readdirSync(target).find((n) => n.toLowerCase() === 'robots.txt');
+  return robots ? { website: false, robots: read(robots), robotsPath: robots } : undefined;
 }
 
 /* quiet: the findings only, without the header and count lines */
@@ -105,7 +112,7 @@ function report(target, files, findings, print, quiet = false) {
 }
 
 const USAGE = `tellsweep [folder or file]... [options]
-tellsweep init [--preset agent|site]
+tellsweep init [--preset agent|site|launch]
 
   init writes a .tellsweeprc.json and a GitHub Actions workflow, keeps any that are already there,
   and runs a first check. (A folder called init: tellsweep ./init)
@@ -128,7 +135,8 @@ tellsweep init [--preset agent|site]
   --staged         report only what the next commit adds: the lines staged with git add, read from git's
                    index rather than the working copy. For a pre-commit hook
   --preset <name>  run one part of tellsweep: agent (pasted chat, AI tool files, keys, MCP and agent
-                   settings, code leftovers) or site (the HTML and CSS checks). Default: everything
+                   settings, code leftovers), site (the HTML and CSS checks) or launch (a website's
+                   pre-launch checklist, docs/launch.md). Default: everything
   --require-reason a tellsweep-ok waiver keeps a finding only when it says why, in three words or more
                    (tellsweep-ok emoji-log: the emoji are the brand); one that doesn't is a P1 finding
                    of its own (waiver-no-reason). For strict CI.
@@ -379,13 +387,15 @@ async function main() {
   const level = (id, rel) => named(id, rel) ?? (on(id) ? undefined : 'off');
   // a preset without the site rules skips HTML and CSS files, unless the config turns a site rule back on
   const siteNamed = [config.rules, ...(config.overrides || []).map((o) => o.rules)].some((r) => r && Object.keys(r).some((id) => SITE_IDS.has(id)));
-  const readSite = !preset || PRESETS[preset].categories.includes('site') || siteNamed;
+  const readSite = !preset || PRESETS[preset].categories.includes('site') || (PRESETS[preset].rules || []).some((id) => SITE_IDS.has(id)) || siteNamed;
   const fromConfig = (t, file) => relative(configDir, resolve(statSync(t).isDirectory() ? t : join(t, '..'), file)).split('\\').join('/');
   // --stdin: one file, its text from standard input, as if it sat at the given path under the current folder
   const piped = stdin ? loadText(stdinName.split('\\').join('/').replace(/^\.\//, ''), readFileSync(0, 'utf8')) : null;
   const scan = (t, staged, timings) => {
-    const files = (piped ? [piped] : targetFiles(t, staged)).filter((f) => !ignoredByConfig(fromConfig(t, f.path)) && (readSite || !isSiteFile(f.path)));
-    const findings = lint(files, { root: !piped && files.some((f) => /\.html?$/i.test(f.path)) ? siteRoot(t) : undefined, rules: ruleset, requireReason, timings })
+    const listed = piped ? [piped] : targetFiles(t, staged);
+    const files = listed.filter((f) => !ignoredByConfig(fromConfig(t, f.path)) && (readSite || !isSiteFile(f.path)));
+    files.tree = listed.tree?.filter((x) => !ignoredByConfig(fromConfig(t, x.path)));
+    const findings = lint(files, { root: !piped && readSite ? rootOf(t, files) : undefined, rules: ruleset, requireReason, timings })
       .map((f) => { const l = level(f.id, f.file ? fromConfig(t, f.file) : null); return l === undefined ? f : { ...f, severity: l }; })
       .filter((f) => f.severity !== 'off')
       .sort((a, b) => LEVEL[a.severity] - LEVEL[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));

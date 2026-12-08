@@ -3,12 +3,27 @@
 <!-- tellsweep-ok-file ai-self-reference chat-preamble chat-signoff chatgpt-citation: release notes quote the tells each rule catches -->
 
 Every release of tellsweep, newest first. Rule counts are the tell rules for code, docs, repos and agent files;
-the 115 site rules for HTML and CSS have been there since 0.1.0. The full list is in [docs/rules.md](docs/rules.md).
+the 115 site rules for HTML and CSS have been there since 0.1.0, and 0.15.0 adds 8 launch checks. The full list is in [docs/rules.md](docs/rules.md).
 
 Add a line under Unreleased with each change people will notice. `npm version` turns that heading into the new
 release's (scripts/sync-version.mjs).
 
 ## Unreleased
+
+- Launch readiness: `--preset launch` (also `"preset": "launch"` and `tellsweep init --preset launch`) checks a
+  website for what it most often ships without. New site rules `no-privacy-page` (P1), `no-terms-page`,
+  `no-favicon`, `no-404-page`, `heavy-image`, `broken-link`, `form-no-validation` and `relative-og-image` (P2).
+  The whole-site checks run only on a folder that is a website, so a library with HTML examples stays quiet.
+  [docs/launch.md](docs/launch.md) maps a 20-item launch checklist: what tellsweep checks, and what needs the live
+  site (HTTPS, speed, real contrast, mobile layout: run Lighthouse) or a person (cookie consent, analytics, spam
+  protection, one clear call to action).
+- New rule `public-env-secret` (P1): a server-only secret named so the build ships it to the browser
+  (`VITE_OPENAI_API_KEY`, `NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY`), or put into the bundle by a Vite `define`.
+- `secret-in-code` knows Supabase secret keys (`sb_secret_...`) and service_role JWTs, and skips values that say
+  they are fakes (`sb_secret_fixture_not_a_real_key`).
+- `robots-sitemap` looks in `public/`, `static/` and `src/` too, counts Next's `app/robots.ts` and `app/sitemap.ts`,
+  sitemap plugins, `jekyll-sitemap` and Hugo, and runs only on a folder that is a website. It no longer reports
+  libraries whose HTML is examples or test pages (16 findings in 8 of the 21 pre-2022 releases are gone).
 
 ## [0.14.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.14.0) - 2026-12-08
 

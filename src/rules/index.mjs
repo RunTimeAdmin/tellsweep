@@ -10,6 +10,7 @@ import stubComment from './stub-comment.mjs';
 import proseAiPhrases from './prose-ai-phrases.mjs';
 import mdEmojiHeading from './md-emoji-heading.mjs';
 import secretInCode from './secret-in-code.mjs';
+import publicEnvSecret from './public-env-secret.mjs';
 import placeholderValue from './placeholder-value.mjs';
 import phantomImport from './phantom-import.mjs';
 import pyUndeclaredImport from './py-undeclared-import.mjs';
@@ -49,6 +50,7 @@ export default [
   aiToolFile,
   committedEnvFile,
   secretInCode,
+  publicEnvSecret,
   promptEchoComment,
   boxDrawingDivider,
   emojiLog,
