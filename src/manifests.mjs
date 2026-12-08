@@ -25,10 +25,16 @@ export const norm = (n) => n.toLowerCase().replace(/[-.]+/g, '_');
 const cache = new WeakMap();
 export function project(ctx) {
   if (cache.has(ctx)) return cache.get(ctx);
-  const npm = new Set(), py = new Set(), local = new Set(), aliases = [];
+  const npm = new Set(), py = new Set(), local = new Set(), ambient = new Set(), aliases = [];
   let hasNpm = false, hasPy = false;
   for (const f of ctx.files) {
     for (const part of f.path.split('/')) local.add(part.replace(/\.[^.]+$/, ''));
+    if (/\.d\.[cm]?ts$/.test(f.path)) {
+      // `declare module 'x' { ... }` in a declaration file: a module the host provides at run time (an editor's or
+      // an agent's plugin API), typed by hand because no package ships it. The bodiless `declare module 'x';` only
+      // silences the types of a package that still has to be installed, so it doesn't count.
+      for (const m of f.text.matchAll(/^\s*declare\s+module\s+(['"])([^'"*\n]+)\1\s*\{/gm)) ambient.add(m[2]);
+    }
     if (NPM_MANIFEST.test(f.path)) {
       hasNpm = true;
       try {
@@ -53,7 +59,7 @@ export function project(ctx) {
       }
     }
   }
-  const out = { npm, py, local, aliases, hasNpm, hasPy };
+  const out = { npm, py, local, ambient, aliases, hasNpm, hasPy };
   cache.set(ctx, out);
   return out;
 }

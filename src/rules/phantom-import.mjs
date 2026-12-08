@@ -34,6 +34,7 @@ function jsPhantom(file, p) {
     if (p.aliases.some((a) => a && s.startsWith(a))) continue;
     const pkg = pkgOf(s);
     if (NODE.has(pkg) || NODE.has(s) || p.npm.has(pkg) || p.npm.has(`@types/${pkg.replace(/^@/, '').replace('/', '__')}`)) continue;
+    if (p.ambient.has(s) || p.ambient.has(pkg)) continue; // declared by hand in a .d.ts: the host provides it
     if (!pkg.startsWith('@') && p.local.has(pkg)) continue; // a folder or file of the project, reached through baseUrl
     out.push({ at: imp.at, snippet: `${imp.snippet}  (${pkg} is not in any package.json)` });
   }

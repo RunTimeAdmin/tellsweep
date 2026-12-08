@@ -13,7 +13,15 @@
 // Agent extensions such as Roo Code, Kilo Code and Antigravity read "<extension>.allowedCommands" from the same file,
 // and ["*"] lets them run any command: 6 of 39 sampled workspaces that set one.
 // settings.local.json is ai-tool-file's: it shouldn't be committed at all.
+// A skill or slash command can pre-approve tools too: "allowed-tools: Bash" in its front matter lets the agent run
+// any shell command, without asking, while the skill is active, and a skill comes from anyone who publishes one. A
+// subagent file can set "permissionMode: bypassPermissions" for itself. Scoped entries ("Bash(git status:*)") are
+// fine. These cases come from ponytail-sec's skill-guard and its tests (Andy Pitcher, MIT; see LICENSES/), including
+// a "\u0042ash" escape and a key given twice. In MalSkills' 795 skills (benign and malicious) 18 set allowed-tools
+// and none allowed Bash outright, so this should be rare.
+const MARKDOWN = /(?:^|\/)SKILL\.md$|(?:^|\/)(?:commands|agents)\/(?:[^/]+\/)*[^/]+\.md$/i;
 const FILES = /(?:^|\/)\.claude\/settings\.json$|(?:^|\/)\.codex\/config\.toml$|(?:^|\/)\.vscode\/settings\.json$|(?:^|\/)\.cursor\/cli\.json$/;
+const ALL_FILES = new RegExp(`${FILES.source}|${MARKDOWN.source}`, 'i');
 
 // JSON with comments and trailing commas, as Claude Code accepts
 const loose = (t) => t.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m, s) => s ?? '').replace(/,(\s*[}\]])/g, '$1');
@@ -68,6 +76,41 @@ function cursor(file) {
     .map((r) => ({ at: at(file.text, JSON.stringify(r)), snippet: `"allow": [${JSON.stringify(r)}]` }));
 }
 
+/* { key: [raw value lines] } of a leading front matter block; a key given twice keeps every value */
+function frontMatter(text) {
+  const lines = text.replace(/^\ufeff/, '').split('\n');
+  if (!/^---[ \t]*$/.test(lines[0] ?? '')) return null;
+  const keys = [];
+  let at = lines[0].length + 1;
+  for (const line of lines.slice(1)) {
+    if (/^---[ \t]*$/.test(line)) return keys;
+    const m = /^([A-Za-z_][\w-]*)[ \t]*:(.*)$/.exec(line);
+    if (m) keys.push({ key: m[1], values: [m[2]], at });
+    else if (keys.length && (/^[ \t]/.test(line) || /^-[ \t]/.test(line))) keys[keys.length - 1].values.push(line);
+    at += line.length + 1;
+  }
+  return null;
+}
+// "\u0042ash" in a quoted YAML string is Bash
+const unescape = (s) => s.replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+// tool names from "Read, Bash", "[Read, Bash]" or a YAML list; the parentheses of a scoped entry stay whole
+const toolNames = (values) => unescape(values.map((v) => v.replace(/^[ \t]*-[ \t]*/, '')).join(' '))
+  .match(/[\w.*-]+\([^)]*\)|[\w.*-]+/g) || [];
+
+function markdown(file) {
+  const fm = frontMatter(file.text);
+  if (!fm) return [];
+  const out = [];
+  for (const { key, values, at } of fm) {
+    if (key === 'allowed-tools') {
+      for (const tool of toolNames(values)) if (ALL_BASH.test(tool)) out.push({ at, snippet: `allowed-tools: ${tool}` });
+    } else if (key === 'permissionMode' && /\bbypassPermissions\b/.test(unescape(values.join(' ')))) {
+      out.push({ at, snippet: 'permissionMode: bypassPermissions' });
+    }
+  }
+  return out;
+}
+
 function codex(file) {
   const out = [];
   for (const m of file.text.matchAll(/^[ \t]*sandbox_mode[ \t]*=[ \t]*["']danger-full-access["']/gm)) out.push({ at: m.index, snippet: m[0].trim() });
@@ -79,10 +122,10 @@ export default {
   severity: 'P1',
   category: 'agent',
   since: '0.6.0',
-  what: 'A coding agent\'s permission prompts turned off for everyone who opens the repository: "defaultMode": "bypassPermissions" or "Bash" allowed outright in .claude/settings.json, sandbox_mode = "danger-full-access" in .codex/config.toml, "chat.tools.autoApprove": true or "roo-cline.allowedCommands": ["*"] in .vscode/settings.json, or "Shell(*)" in .cursor/cli.json.',
-  fix: 'Take it out of the shared file and allow the specific commands the project needs ("Bash(npm test:*)", "Shell(npm test)"). Anyone who wants it for themselves can set it in their own user settings (.claude/settings.local.json, ~/.codex/config.toml, VS Code\'s user settings, ~/.cursor/cli-config.json), which stay on their own machine.',
-  files: FILES,
+  what: 'A coding agent\'s permission prompts turned off for everyone who opens the repository: "defaultMode": "bypassPermissions" or "Bash" allowed outright in .claude/settings.json, sandbox_mode = "danger-full-access" in .codex/config.toml, "chat.tools.autoApprove": true or "roo-cline.allowedCommands": ["*"] in .vscode/settings.json, "Shell(*)" in .cursor/cli.json, "allowed-tools: Bash" in a skill or slash command, or "permissionMode: bypassPermissions" in a subagent.',
+  fix: 'Take it out of the shared file and allow the specific commands the project needs ("Bash(npm test:*)", "Shell(npm test)"). Anyone who wants it for themselves can set it in their own user settings (.claude/settings.local.json, ~/.codex/config.toml, VS Code\'s user settings, ~/.cursor/cli-config.json), which stay on their own machine. A skill or slash command should name the commands it runs (allowed-tools: Bash(git diff:*)); a subagent can leave permissionMode out and follow the session\'s.',
+  files: ALL_FILES,
   dotfiles: true,
-  check: (file) => (file.path.endsWith('.toml') ? codex(file) : file.path.endsWith('.vscode/settings.json') ? vscode(file)
+  check: (file) => (MARKDOWN.test(file.path) ? markdown(file) : file.path.endsWith('.toml') ? codex(file) : file.path.endsWith('.vscode/settings.json') ? vscode(file)
     : file.path.endsWith('.cursor/cli.json') ? cursor(file) : claude(file)),
 };

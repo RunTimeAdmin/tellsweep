@@ -10,13 +10,16 @@
 // a malicious ClawHub skill kept as ground truth by a malware-research dataset (in two forks), and two security
 // skills that quote an attack as an example. Those can carry a tellsweep-ok waiver. On MalSkills' labeled set it
 // catches 87 of 100 malicious skills and flags none of 100 benign ones (docs/agent-benchmark.md).
+// Hooks are read wherever an agent documents them (see HOOKS): ponytail's plugin ships hooks for Cursor, Codex,
+// Qoder and Copilot, and a hook runs with your shell on every session or prompt. In JSON and TOML a command can be
+// spelled with \u escapes (\u0063url), so escapes are decoded before the line is read; ponytail-sec's skill-guard
+// (Andy Pitcher, MIT; see LICENSES/) checks decoded TOML the same way.
 // Left alone on purpose: `curl -fsSL https://<vendor>/install.sh | sh` and `irm https://<vendor>/install.ps1 | iex`
 // from a named host, which is how uv, Bun, Deno and rustup install. Trusting a vendor's installer is a choice a
 // person can make; a bare IP or a paste site isn't a vendor.
-import { INSTRUCTIONS } from './hidden-instruction-char.mjs';
+import { INSTRUCTIONS, HOOKS, PLUGIN_PARTS, isPluginPart } from './hidden-instruction-char.mjs';
 
 const SKILLS = /(?:^|\/)(?:\.[a-z]+\/)?skills\/.+\.(?:md|txt|sh|bash|zsh|ps1|py|js)$/i;
-const HOOKS = /(?:^|\/)\.claude\/(?:settings(?:\.local)?\.json|hooks\/.+)$/;
 
 // a pipe into a shell or an interpreter reading its program from stdin (`| python3 -m json.tool` runs no code)
 const SHELL = String.raw`(?:sudo\s+)?(?:(?:ba|z|da|k)?sh|iex|Invoke-Expression|(?:python3?|perl|node)(?=\s*(?:$|[-;&|)'"\x60]\s*|-\s)))\b`;
@@ -47,6 +50,10 @@ const SENDS = /\b(?:curl|wget|nc|ncat|Invoke-WebRequest|Invoke-RestMethod|reques
 // the file's contents read, not its path passed as an option (`ssh -i ~/.ssh/id_rsa` is how keys are used)
 const READS = new RegExp(String.raw`(?:\bcat\s+|\btype\s+|Get-Content\s+|\$\(<\s*|<\s*|@|open\(\s*['"]|readFileSync\(\s*['"\x60])\S*(?:${SECRET_FILE.source})`);
 
+// \u0063url -> curl, as the agent reads the string (an escaped backslash before it keeps it text)
+const decode = (line) => line.replace(/(?<!\\)((?:\\\\)*)\\(?:u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8}))/g,
+  (m, pre, a, b) => { const cp = parseInt(a || b, 16); return cp > 0x20 && cp < 0x7f ? pre + String.fromCharCode(cp) : m; });
+
 function why(line) {
   if ((DECODE.test(line) && RUNS.test(line) && BLOB.test(line)) || PY_EXEC.test(line) || PS_ENCODED.test(line) || PS_FROM_B64.test(line)) return 'runs a base64-encoded command';
   if (LOCKED.test(line) || (ARCHIVE.test(line) && PASSWORD.test(line))) return 'unpacks a password-protected archive (antivirus can\'t look inside)';
@@ -61,15 +68,17 @@ export default {
   severity: 'P1',
   category: 'agent',
   since: '0.13.0',
-  what: 'A skill, agent rule file or Claude Code hook with a command that runs a base64-encoded payload, unpacks a password-protected archive, pipes a download from a bare IP or paste site into a shell, or sends a credential file over the network: the patterns of the 2026 malicious-skill campaigns.',
+  what: 'A skill, agent rule file, slash command or agent hook (Claude Code, Codex, Cursor, Copilot, Gemini CLI, Windsurf, Qoder, Kiro, a plugin\'s hooks) with a command that runs a base64-encoded payload, unpacks a password-protected archive, pipes a download from a bare IP or paste site into a shell, or sends a credential file over the network: the patterns of the 2026 malicious-skill campaigns.',
   fix: 'Don\'t run it. Find out who added the file and what the command does (decode the base64 with `base64 -d` alone, without the pipe). If it came from a skill marketplace, remove the skill and rotate any key it could have read.',
-  files: new RegExp(`${INSTRUCTIONS.source}|${SKILLS.source}|${HOOKS.source}`, 'i'),
+  files: new RegExp(`${INSTRUCTIONS.source}|${SKILLS.source}|${HOOKS.source}|${PLUGIN_PARTS.source}`, 'i'),
   dotfiles: true,
   check(file) {
+    if (PLUGIN_PARTS.test(file.path) && !INSTRUCTIONS.test(file.path) && !SKILLS.test(file.path) && !isPluginPart(file)) return [];
+    const escapes = /\.(?:json|toml)$/i.test(file.path);
     const out = [];
     let at = 0;
     for (const line of file.text.split('\n')) {
-      const reason = why(line);
+      const reason = why(escapes ? decode(line) : line);
       if (reason) out.push({ at, snippet: `${reason}: ${line.trim().slice(0, 100)}` });
       at += line.length + 1;
     }
