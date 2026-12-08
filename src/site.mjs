@@ -8,11 +8,16 @@
 // These checks share one pass over the site (resolved custom properties, site-wide answers such as "is there a
 // :focus-visible style anywhere"), so they live together here. New checks that read one file at a time go in
 // src/rules/ instead: see CONTRIBUTING.md.
+import { posix } from 'node:path';
 import { keeper } from './waivers.mjs';
+import { HEAVY_IMAGE_BYTES } from './site-root.mjs';
 
 // id: [severity, what it is, what to do]
 // the release that added each site rule, when later than 0.1.0 (the first release had all the others)
-export const SITE_SINCE = {};
+export const SITE_SINCE = {
+  'no-favicon': '0.15.0', 'no-404-page': '0.15.0', 'no-privacy-page': '0.15.0', 'no-terms-page': '0.15.0', 'heavy-image': '0.15.0',
+  'broken-link': '0.15.0', 'form-no-validation': '0.15.0', 'relative-og-image': '0.15.0',
+};
 // The site rules that look for the stock generated look and copy, as opposed to accessibility, search and HTML
 // quality. These are signals, not proof: human designers use gradients and tracked caps too. bench/ai-sample.mjs and
 // docs/precision.md report the two groups apart, since they are wrong in different ways.
@@ -148,6 +153,16 @@ export const SITE_RULES = {
   'fake-urgency': ['P1', 'Invented scarcity or live activity ("only 3 spots left", "12 people are viewing", "offer ends soon").', 'Cut it, or wire it to real numbers.'],
   'proof-claim': ['P2', 'A credential or press claim with nothing to back it ("As seen on", "award-winning", \u2605\u2605\u2605\u2605\u2605, "SOC 2", "HIPAA compliant").', 'Link the award, article, review source or audit report, or cut it.'],
   'three-dot-ellipsis': ['P2', 'Three periods (...) where an ellipsis belongs (reported once a page).', 'Use the ellipsis character: \u2026'],
+  // launch readiness: what a site most often ships without. The whole-site checks run only on a folder that is a
+  // website (src/site-root.mjs says when), so a library with HTML examples is left alone.
+  'no-favicon': ['P2', 'A website with no favicon: no favicon file and no <link rel="icon"> on any page, so tabs and bookmarks show a blank icon (reported once).', 'Add favicon.ico or an SVG icon at the site root and link it from every page.'],
+  'no-404-page': ['P2', 'A website with no 404 page (404.html, a framework not-found page or a catch-all route), so a mistyped address shows the host\'s bare error (reported once).', 'Add a 404 page that links back to the home page.'],
+  'no-privacy-page': ['P1', 'A website that collects personal data (an email, phone or password field, analytics, sign-in or payments) with no privacy policy page or link (reported once).', 'Publish a privacy policy that says what you collect and why, and link it from the footer and the form.'],
+  'no-terms-page': ['P2', 'A website with accounts or payments and no terms page or link (reported once).', 'Publish terms of service and link them from the footer and the sign-up or checkout page.'],
+  'heavy-image': ['P2', `An image file the site serves that is over ${HEAVY_IMAGE_BYTES / 1024} KB, which slows the page on a phone connection.`, 'Resize it to the largest size it is shown at and save it as WebP or AVIF.'],
+  'broken-link': ['P2', 'A link or image on a page that points at a file the site does not have.', 'Fix the address, or add the missing page or image.'],
+  'form-no-validation': ['P2', 'A form with two or more fields and no required, pattern, minlength or type checks on any of them, so an empty or junk submission goes through.', 'Mark the fields a reader must fill as required and give email and phone fields their types; check again on the server.'],
+  'relative-og-image': ['P2', 'og:image or twitter:image given as a relative path, which link previews cannot load.', 'Use the image\'s full https:// address.'],
 };
 
 // Colors and patterns below are adapted from OpenDesign's lint-artifact.ts (Apache-2.0).
@@ -577,6 +592,10 @@ export function lintSite(files, { root, requireReason = false } = {}) {
     else if (/\.html?$/i.test(f.path)) insecureCss(f, f.text.replace(/<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script\s*>|\/\*[\s\S]*?\*\//gi, blank));
   }
 
+  /* links between pages are checked against the folder's files, on a website not built by a site generator */
+  const linkRoot = root?.website && !root.generator && root.paths ? root : null;
+  const multiPage = files.filter((f) => /\.html?$/i.test(f.path) && !ERROR_PAGE.test(f.path) && /<(?:html|head)\b/i.test(f.text)).length >= 2;
+
   /* the page itself: icons, images and the words a reader sees */
   for (const f of files) {
     if (!/\.html?$/i.test(f.path)) continue;
@@ -628,6 +647,45 @@ export function lintSite(files, { root, requireReason = false } = {}) {
     for (const m of html.matchAll(/<input\b[^>]*\stype\s*=\s*["']?submit\b[^>]*>/gi)) if (!/\svalue\s*=/i.test(m[0]) || /\svalue\s*=\s*["']?submit["'\s>]/i.test(m[0])) add('vague-button', f, m.index, m[0]);
     const head = /<head\b/i.exec(html);
     if (head && !/<meta\b[^>]*\sname\s*=\s*["']?viewport\b/i.test(html)) add('no-viewport', f, head.index, head[0]);
+    for (const m of html.matchAll(/<meta\b[^>]*\s(?:property|name)\s*=\s*["']?(?:og:image(?::url|:secure_url)?|twitter:image(?::src)?)["'\s][^>]*>/gi)) {
+      const c = (attr(m[0], 'content') || '').trim();
+      if (c && !/^(?:https?:)?\/\//i.test(c) && !/[{}$%<]/.test(c)) add('relative-og-image', f, m.index, m[0]);
+    }
+    // a form a script handles (onsubmit, novalidate, a submit listener on the page) is checked by that script;
+    // a GET form is a search or a filter, where an empty field is fine
+    const scripted = /addEventListener\(\s*["']submit|\.onsubmit\s*=|\.on\(\s*["']submit|\.submit\(\s*function|\bfetch\(|XMLHttpRequest/.test(f.text);
+    for (const m of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form\s*>/gi)) {
+      if (scripted || /\s(?:novalidate|onsubmit|x-on:submit|@submit|v-on:submit|hx-(?:post|get|put))\b|\srole\s*=\s*["']?search/i.test(m[1]) || /^get$/i.test(attr(m[1], 'method') || 'get')) continue;
+      const fields = [...m[2].matchAll(/<(input|textarea)\b[^>]*>/gi)].filter((x) => x[1].toLowerCase() === 'textarea'
+        || !/^(?:hidden|submit|button|reset|image|checkbox|radio|range|color|file|search)$/i.test(attr(x[0], 'type') || 'text'));
+      if (fields.length < 2) continue;
+      if (fields.some((x) => /\s(?:required|pattern|minlength|min|max|aria-required)(?:\s*=|[\s/>]|$)/i.test(x[0]) || /^(?:email|tel|url|number|date|datetime-local|month|week|time)$/i.test(attr(x[0], 'type') || ''))) continue;
+      add('form-no-validation', f, m.index, `<form${m[1]}> with ${fields.length} unchecked fields`);
+    }
+    // a full page only: a component's template (Angular's, say) is not served at its own address
+    if (linkRoot && /<(?:html|head|body)\b/i.test(html) && !linkRoot.notServed?.test(f.path) && !/^\uFEFF?---\r?\n/.test(f.text) && !/\{\{|\{%|<%|<\?php/.test(f.text)) {
+      const seen = new Set();
+      for (const m of html.matchAll(/<(a|img)\b[^>]*>/gi)) {
+        const url = (attr(m[0], m[1].toLowerCase() === 'a' ? 'href' : 'src') || '').trim();
+        if (!url || seen.has(url) || /^(?:[a-z][\w+.-]*:|\/\/|#|\?)/i.test(url) || /[{}$<>`\\]|%7b/i.test(url)) continue;
+        seen.add(url);
+        let clean = url.split(/[?#]/)[0];
+        try { clean = decodeURI(clean); } catch { continue; }
+        if (!clean) continue;
+        const last = clean.replace(/\/+$/, '').split('/').pop(), ext = /\.[a-z0-9]{1,5}$/i.test(last);
+        // in a one-page app, or a site with a server behind it, an address with no extension is a route
+        if (!ext && (!multiPage || linkRoot.server)) continue;
+        const bases = clean.startsWith('/') ? linkRoot.webRoots.map((w) => posix.normalize(w + clean.slice(1))) : [posix.normalize(posix.join(posix.dirname(f.path), clean))];
+        if (bases.every((b) => b.startsWith('..'))) continue;
+        const found = bases.some((b) => {
+          const t = b.replace(/\/+$/, '');
+          if (linkRoot.paths.has(t)) return true;
+          if (ext) return false;
+          return [`${t}.html`, `${t}.htm`, `${t}/index.html`, `${t}/index.htm`].some((v) => linkRoot.paths.has(v)) || t === '.' || t === '' || linkRoot.dirs.has(t);
+        });
+        if (!found) add('broken-link', f, m.index, m[0]);
+      }
+    }
     let level = 0;
     for (const m of html.matchAll(/<h([1-6])\b[^>]*>/gi)) { if (level && +m[1] > level + 1) add('heading-skip', f, m.index, `h${level} then ${m[0]}`); level = +m[1]; }
     for (const m of html.matchAll(/<[a-z][\w-]*\b[^>]*\sonpaste\s*=\s*(?:"[^"]*(?:return\s+false|preventDefault)[^"]*"|'[^']*(?:return\s+false|preventDefault)[^']*')[^>]*>/gi)) add('paste-blocked', f, m.index, m[0]);
@@ -786,12 +844,14 @@ export function lintSite(files, { root, requireReason = false } = {}) {
     for (const list of map.values()) for (const e of list.slice(1)) add(id, e.f, e.at, `same as ${list[0].f.path}`);
   }
 
-  /* the site root: robots.txt and the sitemap */
+  /* the site root: robots.txt, the sitemap, and the pages a launch needs. A root that is not a website (a library
+     with HTML examples) gets none of these, apart from a robots.txt that blocks every crawler. */
   if (root) {
-    const robots = root.robots != null ? { path: 'robots.txt', text: root.robots } : null;
-    if (!robots) add('robots-sitemap', null, null, 'no robots.txt');
-    else {
-      if (!/^\s*sitemap\s*:/im.test(robots.text)) add('robots-sitemap', robots, 0, 'robots.txt has no Sitemap: line');
+    const robots = root.robots != null ? { path: root.robotsPath || 'robots.txt', text: root.robots } : null;
+    const site = root.website !== false;
+    if (!robots && site && !root.robotsMade) add('robots-sitemap', null, null, 'no robots.txt');
+    if (robots) {
+      if (site && !/^\s*sitemap\s*:/im.test(robots.text)) add('robots-sitemap', robots, 0, 'robots.txt has no Sitemap: line');
       // a "User-agent: *" group (with any agents listed beside it) holding "Disallow: /"
       let star = false, inAgents = false;
       for (const m of robots.text.matchAll(/^[ \t]*([\w-]+)[ \t]*:[ \t]*([^#\r\n]*)/gm)) {
@@ -801,7 +861,18 @@ export function lintSite(files, { root, requireReason = false } = {}) {
         if (star && key === 'disallow' && value === '/') add('noindex-left-on', robots, m.index, m[0].trim());
       }
     }
-    if (!root.sitemap) add('robots-sitemap', null, null, 'no sitemap.xml');
+    if (!root.sitemap && site) add('robots-sitemap', null, null, 'no sitemap.xml');
+    if (root.website) {
+      const linked = (re) => files.some((f) => /\.html?$/i.test(f.path) && re.test(f.text));
+      if (!root.favicon && !linked(/<link\b[^>]*\srel\s*=\s*["']?[^"'>]*\bicon\b/i)) add('no-favicon', null, null, 'no favicon file and no <link rel="icon">');
+      if (!root.notFound && root.routes !== false) add('no-404-page', null, null, 'no 404.html, not-found page or catch-all route');
+      const why = (x) => `${clip(x.what)} in ${x.file}`;
+      const accounts = root.password ? why(root.password) : root.account ? why(root.account) : root.accountDep ? `${root.accountDep} in package.json` : null;
+      const collects = root.personal ? why(root.personal) : root.tracker ? why(root.tracker) : root.trackerDep ? `${root.trackerDep} in package.json` : accounts;
+      if (collects && !root.privacy) add('no-privacy-page', null, null, `collects data (${collects}) but has no privacy page or link`);
+      if (accounts && !root.terms) add('no-terms-page', null, null, `has accounts or payments (${accounts}) but no terms page or link`);
+      for (const img of root.heavyImages || []) out.push({ severity: SITE_RULES['heavy-image'][0], id: 'heavy-image', file: img.path, line: null, snippet: `${Math.round(img.size / 1024).toLocaleString('en-US')} KB` });
+    }
   }
 
   /* kept on purpose: a tellsweep-ok comment (src/waivers.mjs) */

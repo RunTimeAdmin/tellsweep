@@ -3,6 +3,7 @@ import { SITE_RULES, SITE_SINCE, lintSite, lineOf, clip } from './site.mjs';
 import fileRules from './rules/index.mjs';
 import { lintClasses, isClassFile } from './site-classes.mjs';
 import { lintJsx, isJsxFile } from './site-jsx.mjs';
+import { readSiteCode } from './site-root.mjs';
 import { keeper as waiverKeeper, waivers, hasReason, MIN_REASON_WORDS } from './waivers.mjs';
 
 export const SEVERITIES = ['P0', 'P1', 'P2'];
@@ -123,7 +124,9 @@ export function fixFiles(files, { rules = fileRules, requireReason = false } = {
 export function lint(files, { root, rules = fileRules, requireReason = false, timings } = {}) {
   const site = files.filter((f) => isSiteFile(f.path));
   const start = timings ? performance.now() : 0;
-  const siteFindings = site.length ? lintSite(site, { root, requireReason }) : [];
+  // a website's code says what its markup alone cannot: a catch-all route, a sign-in form, a privacy link
+  if (root?.website) readSiteCode(root, files);
+  const siteFindings = site.length || root ? lintSite(site, { root, requireReason }) : [];
   if (timings && site.length) { const t = timings.get('(site checks)') || { ms: 0, files: 0 }; t.ms += performance.now() - start; t.files += site.length; timings.set('(site checks)', t); }
   // Tailwind class lists in components and HTML (src/site-classes.mjs)
   const classed = files.filter((f) => isClassFile(f.path) || /\.html?$/i.test(f.path));

@@ -11,7 +11,7 @@ Every option, CI setup, shared settings, your own rules and waivers. The [README
 | `--fix` | Removes debris: chat preambles and sign-off lines, ChatGPT citation markers, comments written to the chat, box-drawing banners (the section name stays). Committed AI-tool, backup (`.bak`, `.orig`) and `.env` files are untracked and added to `.gitignore`, never deleted. Copy and design are never touched |
 | `--dry-run` | With `--fix`: say what would change, change nothing |
 | `--fail-on P0\|P1\|P2\|none` | Exit 1 on a finding at this level or worse. Default `P0` |
-| `--preset agent\|site` | Run one part of tellsweep. `agent`: pasted chat, AI tool and backup files, keys, MCP and agent settings, code leftovers. `site`: the HTML and CSS checks. Default: everything |
+| `--preset agent\|site\|launch` | Run one part of tellsweep. `agent`: pasted chat, AI tool and backup files, keys, MCP and agent settings, code leftovers. `site`: the HTML and CSS checks. `launch`: a website's pre-launch checklist ([launch.md](launch.md)). Default: everything |
 | `--format text\|json\|github\|sarif\|junit` | `github` prints annotations that show on a pull request's lines. `sarif` is for GitHub code scanning and other dashboards. `junit` is the test-report XML that GitLab, Jenkins, Azure Pipelines and CircleCI show: a finding at the `--fail-on` level is a failed test, one below it passes with its text attached. `--json` is short for `--format json` |
 | `--changed <ref>` | Report only lines changed since a branch, tag or commit (from where it forked off), plus uncommitted work and new files. The way to adopt tellsweep on an old repository without a wall of findings |
 | `--write-baseline <file>` | Record today's findings in a baseline file, all but P0. Commit it |
@@ -47,7 +47,7 @@ other, and `--fix` keeps them that way. Run the tests with `node --test`.
     # baseline: .tellsweep-baseline.json   # or: fail only on findings that aren't in this file
     # max-warnings: 20                      # also fail past this many findings below fail-on
     # config: packages/web/.tellsweeprc.json # a config other than the one at the repository root
-    # preset: agent                          # only AI leftovers, agent and MCP settings; or site
+    # preset: agent                          # only AI leftovers, agent and MCP settings; or site, or launch
 ```
 
 The Action runs on the runner's own Node (18 or later; GitHub's hosted runners have it). On a self-hosted runner

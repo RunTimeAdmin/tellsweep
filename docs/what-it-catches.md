@@ -13,8 +13,9 @@ what `--fix` does with it; `tellsweep --explain <rule>` prints one entry.
 | P0 | `ai-self-reference` | `As an AI language model`, `my knowledge cutoff`, `as of my last update`, `not extensively documented in readily available sources` |
 | P0 | `chatgpt-citation` | ChatGPT citation markers: `【4†source】`, `:contentReference[oaicite:0]`, `citeturn0search3`, `utm_source=chatgpt.com` |
 | P0 | `elided-code` | A comment standing in for missing code: `// ... existing code ...`, `# rest of the function remains the same`, `// other methods remain the same`, `// implementation omitted for brevity` |
-| P0 | `secret-in-code` | A key that looks live: Anthropic, OpenAI, AWS, GitHub, Stripe, Slack or Hugging Face tokens, or a private key, in code, config or a chat transcript (Aider history, SpecStory, `.chat`). Masked in the report |
+| P0 | `secret-in-code` | A key that looks live: Anthropic, OpenAI, AWS, GitHub, Stripe, Slack or Hugging Face tokens, a Supabase secret key (`sb_secret_...`) or service_role JWT (the CLI's local demo key aside), or a private key, in code, config or a chat transcript (Aider history, SpecStory, `.chat`). Masked in the report |
 | P1 | `committed-env-file` | A `.env` file git doesn't ignore with a secret in it (`STRIPE_SECRET_KEY=...`, masked), or any `.env.local`. Templates such as `.env.example` are fine |
+| P1 | `public-env-secret` | A server-only secret named so the build ships it to the browser: `VITE_OPENAI_API_KEY`, `NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY`, `REACT_APP_STRIPE_SECRET_KEY`, in a `.env` file (templates too) or the code that reads it, or `'process.env.GEMINI_API_KEY': JSON.stringify(...)` in a Vite `define`. Publishable, anon, Firebase and maps keys are fine |
 | P1 | `prompt-echo-comment` | A comment written to the person in the chat: `// added per your request`, `# fixes the bug you mentioned`, `// per the task`, `// step 3 of the plan` |
 | P1 | `box-drawing-divider` | A comment banner drawn with box-drawing lines: `// ── Helpers ──────────` (directory trees are fine) |
 | P1 | `emoji-log` | A log or print line decorated with emoji: `console.log("🚀 Server running")`, `print("✅ Done")` (tests aside) |
@@ -144,7 +145,7 @@ in components (`.jsx`, `.tsx`, `.vue`, `.svelte`, `.astro`) and HTML. In React c
 | P2 | `h1-count` | A full page with no `<h1>`, or more than one (redirect stubs aside) |
 | P2 | `title-length` | A `<title>` under 30 or over 60 characters, an entity counting as one (error pages and redirect stubs aside) |
 | P2 | `generic-image-name` | An `<img>` file named image, img, photo, hero, banner, screenshot, untitled, download, DSC or file (with or without a number), only a number, or an ID |
-| P2 | `robots-sitemap` | A site folder with no `robots.txt` or no `sitemap*.xml` at its root, or a robots.txt with no `Sitemap:` line (checked only when tellsweep is pointed at a folder) |
+| P2 | `robots-sitemap` | A website folder with no `robots.txt` or no sitemap, or a robots.txt with no `Sitemap:` line. Looks in the root, `public/`, `static/` and `src/`, and counts Next's `app/robots.ts` and `app/sitemap.ts`, a sitemap plugin in `package.json`, `jekyll-sitemap` and Hugo (checked only when tellsweep is pointed at a folder that is a website) |
 | P2 | `focus-fade` | A transition on a `:focus` rule, or any transition that names `outline`, `outline-width`, `outline-offset` or `outline-style` (a utility that only lists `outline-color` among other colors is fine) |
 | P2 | `pure-black-white` | `#000`, `#fff`, `black`, `white` or their `rgb()` as a color outside the `:root` or `html` color variables (once a file) |
 | P2 | `too-many-families` | More than three font families across the site (icon fonts aside) |
@@ -173,3 +174,21 @@ in components (`.jsx`, `.tsx`, `.vue`, `.svelte`, `.astro`) and HTML. In React c
 | P2 | `obsolete-element` | center, font, marquee, blink, big, tt, strike, acronym, frame and the other obsolete elements (`<menu>` and `<hgroup>`, current again, aside) |
 | P2 | `fake-disabled` | A button, link or input with a `disabled` class but no `disabled` or `aria-disabled` attribute |
 | P2 | `text-justify` | `text-align: justify` |
+
+## Launch readiness
+
+The whole-site checks below run only when tellsweep is pointed at a folder that is a website: an `index.html` in the
+folder, `public/`, `static/` or `src/` (or the same under `client/`, `frontend/`, `web/`, `website/`, `site/` or
+`www/`), or a Next, Astro, Nuxt, Gatsby, Remix or SvelteKit config. A library with HTML examples gets none of them.
+`--preset launch` runs these with the other pre-launch rules; [launch.md](launch.md) maps a common launch checklist.
+
+| Level | Rule | What it catches |
+|---|---|---|
+| P1 | `no-privacy-page` | A website that collects personal data (an email, phone, name or password field in HTML, JSX, Vue, Svelte or Astro; a Google, Plausible, PostHog, Hotjar or similar tracker; a sign-in or payments package or call) with no file or link with "privacy" in it. A tracker snippet still holding `UA-XXXXX-Y` and admin-only logins aside |
+| P2 | `no-terms-page` | A website with accounts or payments (a password field that is not an API key box, Supabase or Firebase sign-up calls, next-auth, Clerk, Stripe and the like) with no terms page or link |
+| P2 | `no-favicon` | No `favicon.*` or `apple-touch-icon.*` file anywhere, no Next `app/icon.*`, and no `<link rel="icon">` on any page |
+| P2 | `no-404-page` | A website with more than one address (two pages, a router package, or a framework) and no `404.html`, `404.js`, `not-found.tsx`, `+error.svelte`, `error.vue` or catch-all route (`path="*"`, `/:pathMatch(.*)*`, a `NotFound` component) |
+| P2 | `heavy-image` | A committed image over 500 KB under `public/`, `static/`, `assets/`, `images/`, `img/`, `media/` or `src/` (docs, tests, examples and screenshots folders aside) |
+| P2 | `broken-link` | An `<a href>` or `<img src>` on a full page that points at a file the folder does not have (case counts). Addresses with no extension are checked only on a multi-page static site with no server code; templates, site generators (Jekyll, Hugo, MkDocs, Eleventy, Docusaurus, Sphinx) and docs folders aside |
+| P2 | `form-no-validation` | A POST form with two or more text fields and no `required`, `pattern`, `minlength`, `min`, `max` or checking type (email, tel, url, number, date) on any of them. A form with `novalidate`, `onsubmit` or a submit listener on the page is left to its script |
+| P2 | `relative-og-image` | `og:image` or `twitter:image` given as a relative path (`/og.png`), which link previews cannot fetch |

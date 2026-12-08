@@ -1,5 +1,5 @@
 // tellsweep init: set a repository up in one step.
-//   tellsweep init [folder] [--preset agent|site]
+//   tellsweep init [folder] [--preset agent|site|launch]
 // Writes .tellsweeprc.json and .github/workflows/tellsweep.yml (the second only in a git checkout), never over a
 // file that is already there, then runs a first check and says what to do next. Exit 0 when it set things up, 2
 // for a usage mistake.
@@ -49,7 +49,7 @@ export function init(args, { cli, log = console.log, error = console.error } = {
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a.startsWith('--preset')) preset = a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[++i];
-    else if (a === '--help' || a === '-h') { log('tellsweep init [folder] [--preset agent|site]\n\nWrites .tellsweeprc.json and .github/workflows/tellsweep.yml, keeps any that are already there,\nand runs a first check.'); return 0; }
+    else if (a === '--help' || a === '-h') { log('tellsweep init [folder] [--preset agent|site|launch]\n\nWrites .tellsweeprc.json and .github/workflows/tellsweep.yml, keeps any that are already there,\nand runs a first check.'); return 0; }
     else if (/^-./.test(a)) { error(`tellsweep init: unknown option ${a}\nRun tellsweep init --help to see the options.`); return 2; }
     else dir = a;
   }
