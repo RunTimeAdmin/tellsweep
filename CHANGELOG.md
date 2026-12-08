@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.13.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.13.0) - 2026-12-08
+
 - New benchmark, [docs/agent-benchmark.md](docs/agent-benchmark.md): tellsweep, Cisco's AI Skill Scanner and Piton
   on 200 labeled skills from MalSkills (`node bench/skills-benchmark.mjs`). tellsweep flags 87 of 100 malicious
   skills and 0 of 100 benign ones; the page lists why that number is a best case.
