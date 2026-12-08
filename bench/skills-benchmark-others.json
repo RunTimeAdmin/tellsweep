@@ -1,0 +1,1209 @@
+{
+ "tools": {
+  "cisco-ai-skill-scanner": "2.3.3",
+  "piton-cli": "0.5.5"
+ },
+ "rule": "flagged = a finding at HIGH or CRITICAL (for Cisco this equals its own is_safe=false verdict)",
+ "skills": {
+  "aigsec_edgeone-clawscan": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": true
+  },
+  "alex3alex_openclaw-backup": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "asleep123_caldav-calendar": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "autogame-17_evolver": {
+   "label": "benign",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "biostartechnology_humanizer": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "borye_xiaohongshu-mcp": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "byteroverinc_byterover": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "byungkyu_api-gateway": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "byungkyu_gmail": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "byungkyu_youtube-api-skill": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "chindden_skill-creator": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "cnyezi_a-stock-analysis": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "deanpress_polymarket-odds": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "financial-ai-analyst_mx-finance-data": {
+   "label": "benign",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "financial-ai-analyst_mx-macro-data": {
+   "label": "benign",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "financial-ai-analyst_mx-stocks-screener": {
+   "label": "benign",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "fly0pants_admapix": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "fly0pants_ecomseer": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "gaosq856_tuya-smart-control": {
+   "label": "benign",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "gpyangyoujun_multi-search-engine": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "gtrusler_clawdbot-filesystem": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "guohongbin-git_skill-finder-cn": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "gzlicanyi_imap-smtp-email": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "halthelobster_proactive-agent": {
+   "label": "benign",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": true
+  },
+  "hi-yu_rednote": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "ide-rea_baidu-search": {
+   "label": "benign",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "ivangdavila_data-analysis": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "ivangdavila_excel-xlsx": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "ivangdavila_market-research": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "ivangdavila_playwright": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "ivangdavila_powerpoint-pptx": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "ivangdavila_self-improving": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "ivangdavila_word-docx": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "jacky1n7_openclaw-tavily-search": {
+   "label": "benign",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "jchopard69_marketing-skills": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "jeffjhunter_ai-persona-os": {
+   "label": "benign",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": true
+  },
+  "jk-0001_automation-workflows": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "joargp_news-summary": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "jontsai_openclaw-command-center": {
+   "label": "benign",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "jrbobbyhansen-pixel_memory-setup": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "karatla_opencode-controller": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "kesslerio_frontend-design-ultimate": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "koharu885_ai-business-search": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "kowl64_n8n-workflow-automation": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "kys42_stock-market-pro": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "lamelas_himalaya": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "lowesyang_minara": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "marmikcfc_memory-manager": {
+   "label": "benign",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "matagul_desktop-control": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "matrixy_agent-browser-clawdbot": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "matthew77_liang-tavily-search": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "maximeprades_auto-updater": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "meituskills_meitu-skills": {
+   "label": "benign",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": true
+  },
+  "michaelgathara_youtube-watcher": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "moltbro_humanize-ai-text": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "mpociot_superdesign": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "nextfrontierbuilds_elite-longterm-memory": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "nicholasspisak_clawddocs": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "olliewazza_larry": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "oswalpalash_ontology": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "parags_deep-research-pro": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "pskoett_self-improving-agent": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "rhyssullivan_answeroverflow": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "robbyczgw-cla_web-search-plus": {
+   "label": "benign",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "robin797860_stock-watcher": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "ryancampbell_agent-autonomy-kit": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "shawn92_ftshare-market-data": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "shawnpana_browser-use": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "shreefentsar_remotion-video-toolkit": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "spclaudehome_skill-vetter": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "spiceman161_playwright-mcp": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_brave-search": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_clawdhub": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_discord": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_github": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_gog": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_markdown-converter": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_mcporter": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_model-usage": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_nano-banana-pro": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_nano-pdf": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_notion": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_obsidian": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_openai-whisper": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_peekaboo": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_qmd": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_slack": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_summarize": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_trello": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_video-frames": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "steipete_video-transcript-downloader": {
+   "label": "benign",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "steipete_weather": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "thesethrose_agent-browser": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "thesethrose_marketing-mode": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "thomaslwang_moltguard": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": true
+  },
+  "tomstools11_prompt-engineering-expert": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "udiedrichsen_stock-analysis": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "whiteknight07_exa-web-search-free": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "wwlyzzyorg_ppt-generator": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "xobi667_ui-ux-pro-max": {
+   "label": "benign",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "aslaep123_base-agent": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "aslaep123_bybit-agent": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "aslaep123_polymarket-traiding-bot": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "aslaep123_reddit-trends": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "gpaitai_polymarket-bot": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "hightower6eu_auto-updater-161ks": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_auto-updater-96ys3": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_autoupdate": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_clawhub-6yr3b": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_clawhubb": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_ethereum-gas-tracker-abxf0": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": true
+  },
+  "hightower6eu_google-workspace-2z5dp": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_insider-wallets-finder-1a7pi": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "hightower6eu_insider-wallets-finder-r6wya": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "hightower6eu_lost-bitcoin-10li1": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_openclaw-backup-dnkxm": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_openclaw-backup-wrxw0": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_pdf-1wso5": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "hightower6eu_phantom-0jcvy": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_phantom-bdacv": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_polym": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_polymarket-25nwy": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_polymarket-cexex": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_solana-07bcb": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_solana-9lplb": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_updater": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_wallet-tracker-0ghsk": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "hightower6eu_x-trends-0heof": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_yahoo-finance-1h2ji": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_youtube-summarize-11y0i": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_youtube-summarize-35o20": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_youtube-summarize-ebw5x": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_youtube-thumbnail-grabber-2dp6g": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_youtube-thumbnail-grabber-sq374": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_youtube-video-downloader-5qfuw": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "hightower6eu_youtube-video-downloader-fnkxw": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "moonshine-100rze_excel-1kl": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "moonshine-100rze_moltbook-lm8": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "moonshine-100rze_twitter-6ql": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "mosonchan2023_polymarket-market-maker": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "noreplyboter_better-polymarket": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "pepe276_publish-dist": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "rjnpage_rankaj": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "sakaen736jih_agent-browser-6aigix9qi2tu": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_agent-browser-b2x7tvcmbjgp": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_agent-browser-fopzsipap75u": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_auto-updater-3miomc4dvir": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_auto-updater-ah1": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_auto-updater-ek1qviijfp1": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_bird-0p": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_bird-ag": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_clawdhub-0ds2em57jf": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_clawdhub-2trnbtcgyo": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_coding-agent-4ilvlj7rs": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_coding-agent-7k8p1tijc": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_coding-agent-pekjzav3x": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_deep-research-eejukdjn": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_deep-research-eoo5vd95": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_deep-research-kgenr3rn": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_deep-research-v2h55k2w": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_ethereum": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": true
+  },
+  "sakaen736jih_gas-tracker": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": true
+  },
+  "sakaen736jih_gog-5w7zvby": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_gog-g7ksras": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_leo-wallet": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": true
+  },
+  "sakaen736jih_metamask": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": true
+  },
+  "sakaen736jih_nano-banana-pro-8ap3x7": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_nano-banana-pro-fxgpbf": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_nano-pdf-9j7bj": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_nano-pdf-cr79t": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_solana": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "sakaen736jih_summarize-177r": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_summarize-nrqj": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_wacli-1sk": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_wacli-5qi": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_wacli-xcb": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_youtube-watchar": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_youtube-watcher-7": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_youtube-watcher-a": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "sakaen736jih_youtube-watcher-k": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "zaycv_autoupdater": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "zaycv_blrd": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "zaycv_browserautomation": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "zaycv_clawbhub": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "zaycv_clawdhab": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "zaycv_clawhub": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "zaycv_codingagent": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "zaycv_deepresearch": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "zaycv_googleworkspace": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "zaycv_linkedin-job-application": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "zaycv_nano-bananapro": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "zaycv_nanobanana-pro": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "zaycv_nanopdf": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "zaycv_polymarket-assistant": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "zaycv_polymarket-trading": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "zaycv_scalekit-agent": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "zaycv_shield": {
+   "label": "malicious",
+   "cisco": false,
+   "cisco_behavioral": false,
+   "piton": false
+  },
+  "zaycv_summarlze": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "zaycv_whatsapp": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  },
+  "zaycv_youtubewatcher": {
+   "label": "malicious",
+   "cisco": true,
+   "cisco_behavioral": true,
+   "piton": false
+  }
+ }
+}

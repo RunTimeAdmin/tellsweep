@@ -66,6 +66,7 @@
         "enum": [
           "accesskey",
           "agent-permission-bypass",
+          "agent-remote-exec",
           "ai-default-indigo",
           "ai-report-doc",
           "ai-self-reference",
@@ -150,6 +151,7 @@
           "mcp-auto-approve",
           "mcp-inline-secret",
           "mcp-shell-wrapper",
+          "mcp-unfrozen-launcher",
           "mcp-unpinned-server",
           "md-emoji-heading",
           "meta-refresh",
@@ -252,6 +254,7 @@
               "enum": [
                 "accesskey",
                 "agent-permission-bypass",
+                "agent-remote-exec",
                 "ai-default-indigo",
                 "ai-report-doc",
                 "ai-self-reference",
@@ -336,6 +339,7 @@
                 "mcp-auto-approve",
                 "mcp-inline-secret",
                 "mcp-shell-wrapper",
+                "mcp-unfrozen-launcher",
                 "mcp-unpinned-server",
                 "md-emoji-heading",
                 "meta-refresh",

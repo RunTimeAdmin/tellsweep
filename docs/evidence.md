@@ -42,14 +42,16 @@ turn the "before" into exactly the "after". Run `node bench/samples.mjs` for thi
 | `title-case-heading` | `title-case-heading` | yes | no (a person decides) |
 | `section-label-comment` | `section-label-comment` | yes | no (a person decides) |
 | `mcp-unpinned-server` | `mcp-unpinned-server` | yes | no (a person decides) |
+| `mcp-unfrozen-launcher` | `mcp-unfrozen-launcher` | yes | no (a person decides) |
 | `mcp-shell-wrapper` | `mcp-shell-wrapper` | yes | no (a person decides) |
 | `mcp-auto-approve` | `mcp-auto-approve` | yes | no (a person decides) |
 | `agent-permission-bypass` | `agent-permission-bypass` | yes | no (a person decides) |
 | `hidden-instruction-char` | `hidden-instruction-char` | yes | no (a person decides) |
+| `agent-remote-exec` | `agent-remote-exec` | yes | no (a person decides) |
 | `tailwind-hero` | `purple-gradient`, `gradient-text`, `left-accent-card`, `glow-shadow` | yes | no (a person decides) |
 | `react-copy` | `purple-gradient`, `emoji-icon`, `slop-copy`, `invented-metric`, `unverified-claim`, `filler-copy` | yes | no (a person decides) |
 
-38 of 38 samples pass.
+40 of 40 samples pass.
 
 `secret-in-code` and `mcp-inline-secret` aren't in the set because a key-shaped string in a public repo trips every secret scanner. Its tests
 build fake keys at run time instead.

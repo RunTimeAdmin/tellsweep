@@ -10,6 +10,19 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- New benchmark, [docs/agent-benchmark.md](docs/agent-benchmark.md): tellsweep, Cisco's AI Skill Scanner and Piton
+  on 200 labeled skills from MalSkills (`node bench/skills-benchmark.mjs`). tellsweep flags 87 of 100 malicious
+  skills and 0 of 100 benign ones; the page lists why that number is a best case.
+- New rule `agent-remote-exec` (P1): a skill (`SKILL.md` and files in a `skills/` folder), an agent rule file or a
+  Claude Code hook with a command that runs a base64-encoded payload, unpacks a password-protected archive, pipes a
+  download from a bare IP address or a paste site into a shell, or sends a credential file over the network. These are
+  the patterns Snyk's ToxicSkills study found in malicious marketplace skills. Vendor installers from a named host are
+  left alone.
+- New rule `mcp-unfrozen-launcher` (P2): an MCP server pinned to a version but still started with `npx`, `uvx`,
+  `bunx` or `pnpm dlx`. The pin holds the package, not what it depends on: those are resolved fresh from the registry,
+  so the code that runs changes while the version stays the same. `--before=<date>` for npx or `--exclude-newer
+  <date>` for uvx freezes them. `mcp-unpinned-server`'s fix text now says a version pin alone isn't enough.
+
 ## [0.12.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.12.0) - 2026-12-07
 
 - React components: the copy rules (`slop-copy`, `filler-copy`, `invented-metric`, `unverified-claim`,

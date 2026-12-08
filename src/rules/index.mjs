@@ -33,10 +33,12 @@ import boldLabelList from './bold-label-list.mjs';
 import titleCaseHeading from './title-case-heading.mjs';
 import mcpInlineSecret from './mcp-inline-secret.mjs';
 import mcpUnpinnedServer from './mcp-unpinned-server.mjs';
+import mcpUnfrozenLauncher from './mcp-unfrozen-launcher.mjs';
 import mcpShellWrapper from './mcp-shell-wrapper.mjs';
 import mcpAutoApprove from './mcp-auto-approve.mjs';
 import agentPermissionBypass from './agent-permission-bypass.mjs';
 import hiddenInstructionChar from './hidden-instruction-char.mjs';
+import agentRemoteExec from './agent-remote-exec.mjs';
 
 export default [
   // left behind by AI tools
@@ -57,11 +59,13 @@ export default [
   // MCP server configs
   mcpInlineSecret,
   mcpUnpinnedServer,
+  mcpUnfrozenLauncher,
   mcpShellWrapper,
   mcpAutoApprove,
   // agent settings and instruction files
   agentPermissionBypass,
   hiddenInstructionChar,
+  agentRemoteExec,
   // code
   elidedCode,
   placeholderValue,

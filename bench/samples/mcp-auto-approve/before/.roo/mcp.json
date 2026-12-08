@@ -2,7 +2,7 @@
   "mcpServers": {
     "supabase": {
       "command": "npx",
-      "args": ["-y", "@supabase/mcp-server-supabase@0.4.5", "--read-only=false"],
+      "args": ["-y", "--before=2026-11-01", "@supabase/mcp-server-supabase@0.4.5", "--read-only=false"],
       "alwaysAllow": ["list_tables", "list_projects", "execute_sql", "apply_migration"]
     }
   }

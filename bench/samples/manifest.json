@@ -216,6 +216,13 @@
     "fix": false,
     "note": "No auto-fix: which version to pin is a person's call."
   },
+  "mcp-unfrozen-launcher": {
+    "expect": [
+      "mcp-unfrozen-launcher"
+    ],
+    "fix": false,
+    "note": "Needs a person: pick a date you have reviewed, or install from a lockfile."
+  },
   "mcp-shell-wrapper": {
     "expect": [
       "mcp-shell-wrapper"
@@ -243,6 +250,13 @@
     ],
     "fix": false,
     "note": "No auto-fix: a person should see what the hidden text said and where it came from."
+  },
+  "agent-remote-exec": {
+    "expect": [
+      "agent-remote-exec"
+    ],
+    "fix": false,
+    "note": "Needs a person: find out who added the skill, remove it, rotate keys it could read."
   },
   "tailwind-hero": {
     "expect": [
