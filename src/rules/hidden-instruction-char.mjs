@@ -9,7 +9,7 @@
 // none had one, so a hit is worth reading closely.
 import { MCP_FILES } from '../mcp.mjs';
 
-const INSTRUCTIONS = /(?:^|\/)(?:(?:CLAUDE|AGENTS|GEMINI|QWEN|CODEBUDDY)(?:\.local|\.override)?\.md|\.cursorrules|\.windsurfrules|\.clinerules|\.roorules|SKILL\.md|copilot-instructions\.md|[^/]+\.(?:prompt|instructions|agent|chatmode)\.md|[^/]+\.mdc)$|(?:^|\/)\.(?:cursor|windsurf|clinerules|roo|kiro|claude|continue|amazonq|github\/instructions|github\/prompts)\/.+\.(?:md|mdc|txt)$/;
+export const INSTRUCTIONS = /(?:^|\/)(?:(?:CLAUDE|AGENTS|GEMINI|QWEN|CODEBUDDY)(?:\.local|\.override)?\.md|\.cursorrules|\.windsurfrules|\.clinerules|\.roorules|SKILL\.md|copilot-instructions\.md|[^/]+\.(?:prompt|instructions|agent|chatmode)\.md|[^/]+\.mdc)$|(?:^|\/)\.(?:cursor|windsurf|clinerules|roo|kiro|claude|continue|amazonq|github\/instructions|github\/prompts)\/.+\.(?:md|mdc|txt)$/;
 
 const NAMES = {
   0x200b: 'zero width space', 0x200c: 'zero width non-joiner', 0x200d: 'zero width joiner', 0x2060: 'word joiner',

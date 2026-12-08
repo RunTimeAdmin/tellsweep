@@ -10,6 +10,11 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- New rule `agent-remote-exec` (P1): a skill (`SKILL.md` and files in a `skills/` folder), an agent rule file or a
+  Claude Code hook with a command that runs a base64-encoded payload, unpacks a password-protected archive, pipes a
+  download from a bare IP address or a paste site into a shell, or sends a credential file over the network. These are
+  the patterns Snyk's ToxicSkills study found in malicious marketplace skills. Vendor installers from a named host are
+  left alone.
 - New rule `mcp-unfrozen-launcher` (P2): an MCP server pinned to a version but still started with `npx`, `uvx`,
   `bunx` or `pnpm dlx`. The pin holds the package, not what it depends on: those are resolved fresh from the registry,
   so the code that runs changes while the version stays the same. `--before=<date>` for npx or `--exclude-newer

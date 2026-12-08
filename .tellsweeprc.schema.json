@@ -66,6 +66,7 @@
         "enum": [
           "accesskey",
           "agent-permission-bypass",
+          "agent-remote-exec",
           "ai-default-indigo",
           "ai-report-doc",
           "ai-self-reference",
@@ -253,6 +254,7 @@
               "enum": [
                 "accesskey",
                 "agent-permission-bypass",
+                "agent-remote-exec",
                 "ai-default-indigo",
                 "ai-report-doc",
                 "ai-self-reference",

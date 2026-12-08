@@ -38,6 +38,7 @@ import mcpShellWrapper from './mcp-shell-wrapper.mjs';
 import mcpAutoApprove from './mcp-auto-approve.mjs';
 import agentPermissionBypass from './agent-permission-bypass.mjs';
 import hiddenInstructionChar from './hidden-instruction-char.mjs';
+import agentRemoteExec from './agent-remote-exec.mjs';
 
 export default [
   // left behind by AI tools
@@ -64,6 +65,7 @@ export default [
   // agent settings and instruction files
   agentPermissionBypass,
   hiddenInstructionChar,
+  agentRemoteExec,
   // code
   elidedCode,
   placeholderValue,

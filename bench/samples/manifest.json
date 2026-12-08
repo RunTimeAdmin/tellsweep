@@ -251,6 +251,13 @@
     "fix": false,
     "note": "No auto-fix: a person should see what the hidden text said and where it came from."
   },
+  "agent-remote-exec": {
+    "expect": [
+      "agent-remote-exec"
+    ],
+    "fix": false,
+    "note": "Needs a person: find out who added the skill, remove it, rotate keys it could read."
+  },
   "tailwind-hero": {
     "expect": [
       "purple-gradient",
