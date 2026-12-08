@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.15.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.15.0) - 2026-12-08
+
 - Launch readiness: `--preset launch` (also `"preset": "launch"` and `tellsweep init --preset launch`) checks a
   website for what it most often ships without. New site rules `no-privacy-page` (P1), `no-terms-page`,
   `no-favicon`, `no-404-page`, `heavy-image`, `broken-link`, `form-no-validation` and `relative-og-image` (P2).
