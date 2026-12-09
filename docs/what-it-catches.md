@@ -192,3 +192,29 @@ folder, `public/`, `static/` or `src/` (or the same under `client/`, `frontend/`
 | P2 | `broken-link` | An `<a href>` or `<img src>` on a full page that points at a file the folder does not have (case counts). Addresses with no extension are checked only on a multi-page static site with no server code; templates, site generators (Jekyll, Hugo, MkDocs, Eleventy, Docusaurus, Sphinx) and docs folders aside |
 | P2 | `form-no-validation` | A POST form with two or more text fields and no `required`, `pattern`, `minlength`, `min`, `max` or checking type (email, tel, url, number, date) on any of them. A form with `novalidate`, `onsubmit` or a submit listener on the page is left to its script |
 | P2 | `relative-og-image` | `og:image` or `twitter:image` given as a relative path (`/og.png`), which link previews cannot fetch |
+
+## App security
+
+Off unless asked for: `--preset security`, or a rule named in `.tellsweeprc.json`. These find holes in an app, not
+signs that AI wrote it. [security.md](security.md) maps a 30-item security checklist to them. Tests, fixtures,
+examples and docs folders are skipped, since they show insecure code on purpose.
+
+| Severity | Rule | Catches |
+|---|---|---|
+| P1 | `sql-string-built` | SQL with values pasted into its text: `` db.query(`SELECT ... WHERE email = '${email}'`) ``, `"... WHERE id = " + req.params.id`, `cursor.execute(f"... {name}")`, `"... = %s" % name`, `fmt.Sprintf("... '%s'")`. Tagged templates (`` sql`...` ``), placeholders, CONSTANTS and table or column names pass |
+| P1 | `weak-password-hash` | A password through MD5, SHA-1 or SHA-256/512 (`createHash('sha256').update(password)`, `hashlib.md5(password...)`, `CryptoJS.SHA256(password)`) or `btoa(password)` |
+| P1 | `open-database-rules` | Firebase rules in test mode (`if request.time < timestamp.date(...)`), a write allowed `if true` or with no condition, a read of `{document=**}` `if true`, or `".write": true` in Realtime Database rules |
+| P1 | `supabase-no-rls` | A `create table` in the public schema, in a SQL file under `supabase/`, that no `alter table ... enable row level security` covers, and any `disable row level security` |
+| P1 | `webhook-unverified` | A handler that reads a Stripe event (`checkout.session.completed`, `invoice.paid`), a GitHub delivery (`X-GitHub-Event`) or a Clerk event (`user.created`) from the request, in a project that never verifies one (`constructEvent`, an HMAC compare, svix), or a verify function that only returns `true` |
+| P2 | `unsanitized-html` | A value rendered as raw HTML with no sanitizer in the file: `dangerouslySetInnerHTML={{ __html: post.body }}`, `v-html="comment.text"`, `{@html message}`. JSON-LD, SVG icons, CONSTANTS and files that use DOMPurify or sanitize-html pass |
+| P2 | `cors-wildcard` | `app.use(cors())` with no options, `origin: '*'`, `Access-Control-Allow-Origin: *` in code, `vercel.json`, `netlify.toml` or `_headers`, `allow_origins=["*"]`, `CORS(app)`, `CORS_ALLOW_ALL_ORIGINS = True`, or `origin: true` with `credentials: true` (once a file; React components aside) |
+| P2 | `insecure-cookie` | A session or token cookie set without `httpOnly` (`res.cookie('token', t)`), any cookie with `secure: false` or `httpOnly: false`, a session middleware with `cookie: { secure: false }`, a token written to `document.cookie`, `SESSION_COOKIE_SECURE = False` in Django settings. CSRF cookies and options from a helper pass |
+| P2 | `jwt-no-expiry` | `jwt.sign(payload, secret)` with no `expiresIn`, `jwt.encode(...)` in a file that never sets `exp`, `new SignJWT(...)` with no `setExpirationTime` |
+| P2 | `upload-no-limit` | `multer({ dest })` or `multer()` with no `limits`, formidable with no `maxFileSize`, busboy with no `limits` |
+| P2 | `public-bucket` | `createBucket(name, { public: true })`, `insert into storage.buckets ... public ... true`, an S3 `public-read` ACL or public access block set to `false`, a GCS bucket granted to `allUsers` |
+| P2 | `stack-trace-response` | `res.status(500).json({ stack: err.stack })`, `NextResponse.json({ error: e.stack })`, `jsonify({"error": traceback.format_exc()})`. One behind a `NODE_ENV` or debug check passes |
+| P2 | `debug-mode-on` | `app.run(debug=True)` in a Flask app, `DEBUG = True` in Django settings that aren't named for development, local or test |
+| P2 | `tls-verify-off` | `rejectUnauthorized: false`, `NODE_TLS_REJECT_UNAUTHORIZED = '0'`, `requests.get(url, verify=False)`, `ssl._create_unverified_context`, Go's `InsecureSkipVerify: true` |
+| P2 | `secret-in-log` | `console.log('login', email, password)`, `` console.log(`token: ${accessToken}`) ``, `console.log(process.env.OPENAI_API_KEY)`, `logger.info(f"key {api_key}")`. A length, a slice, `!!token` and a plain `token` (AI apps stream text tokens) pass |
+| P2 | `env-not-ignored` | A `.env.example` (or `.sample`, `.template`) whose folder's `.gitignore` files don't ignore `.env`, so the real keys go in with the next `git add .` |
+| P2 | `no-security-headers` | An Express, Fastify, Koa or Hono server, `next.config`, `vercel.json`, `netlify.toml` or `_headers`, and no Content-Security-Policy, frame-ancestors, X-Frame-Options, HSTS, nosniff or helmet anywhere in the project (once) |

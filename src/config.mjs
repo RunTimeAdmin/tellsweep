@@ -8,7 +8,7 @@
 //     "maxWarnings": 20,
 //     "baseline": ".tellsweep-baseline.json",
 //     "requireReason": true,
-//     "preset": "agent",                      run only one part of tellsweep: agent, site or launch (src/presets.mjs)
+//     "preset": "agent",                      run only one part of tellsweep: agent, site, launch or security (src/presets.mjs)
 //     "ignore": ["fixtures/**", "**/*.snap"], paths to skip, like .tellsweepignore
 //     "rules": { "emdash-prose": "off", "title-case-heading": "P2" },
 //     "overrides": [{ "files": ["docs/**"], "rules": { "bold-label-list": "off" } }]

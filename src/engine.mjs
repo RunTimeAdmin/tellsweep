@@ -15,6 +15,7 @@ export const CATEGORIES = {
   mcp: 'MCP server configs',
   agent: 'Agent settings and instruction files',
   code: 'Code',
+  security: 'App security (off unless asked for: --preset security)',
   prose: 'Prose and Markdown',
   site: 'Sites (HTML and CSS)',
   waivers: 'Waivers',
@@ -49,6 +50,9 @@ export function catalog(rules = fileRules) {
   return out;
 }
 export const RULES = catalog();
+// the rules that run when nobody picks: all but the app security ones, which --preset security turns on
+export const OPT_IN_CATEGORIES = ['security'];
+export const defaultRules = fileRules.filter((r) => !OPT_IN_CATEGORIES.includes(r.category));
 
 /* everything known about each rule, for --list-rules, SARIF and docs/rules.md:
    { id, severity, category, fixable ('removes', 'untracks' or false), since, what, fix, docs } */
@@ -77,7 +81,7 @@ function bareWaivers(files, rules) {
 
 /* findings from the one-file-at-a-time rules, with the same shape and tellsweep-ok handling as lintSite */
 /* timings, when given, is a Map that gains each rule's milliseconds and the number of files it read (--stats) */
-export function lintFiles(files, { rules = fileRules, requireReason = false, timings } = {}) {
+export function lintFiles(files, { rules = defaultRules, requireReason = false, timings } = {}) {
   const out = [], ctx = { files }; // ctx: what a rule may need beyond its own file (package.json, other modules)
   for (const rule of rules) {
     const start = timings ? performance.now() : 0;
@@ -103,7 +107,7 @@ function keeper(files, rules, requireReason = false) {
 
 /* --fix: the cleaned text of each file that a rule with remove() can clean, as [{ path, text, removed }].
    Rules only ever remove debris; a finding kept with tellsweep-ok is left alone. Nothing is written here. */
-export function fixFiles(files, { rules = fileRules, requireReason = false } = {}) {
+export function fixFiles(files, { rules = defaultRules, requireReason = false } = {}) {
   const out = [];
   for (const file of files) {
     let text = file.text, removed = 0;
@@ -121,7 +125,7 @@ export function fixFiles(files, { rules = fileRules, requireReason = false } = {
 }
 
 /* every check over every file; site.mjs only sees HTML and CSS */
-export function lint(files, { root, rules = fileRules, requireReason = false, timings } = {}) {
+export function lint(files, { root, rules = defaultRules, requireReason = false, timings } = {}) {
   const site = files.filter((f) => isSiteFile(f.path));
   const start = timings ? performance.now() : 0;
   // a website's code says what its markup alone cannot: a catch-all route, a sign-in form, a privacy link
@@ -142,3 +146,4 @@ export function lint(files, { root, rules = fileRules, requireReason = false, ti
 }
 
 export { SITE_RULES, lintSite, fileRules, isClassFile };
+

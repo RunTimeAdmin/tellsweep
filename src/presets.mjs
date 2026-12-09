@@ -2,6 +2,11 @@
 //   tellsweep --preset agent      or   { "preset": "agent" } in .tellsweeprc.json
 // A rule outside the preset is off, unless "rules" or "overrides" in .tellsweeprc.json names it with a level: what a
 // team writes down by name wins. Waivers and your own --rules always run.
+// The app security rules (category 'security') are off with no preset too: they find holes in an app, not signs that
+// AI made it, and an upgrade should not start failing a team's CI on them. --preset security, or naming one in the
+// config, turns them on.
+import { OPT_IN_CATEGORIES } from './engine.mjs';
+
 export const PRESETS = {
   agent: {
     what: 'what AI tools leave in a repository: pasted chat, tool and backup files, keys, MCP and agent settings, and code leftovers',
@@ -26,12 +31,20 @@ export const PRESETS = {
       'no-privacy-page', 'no-terms-page',
     ],
   },
+  // the items of a common "securitymaxxing your vibe coded app" list that can be told from the files in the repo.
+  // Rate limits, ownership checks, auth on every route, spending caps and key rotation need the running app, a
+  // person's review or a provider's dashboard. docs/security.md maps the list item by item.
+  security: {
+    what: 'an app security pass: keys in the frontend and in git, .env not ignored, string-built SQL, raw HTML, open CORS, cookie flags, weak password hashes, JWTs that never expire, uploads with no limit, open database rules and public buckets, unverified webhooks, stack traces and debug mode, secrets in logs, TLS checks off, missing security headers, made-up packages, and MCP servers and agent settings',
+    categories: ['secrets', 'security', 'mcp', 'agent'],
+    rules: ['phantom-import', 'py-undeclared-import', 'backup-file', 'mixed-content'],
+  },
 };
 const ALWAYS = ['waivers', 'local'];
 
 /* (rule id) => true when the preset runs it; every rule when there is no preset */
 export function inPreset(name, info) {
-  if (!name) return () => true;
+  if (!name) return (id) => !info[id] || !OPT_IN_CATEGORIES.includes(info[id].category);
   const keep = new Set([...PRESETS[name].categories, ...ALWAYS]), rules = new Set(PRESETS[name].rules || []);
   return (id) => !info[id] || keep.has(info[id].category) || rules.has(id);
 }

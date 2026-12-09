@@ -40,6 +40,23 @@ import mcpAutoApprove from './mcp-auto-approve.mjs';
 import agentPermissionBypass from './agent-permission-bypass.mjs';
 import hiddenInstructionChar from './hidden-instruction-char.mjs';
 import agentRemoteExec from './agent-remote-exec.mjs';
+import sqlStringBuilt from './sql-string-built.mjs';
+import unsanitizedHtml from './unsanitized-html.mjs';
+import corsWildcard from './cors-wildcard.mjs';
+import insecureCookie from './insecure-cookie.mjs';
+import weakPasswordHash from './weak-password-hash.mjs';
+import jwtNoExpiry from './jwt-no-expiry.mjs';
+import uploadNoLimit from './upload-no-limit.mjs';
+import openDatabaseRules from './open-database-rules.mjs';
+import supabaseNoRls from './supabase-no-rls.mjs';
+import publicBucket from './public-bucket.mjs';
+import webhookUnverified from './webhook-unverified.mjs';
+import stackTraceResponse from './stack-trace-response.mjs';
+import debugModeOn from './debug-mode-on.mjs';
+import tlsVerifyOff from './tls-verify-off.mjs';
+import secretInLog from './secret-in-log.mjs';
+import envNotIgnored from './env-not-ignored.mjs';
+import noSecurityHeaders from './no-security-headers.mjs';
 
 export default [
   // left behind by AI tools
@@ -87,4 +104,22 @@ export default [
   emdashProse,
   boldLabelList,
   titleCaseHeading,
+  // app security: off unless asked for (--preset security, or named in .tellsweeprc.json)
+  sqlStringBuilt,
+  unsanitizedHtml,
+  corsWildcard,
+  insecureCookie,
+  weakPasswordHash,
+  jwtNoExpiry,
+  uploadNoLimit,
+  openDatabaseRules,
+  supabaseNoRls,
+  publicBucket,
+  webhookUnverified,
+  stackTraceResponse,
+  debugModeOn,
+  tlsVerifyOff,
+  secretInLog,
+  envNotIgnored,
+  noSecurityHeaders,
 ];

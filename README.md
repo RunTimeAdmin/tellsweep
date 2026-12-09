@@ -31,11 +31,16 @@ GitHub Actions workflow in one step.
 - **Launch readiness:** `--preset launch` checks a website for what it most often ships without: an AI key with a
   `VITE_` or `NEXT_PUBLIC_` name, a favicon, a 404 page, a sitemap, share images, privacy and terms pages, broken
   links and heavy images. [docs/launch.md](docs/launch.md) maps a common launch checklist item by item.
+- **App security:** `--preset security` is a first pass over what the files show: string-built SQL, open CORS, a
+  Firebase database in test mode, Supabase tables with RLS off, unverified Stripe webhooks, weak password hashes,
+  tokens that never expire, secrets in logs. Off unless asked for. [docs/security.md](docs/security.md) maps a
+  30-item security checklist item by item.
 
-That's 40 rules for repos, docs and agent files, and 123 for sites, launch checks included. [docs/what-it-catches.md](docs/what-it-catches.md)
-has a line and an example for each; [docs/rules.md](docs/rules.md) is the full index. It is not an AI detector (no
-probability scores, only findings you can check) and not a security scanner. No dependencies, Node 18 or later, and
-it sends nothing over the network.
+That's 40 rules for repos, docs and agent files, 123 for sites (launch checks included), and 17 app security rules
+that run with `--preset security`. [docs/what-it-catches.md](docs/what-it-catches.md) has a line and an example for
+each; [docs/rules.md](docs/rules.md) is the full index. It is not an AI detector (no probability scores, only findings
+you can check), and the security preset is a first pass, not an audit. No dependencies, Node 18 or later, and it
+sends nothing over the network.
 
 ## Run it
 
@@ -45,6 +50,7 @@ npx tellsweep init                 # write .tellsweeprc.json and a GitHub Action
 npx tellsweep --fix                # remove debris; copy and design are left alone
 npx tellsweep --preset agent       # only AI leftovers, agent and MCP settings (or --preset site)
 npx tellsweep --preset launch      # a website's pre-launch checklist (docs/launch.md)
+npx tellsweep --preset security    # an app security pass (docs/security.md)
 npx tellsweep --explain emoji-log  # what one rule catches and how to fix it
 ```
 
