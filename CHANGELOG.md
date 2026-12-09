@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.16.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.16.0) - 2026-12-09
+
 - App security: `--preset security` (also `"preset": "security"` and `tellsweep init --preset security`) runs a
   first security pass over an app's files. 17 new rules in a new `security` category: `sql-string-built`,
   `weak-password-hash`, `open-database-rules` (Firebase test mode), `supabase-no-rls` and `webhook-unverified`
