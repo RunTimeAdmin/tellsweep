@@ -112,7 +112,7 @@ function report(target, files, findings, print, quiet = false) {
 }
 
 const USAGE = `tellsweep [folder or file]... [options]
-tellsweep init [--preset agent|site|launch]
+tellsweep init [--preset agent|site|launch|security]
 
   init writes a .tellsweeprc.json and a GitHub Actions workflow, keeps any that are already there,
   and runs a first check. (A folder called init: tellsweep ./init)
@@ -135,8 +135,9 @@ tellsweep init [--preset agent|site|launch]
   --staged         report only what the next commit adds: the lines staged with git add, read from git's
                    index rather than the working copy. For a pre-commit hook
   --preset <name>  run one part of tellsweep: agent (pasted chat, AI tool files, keys, MCP and agent
-                   settings, code leftovers), site (the HTML and CSS checks) or launch (a website's
-                   pre-launch checklist, docs/launch.md). Default: everything
+                   settings, code leftovers), site (the HTML and CSS checks), launch (a website's
+                   pre-launch checklist, docs/launch.md) or security (an app security pass,
+                   docs/security.md). Default: everything but the security rules
   --require-reason a tellsweep-ok waiver keeps a finding only when it says why, in three words or more
                    (tellsweep-ok emoji-log: the emoji are the brand); one that doesn't is a P1 finding
                    of its own (waiver-no-reason). For strict CI.
@@ -337,7 +338,7 @@ async function main() {
   if (!['text', 'json', 'github', 'sarif', 'junit'].includes(format)) bad = `--format is text, json, github, sarif or junit, not ${format}`;
   if (category !== null && !CATEGORIES[category]) { console.error(`--category is one of ${Object.keys(CATEGORIES).join(', ')}, not ${category}`); process.exit(2); }
   if (listRules) {
-    const shown = inPreset(Object.hasOwn(PRESETS, preset ?? '') ? preset : null, INFO);
+    const shown = Object.hasOwn(PRESETS, preset ?? '') ? inPreset(preset, INFO) : () => true; // with no preset, list every rule
     const rows = Object.values(INFO).filter((r) => (category === null || r.category === category) && shown(r.id))
       .sort((a, b) => a.severity.localeCompare(b.severity) || a.id.localeCompare(b.id));
     console.log(format === 'json' ? JSON.stringify(rows, null, 1) : rows.map((r) => `${r.severity}  ${r.id.padEnd(26)} ${r.category.padEnd(11)} ${r.what}`).join('\n') + `\n\n${rows.length} rule${rows.length === 1 ? '' : 's'}. tellsweep --explain <rule> for one; docs/rules.md has them all.`);

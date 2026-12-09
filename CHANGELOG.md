@@ -10,6 +10,15 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- App security: `--preset security` (also `"preset": "security"` and `tellsweep init --preset security`) runs a
+  first security pass over an app's files. 17 new rules in a new `security` category: `sql-string-built`,
+  `weak-password-hash`, `open-database-rules` (Firebase test mode), `supabase-no-rls` and `webhook-unverified`
+  (P1); `unsanitized-html`, `cors-wildcard`, `insecure-cookie`, `jwt-no-expiry`, `upload-no-limit`,
+  `public-bucket`, `stack-trace-response`, `debug-mode-on`, `tls-verify-off`, `secret-in-log`, `env-not-ignored`
+  and `no-security-headers` (P2). They are off unless asked for (the preset, or a rule named in
+  `.tellsweeprc.json`), so a plain run and existing CI are unchanged. [docs/security.md](docs/security.md) maps a
+  30-item security checklist: what tellsweep checks, and what needs the running app, a person or a dashboard.
+
 ## [0.15.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.15.0) - 2026-12-08
 
 - Launch readiness: `--preset launch` (also `"preset": "launch"` and `tellsweep init --preset launch`) checks a

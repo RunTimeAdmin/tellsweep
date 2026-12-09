@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from 'node
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { fileRules } from '../src/engine.mjs';
+import { defaultRules as fileRules } from '../src/engine.mjs'; // the security rules are off by default and not tells
 import { SITE_RULES, SITE_LOOK } from '../src/site.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));

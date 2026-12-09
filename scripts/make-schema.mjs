@@ -32,7 +32,7 @@ export function schema() {
       format: { enum: ['text', 'json', 'github', 'sarif', 'junit'], description: 'Report format (--format). Default text.' },
       maxWarnings: { type: 'integer', minimum: 0, description: 'Also exit 1 when more findings than this sit below failOn (--max-warnings).' },
       baseline: { type: 'string', minLength: 1, description: 'A baseline file from --write-baseline, relative to this file (--baseline).' },
-      preset: { enum: Object.keys(PRESETS), description: Object.entries(PRESETS).map(([k, v]) => `${k}: ${v.what}.`).join(' ') + ' Rules outside the preset are off unless "rules" or "overrides" name them (--preset).' },
+      preset: { enum: Object.keys(PRESETS), description: Object.entries(PRESETS).map(([k, v]) => `${k}: ${v.what}.`).join(' ') + ' Rules outside the preset are off unless "rules" or "overrides" name them (--preset). With no preset, everything runs but the app security rules.' },
       requireReason: { type: 'boolean', description: 'A tellsweep-ok waiver counts only when it says why (--require-reason).' },
       ignore: { ...paths, description: 'Paths to skip. ' + paths.description },
       rules,
