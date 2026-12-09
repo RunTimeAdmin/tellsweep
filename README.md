@@ -5,14 +5,17 @@
 [![license: MIT](https://img.shields.io/npm/l/tellsweep)](LICENSE)
 [![node](https://img.shields.io/node/v/tellsweep)](package.json)
 [![dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)](package.json)
+[![checked with tellsweep](https://img.shields.io/badge/checked%20with-tellsweep-brightgreen)](https://github.com/RunTimeAdmin/tellsweep)
 
-A linter for the stuff AI leaves in your repo. Formerly deslop.
+A linter for the stuff AI leaves in your repo.
 **In short:** run `npx tellsweep` in your project. P0 findings (a pasted chatbot reply, code a model left out, a
 live key, placeholder copy) should be fixed before you ship; P1 and P2 are worth a look. `npx tellsweep --fix`
 removes the pure debris and never touches your copy or design. `npx tellsweep init` sets up the config and a
 GitHub Actions workflow in one step.
 
 ![tellsweep finding 15 AI tells in a sample project, then --fix removing the debris and leaving 8 for a person](https://raw.githubusercontent.com/RunTimeAdmin/tellsweep/main/docs/demo.gif)
+
+Useful? A ⭐ on GitHub helps other people find it.
 
 ## What it catches
 
@@ -137,6 +140,16 @@ security (Semgrep, CodeQL), testing a running app the way an attacker would (Str
 skills and MCP tool descriptions (agent-config-audit, Snyk Agent Scan), and AI trailers or bot authors in commit
 history (AI Commit Check to report them, Git Repo Cleaner to rewrite them).
 
+## Add a badge
+
+Checked your repo with tellsweep? Say so in your README:
+
+[![checked with tellsweep](https://img.shields.io/badge/checked%20with-tellsweep-brightgreen)](https://github.com/RunTimeAdmin/tellsweep)
+
+```markdown
+[![checked with tellsweep](https://img.shields.io/badge/checked%20with-tellsweep-brightgreen)](https://github.com/RunTimeAdmin/tellsweep)
+```
+
 ## Contributing
 
 Each tell is one small rule file, and you can propose one without writing code. See
@@ -152,6 +165,13 @@ secretlint, Humanizer, Hallmark and others). Each is named, with its commit and 
 
 Report security problems privately, as [SECURITY.md](SECURITY.md) explains. Everyone taking part follows the
 [code of conduct](CODE_OF_CONDUCT.md).
+
+## Made by
+
+tellsweep is built and maintained by [RunTimeAdmin](https://github.com/RunTimeAdmin), who works on network,
+infrastructure and AI agent security. More of that work, including consulting, is at
+[infrastructureintel.io](https://infrastructureintel.io), and the other tools are on
+[GitHub](https://github.com/RunTimeAdmin?tab=repositories).
 
 ## License
 
