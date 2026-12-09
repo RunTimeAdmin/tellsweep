@@ -140,6 +140,9 @@ security (Semgrep, CodeQL), testing a running app the way an attacker would (Str
 skills and MCP tool descriptions (agent-config-audit, Snyk Agent Scan), and AI trailers or bot authors in commit
 history (AI Commit Check to report them, Git Repo Cleaner to rewrite them).
 
+For grammar, spelling and wordy phrasing in the same docs and comments, run [Harper](https://github.com/Automattic/harper)
+next to it: tellsweep finds the tells, Harper fixes the grammar.
+
 ## Add a badge
 
 Checked your repo with tellsweep? Say so in your README:
