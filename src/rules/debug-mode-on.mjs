@@ -11,11 +11,13 @@ export default {
   severity: 'P2',
   category: 'security',
   since: '0.16.0',
-  what: 'Debug mode hard-coded on: Flask\'s app.run(debug=True), whose debugger runs any code sent to it, or DEBUG = True in Django settings that are not just for development.',
-  fix: 'Read it from the environment (debug=os.environ.get("FLASK_DEBUG") == "1", DEBUG = os.environ.get("DJANGO_DEBUG") == "1") so production runs with it off, and serve with gunicorn or uvicorn rather than the dev server.',
-  files: /\.py$/i,
+  what: 'Debug mode hard-coded on: Flask\'s app.run(debug=True), whose debugger runs any code sent to it, DEBUG = True in Django settings that are not just for development, or Rails\' consider_all_requests_local = true in production.',
+  fix: 'Read it from the environment (debug=os.environ.get("FLASK_DEBUG") == "1", DEBUG = os.environ.get("DJANGO_DEBUG") == "1") so production runs with it off, and serve with gunicorn or uvicorn rather than the dev server. In Rails, production.rb should say consider_all_requests_local = false.',
+  files: /\.py$|(?:^|\/)config\/environments\/production\.rb$/i,
   check(file) {
     if (NOT_APP.test(file.path)) return [];
+    // Rails showing its full error pages in production (cloudflare/security-audit-skill, MIT, 0af7d42)
+    if (/\.rb$/i.test(file.path)) return [...file.text.matchAll(/^[ \t]*config\.consider_all_requests_local\s*=\s*true\b/gm)].map((m) => ({ at: m.index + m[0].length - m[0].trimStart().length, snippet: m[0].trim() }));
     const text = codeOf(file.path, file.text), out = [];
     for (const c of calls(text, '[\\w.]*\\.run')) if (/\bdebug\s*=\s*True\b/.test(c.args) && /\bFlask\b|flask/.test(text)) out.push({ at: c.at, snippet: (c.head + c.args).slice(0, 80) });
     if (/(?:^|\/)settings(?:\/[\w]+)?\.py$/i.test(file.path) && !DEV_SETTINGS.test(file.path) && /\bINSTALLED_APPS\b|\bALLOWED_HOSTS\b|\bMIDDLEWARE\b|DJANGO_SETTINGS|\bfrom\s+\.\w*\s+import\s+\*/.test(text)) {

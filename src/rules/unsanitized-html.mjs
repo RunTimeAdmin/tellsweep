@@ -13,11 +13,18 @@ export default {
   severity: 'P2',
   category: 'security',
   since: '0.16.0',
-  what: 'A value rendered as raw HTML (dangerouslySetInnerHTML, v-html, {@html}) in a file that never sanitizes it, so text a user wrote can run script in other visitors\' browsers (XSS).',
-  fix: 'Render it as text, or pass it through DOMPurify.sanitize() (or sanitize-html on the server) first. Markdown from users needs a sanitizer after it is turned into HTML.',
-  files: /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/i,
+  what: 'A value rendered as raw HTML (dangerouslySetInnerHTML, v-html, {@html}) in a file that never sanitizes it, or Django templates with autoescape off, so text a user wrote can run script in other visitors\' browsers (XSS).',
+  fix: 'Render it as text, or pass it through DOMPurify.sanitize() (or sanitize-html on the server) first. Markdown from users needs a sanitizer after it is turned into HTML. In Django, take "autoescape": False out of TEMPLATES and mark the few safe values with |safe.',
+  files: /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$|(?:^|\/)settings(?:\/\w+)?\.py$/i,
   check(file) {
-    if (NOT_APP.test(file.path) || SANITIZED.test(file.text)) return [];
+    if (NOT_APP.test(file.path)) return [];
+    // Django settings that turn HTML escaping off in every template (cloudflare/security-audit-skill, MIT, 0af7d42)
+    if (/\.py$/i.test(file.path)) {
+      const text = codeOf(file.path, file.text);
+      if (!/\bTEMPLATES\b/.test(text)) return [];
+      return [...text.matchAll(/['"]autoescape['"]\s*:\s*False\b/g)].map((m) => ({ at: m.index, snippet: m[0] }));
+    }
+    if (SANITIZED.test(file.text)) return [];
     const text = codeOf(file.path, file.text), out = [];
     const value = (v) => v.trim().replace(/^\(|\)$/g, '').trim();
     for (const m of text.matchAll(/dangerouslySetInnerHTML\s*=\s*\{\{\s*__html\s*:\s*([^}]+?)\s*\}\}/g)) {

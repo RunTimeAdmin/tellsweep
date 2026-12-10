@@ -75,3 +75,15 @@ export function stringsBlanked(text) {
   }
   return out;
 }
+
+/* a Django base settings file (settings/base.py, common.py, defaults.py) in a folder that has other settings files
+   to override it: production.py, prod.py, config.py, or a .example of one. Its SECRET_KEY and ALLOWED_HOSTS are
+   defaults that the deployed settings replace, so the rules that read them leave it alone. */
+export function djangoBaseSettings(path, ctx) {
+  const m = /^(.*\/)?(?:base|common|defaults?|default_settings)\.py$/i.exec(path);
+  if (!m) return false;
+  const dir = m[1] || '';
+  // the whole tree when the walk kept it (it lists files no rule reads, such as config.py.prod.example)
+  return (ctx?.files?.tree || ctx?.files || []).some((f) => f.path !== path && f.path.startsWith(dir) && !f.path.slice(dir.length).includes('/')
+    && /^(?:prod|production|live|deploy|config|settings_prod)[\w.-]*$/i.test(f.path.slice(dir.length)));
+}

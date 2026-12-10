@@ -57,6 +57,10 @@ import tlsVerifyOff from './tls-verify-off.mjs';
 import secretInLog from './secret-in-log.mjs';
 import envNotIgnored from './env-not-ignored.mjs';
 import noSecurityHeaders from './no-security-headers.mjs';
+import signingKeyInCode from './signing-key-in-code.mjs';
+import allowedHostsWildcard from './allowed-hosts-wildcard.mjs';
+import debugEndpointExposed from './debug-endpoint-exposed.mjs';
+import nginxAliasTraversal from './nginx-alias-traversal.mjs';
 
 export default [
   // left behind by AI tools
@@ -122,4 +126,8 @@ export default [
   secretInLog,
   envNotIgnored,
   noSecurityHeaders,
+  signingKeyInCode,
+  allowedHostsWildcard,
+  debugEndpointExposed,
+  nginxAliasTraversal,
 ];
