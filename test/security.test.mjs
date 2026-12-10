@@ -1,6 +1,6 @@
 // The app security rules (category 'security', --preset security): for each, what it catches and a near miss it
 // leaves alone. docs/security.md maps them to the checklist they come from.
-// tellsweep-ok-file sql-string-built unsanitized-html cors-wildcard insecure-cookie weak-password-hash jwt-no-expiry upload-no-limit open-database-rules supabase-no-rls public-bucket webhook-unverified stack-trace-response debug-mode-on tls-verify-off secret-in-log env-not-ignored no-security-headers: the tests feed these examples to the rules
+// tellsweep-ok-file sql-string-built unsanitized-html cors-wildcard insecure-cookie weak-password-hash jwt-no-expiry upload-no-limit open-database-rules supabase-no-rls public-bucket webhook-unverified stack-trace-response debug-mode-on tls-verify-off secret-in-log env-not-ignored no-security-headers signing-key-in-code allowed-hosts-wildcard debug-endpoint-exposed nginx-alias-traversal: the tests feed these examples to the rules
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -203,4 +203,63 @@ test('the security rules run only when asked for', () => {
   // --list-rules with no preset still lists them
   const list = spawnSync(process.execPath, [cli, '--list-rules', '--no-config'], { encoding: 'utf8' }).stdout;
   assert.match(list, /cors-wildcard/);
+});
+
+// from the framework defaults list of cloudflare/security-audit-skill (MIT, commit 0af7d42)
+test('signing-key-in-code', () => {
+  const dj = (line) => `INSTALLED_APPS = []\n${line}\nDEBUG = False\n`;
+  has('mysite/settings.py', dj("SECRET_KEY = 'django-insecure-8f$k2#m!x9q@w7z&v4p'"), 'signing-key-in-code');
+  has('mysite/settings.py', dj("SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-8f$k2#m!x9q@w7z')"), 'signing-key-in-code');
+  has('app.py', "from flask import Flask\napp = Flask(__name__)\napp.secret_key = 'super-secret-key-123'", 'signing-key-in-code');
+  has('app.py', "from flask import Flask\napp = Flask(__name__)\napp.config['SECRET_KEY'] = 'a8f5f167f44f4964e6c998dee827110c'", 'signing-key-in-code');
+  has('config/secrets.yml', 'development:\n  secret_key_base: 1111\n\nproduction:\n  secret_key_base: 3b7cd727ee24e8444053437c36cc66c3a8f5f167f44f4964e6c998dee827110c\n', 'signing-key-in-code');
+  hasNot('mysite/settings.py', dj("SECRET_KEY = os.environ['DJANGO_SECRET_KEY']"), 'signing-key-in-code');
+  hasNot('mysite/settings/dev.py', dj("SECRET_KEY = 'django-insecure-8f$k2#m!x9q@w7z&v4p'"), 'signing-key-in-code');
+  hasNot('app.py', "from flask import Flask\napp.secret_key = os.environ['FLASK_SECRET_KEY']", 'signing-key-in-code');
+  hasNot('config/secrets.yml', 'development:\n  secret_key_base: 3b7cd727ee24e8444053437c36cc66c3a8f5f167f44f4964\nproduction:\n  secret_key_base: <%= ENV["SECRET_KEY_BASE"] %>\n', 'signing-key-in-code');
+  has('config.py', "import flask\nclass Config:\n    SECRET_KEY = 'my-very-secret-flask-key'\n", 'signing-key-in-code');
+  hasNot('flask/config.py', 'from flask import Flask\nclass Config:\n    \"\"\"Example::\n\nSECRET_KEY = \'development key\'\n    \"\"\"\n', 'signing-key-in-code'); // a docstring
+  hasNot('mysite/settings/base.py', dj("SECRET_KEY = 'django-insecure-8f$k2#m!x9q@w7z&v4p'"), 'signing-key-in-code', [{ path: 'mysite/settings/production.py', text: "from .base import *\nSECRET_KEY = os.environ['SECRET_KEY']\n" }]);
+  has('mysite/settings/base.py', dj("SECRET_KEY = 'django-insecure-8f$k2#m!x9q@w7z&v4p'"), 'signing-key-in-code', [{ path: 'mysite/settings/dev.py', text: 'from .base import *\n' }]);
+  hasNot('tests/settings.py', dj("SECRET_KEY = 'django-insecure-8f$k2#m!x9q@w7z&v4p'"), 'signing-key-in-code');
+});
+
+test('allowed-hosts-wildcard', () => {
+  has('mysite/settings.py', "INSTALLED_APPS = []\nALLOWED_HOSTS = ['*']\n", 'allowed-hosts-wildcard');
+  has('mysite/settings/production.py', 'from .base import *\nALLOWED_HOSTS = ["localhost", "*"]\n', 'allowed-hosts-wildcard');
+  hasNot('mysite/settings.py', "INSTALLED_APPS = []\nALLOWED_HOSTS = ['example.com', '.example.com']\n", 'allowed-hosts-wildcard');
+  hasNot('mysite/settings.py', "INSTALLED_APPS = []\nALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '').split(',')\n", 'allowed-hosts-wildcard');
+  hasNot('mysite/settings/local.py', "from .base import *\nALLOWED_HOSTS = ['*']\n", 'allowed-hosts-wildcard');
+  hasNot('settings/common.py', "INSTALLED_APPS = []\nALLOWED_HOSTS = ['*']\n", 'allowed-hosts-wildcard', [{ path: 'settings/config.py.prod.example', text: '' }]);
+});
+
+test('debug-endpoint-exposed', () => {
+  has('src/main/resources/application.properties', 'management.endpoints.web.exposure.include=*\n', 'debug-endpoint-exposed');
+  has('src/main/resources/application.properties', 'management.endpoints.web.exposure.include=health,heapdump\n', 'debug-endpoint-exposed');
+  has('src/main/resources/application.yml', 'management:\n  endpoints:\n    web:\n      exposure:\n        include: "*"\n', 'debug-endpoint-exposed');
+  has('src/main/resources/application.properties', 'spring.h2.console.enabled=true\nspring.h2.console.settings.web-allow-others=true\n', 'debug-endpoint-exposed');
+  hasNot('src/main/resources/application.properties', 'management.endpoints.web.exposure.include=health,info\n', 'debug-endpoint-exposed');
+  hasNot('src/main/resources/application.yml', 'management:\n  endpoints:\n    web:\n      exposure:\n        include: [\'configprops\', \'env\', \'health\', \'loggers\']\n', 'debug-endpoint-exposed'); // JHipster: behind an admin role
+  hasNot('src/main/resources/application-dev.properties', 'management.endpoints.web.exposure.include=*\n', 'debug-endpoint-exposed');
+  hasNot('src/test/resources/application.properties', 'management.endpoints.web.exposure.include=*\n', 'debug-endpoint-exposed');
+});
+
+test('nginx-alias-traversal', () => {
+  has('nginx.conf', 'server {\n  location /static {\n    alias /srv/app/static/;\n  }\n}\n', 'nginx-alias-traversal');
+  has('conf.d/default.conf', 'location ^~ /media { alias "/data/media/"; }', 'nginx-alias-traversal');
+  hasNot('nginx.conf', 'location /static/ {\n  alias /srv/app/static/;\n}\n', 'nginx-alias-traversal');
+  hasNot('nginx.conf', 'location /static {\n  alias /srv/app/static;\n}\n', 'nginx-alias-traversal');
+  hasNot('nginx.conf', 'location ~ ^/static/(.*)$ {\n  alias /srv/app/static/$1;\n}\n', 'nginx-alias-traversal');
+  hasNot('nginx.conf', '# location /static { alias /srv/app/static/; }\n', 'nginx-alias-traversal');
+});
+
+test('framework defaults added to existing security rules', () => {
+  has('cloudflared/config.yml', 'tunnel: 6ff42ae2\ningress:\n  - hostname: app.example.com\n    service: https://localhost:8443\n    originRequest:\n      noTLSVerify: true\n  - service: http_status:404\n', 'tls-verify-off');
+  hasNot('config.yml', 'theme:\n  noTLSVerify: true\n', 'tls-verify-off'); // not a tunnel config
+  has('config/environments/production.rb', 'Rails.application.configure do\n  config.consider_all_requests_local = true\nend\n', 'debug-mode-on');
+  hasNot('config/environments/production.rb', 'Rails.application.configure do\n  config.consider_all_requests_local = false\nend\n', 'debug-mode-on');
+  has('src/main/resources/application.properties', 'server.error.include-stacktrace=always\n', 'stack-trace-response');
+  hasNot('src/main/resources/application.properties', 'server.error.include-stacktrace=never\n', 'stack-trace-response');
+  has('mysite/settings.py', "TEMPLATES = [{'BACKEND': 'django.template.backends.django.DjangoTemplates', 'OPTIONS': {'autoescape': False}}]\n", 'unsanitized-html');
+  hasNot('mysite/settings.py', "TEMPLATES = [{'BACKEND': 'django.template.backends.django.DjangoTemplates', 'OPTIONS': {'context_processors': []}}]\n", 'unsanitized-html');
 });

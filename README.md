@@ -36,10 +36,10 @@ Useful? A ⭐ on GitHub helps other people find it.
   links and heavy images. [docs/launch.md](docs/launch.md) maps a common launch checklist item by item.
 - **App security:** `--preset security` is a first pass over what the files show: string-built SQL, open CORS, a
   Firebase database in test mode, Supabase tables with RLS off, unverified Stripe webhooks, weak password hashes,
-  tokens that never expire, secrets in logs. Off unless asked for. [docs/security.md](docs/security.md) maps a
+  tokens that never expire, secrets in logs, a framework's signing key in the code. Off unless asked for. [docs/security.md](docs/security.md) maps a
   30-item security checklist item by item.
 
-That's 40 rules for repos, docs and agent files, 123 for sites (launch checks included), and 17 app security rules
+That's 40 rules for repos, docs and agent files, 123 for sites (launch checks included), and 21 app security rules
 that run with `--preset security`. [docs/what-it-catches.md](docs/what-it-catches.md) has a line and an example for
 each; [docs/rules.md](docs/rules.md) is the full index. It is not an AI detector (no probability scores, only findings
 you can check), and the security preset is a first pass, not an audit. No dependencies, Node 18 or later, and it

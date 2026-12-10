@@ -10,6 +10,15 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- App security: four new rules for framework and server settings, all P2 and off unless asked for like the rest of
+  `--preset security`: `signing-key-in-code` (a Django `SECRET_KEY`, Flask `secret_key` or Rails production
+  `secret_key_base` written into the code), `allowed-hosts-wildcard` (Django `ALLOWED_HOSTS = ['*']`),
+  `debug-endpoint-exposed` (Spring Boot actuator `*`, `heapdump`, `jolokia` or `shutdown` on the web, the H2
+  console open to other machines) and `nginx-alias-traversal` (`location /static { alias /srv/static/; }`).
+  `unsanitized-html` now reads Django's `'autoescape': False`, `tls-verify-off` cloudflared's `noTLSVerify: true`,
+  `debug-mode-on` Rails' `consider_all_requests_local = true` in production, and `stack-trace-response` Spring
+  Boot's `include-stacktrace=always`. The list comes from the framework defaults in Cloudflare's security-audit-skill.
+
 ## [0.16.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.16.0) - 2026-12-09
 
 - App security: `--preset security` (also `"preset": "security"` and `tellsweep init --preset security`) runs a
