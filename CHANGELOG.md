@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.17.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.17.0) - 2026-12-10
+
 - App security: four new rules for framework and server settings, all P2 and off unless asked for like the rest of
   `--preset security`: `signing-key-in-code` (a Django `SECRET_KEY`, Flask `secret_key` or Rails production
   `secret_key_base` written into the code), `allowed-hosts-wildcard` (Django `ALLOWED_HOSTS = ['*']`),

@@ -1,6 +1,6 @@
 {
   "name": "tellsweep",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "Finds the tells that a site, a repo or a document was made with AI, and the debris AI tools leave behind. Made by RunTimeAdmin (infrastructureintel.io)",
   "license": "MIT",
   "author": "RunTimeAdmin",
