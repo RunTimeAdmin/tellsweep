@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.19.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.19.0) - 2026-12-11
+
 - App security: three Supabase rules for the holes behind most "free credits" bugs, all P1 and in item 8 of
   `tellsweep audit`: `supabase-definer-exposed` (a `security definer` function that writes, never checks the caller,
   and is not revoked from `anon` and `authenticated`, so anyone can call it through `/rest/v1/rpc`),
