@@ -1,7 +1,8 @@
 // A .env file in the project that holds a secret, or a .env.local file at all (frameworks say never to commit those).
-// Templates (.env.example, .env.sample, .env.template, .env.dist) and .env files with only settings are fine.
+// Templates (.env.example, .env.production.example, .env.sample, .env.template, .env.dist) and .env files with only settings are fine.
 // tellsweep only sees files git does not ignore, so a properly ignored .env is never read.
-const NAME = /(?:^|\/)\.env(?:\.(?!example$|sample$|template$|dist$|defaults?$)[\w.-]+)?$/i;
+// a template is one whose name ends in the word, wherever it sits: .env.example, .env.production.example, .env.staging.sample
+const NAME = /(?:^|\/)\.env(?:\.(?![\w.-]*\.?\b(?:example|sample|template|dist|defaults?)$)[\w.-]+)?$/i;
 const LOCAL = /(?:^|\/)\.env(?:\.[\w-]+)?\.local$/i;
 const SECRET = /^[ \t]*(?:export[ \t]+)?([A-Z0-9_]*(?:SECRET|PASSWORD|PASSWD|TOKEN|API_?KEY|PRIVATE_KEY|ACCESS_KEY|SIGNING_KEY|ENCRYPTION_KEY|DATABASE_URL|DSN)[A-Z0-9_]*)[ \t]*=[ \t]*(['"]?)([^\s'"#]{6,})\2/gim;
 // settings about a secret rather than the secret: JWT_SECRET_EXPIRES_IN, PASSWORD_MIN_LENGTH, TOKEN_HEADER

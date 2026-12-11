@@ -351,6 +351,9 @@ test('committed-env-file', () => {
   hasNot('.env', 'PORT=3000\nLOG_LEVEL=debug\nJWT_SECRET_EXPIRES_IN=7days\nPASSWORD_MIN_LENGTH=12\n', 'committed-env-file'); // settings only
   hasNot('.env', 'API_TOKEN=\nSECRET_KEY=changeme\nJWT_SECRET=your_jwt_secret\n', 'committed-env-file');
   hasNot('.env.example', `STRIPE_SECRET_KEY=${key}\n`, 'committed-env-file'); // a template, if a careless one
+  hasNot('.env.production.example', `STRIPE_SECRET_KEY=${key}\n`, 'committed-env-file'); // a template for one environment
+  hasNot('deploy/.env.oracle.testnet.example', `DEPLOYER_PRIVATE_KEY=0x${rand(20)}\n`, 'committed-env-file');
+  has('.env.examples-backup', `STRIPE_SECRET_KEY=${key}\n`, 'committed-env-file'); // not a template name
   const out = lintFiles([{ path: '.env', text: `API_KEY=${key}\n` }]);
   assert.ok(!JSON.stringify(out).includes(key), 'the value is never printed');
 });
@@ -466,6 +469,10 @@ test('phantom-import', () => {
   hasNot('src/a.ts', "import { cfg } from '@app/config';\n", 'phantom-import', [...pkg, ...tsconfig]);
   hasNot('src/a.ts', "import { helper } from 'utils/helper';\n", 'phantom-import', [...pkg, { path: 'utils/helper.ts', text: '' }]); // a project folder
   hasNot('src/a.ts', "import { fetchData } from 'react-query-helpers';\n", 'phantom-import'); // no package.json: cannot tell
+  // several projects in one repository: one with no package.json of its own or above it cannot be told either
+  const web = [{ path: 'web/package.json', text: JSON.stringify({ name: 'web', dependencies: { react: '1' } }) }];
+  hasNot('contracts/scripts/deploy.js', 'const hre = require("hardhat");\n', 'phantom-import', web);
+  has('web/src/a.ts', "import { fetchData } from 'react-query-helpers';\n", 'phantom-import', web);
   // a module the host provides, typed by hand in a .d.ts (ponytail's Claude Code band imports 'claude-code')
   const host = [...pkg, { path: 'hooks/band/types.d.ts', text: "declare module 'claude-code' {\n  export function read(): void;\n}\n" }];
   hasNot('hooks/band/register.tsx', "import { read } from 'claude-code';\nimport { mock } from 'claude-code/testing';\n", 'phantom-import', host);

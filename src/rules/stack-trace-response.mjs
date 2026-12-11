@@ -26,7 +26,7 @@ export default {
       : '(?:[\\w$.]*(?:res|response|reply|ctx|c)\\.(?:status\\(\\s*\\d+\\s*\\)\\.)?(?:json|send|end|write)|(?:NextResponse|Response)\\.json|new\\s+Response)';
     for (const c of calls(text, RESP)) {
       const leak = /\.py$/i.test(file.path) ? /traceback\.format_exc\(\)|traceback\.format_exception\(/.test(c.args) : /\b\w+\.stack\b/.test(c.args);
-      if (leak && !DEV_ONLY.test(c.args)) out.push({ at: c.at, snippet: (c.head + c.args).replace(/\s+/g, ' ').slice(0, 80) });
+      if (leak && !DEV_ONLY.test(c.args)) out.push({ at: c.at, snippet: c.text.replace(/\s+/g, ' ').slice(0, 80) });
     }
     if (/\.py$/i.test(file.path)) for (const m of text.matchAll(/^\s*return\s+[^\n]*traceback\.format_exc\(\)/gm)) out.push({ at: m.index, snippet: m[0].trim().slice(0, 80) });
     return out;

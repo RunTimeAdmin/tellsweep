@@ -22,7 +22,7 @@ export default {
     const add = (at, snippet) => out.push({ at, snippet: snippet.replace(/\s+/g, ' ').slice(0, 80) });
     if (/\.[cm]?[jt]sx?$/i.test(file.path)) {
       const usesCors = /(?:require\(\s*|from\s+)['"](?:cors|@fastify\/cors|@koa\/cors|hono\/cors)['"]/.test(text);
-      if (usesCors) for (const c of calls(text, 'cors')) if (/^\(\s*\)$/.test(c.args)) add(c.at, c.head + c.args);
+      if (usesCors) for (const c of calls(text, 'cors')) if (/^\(\s*\)$/.test(c.args)) add(c.at, c.text);
       for (const m of text.matchAll(/\borigin\s*:\s*(['"`])\*\1/g)) add(m.index, m[0]);
       for (const m of text.matchAll(/\borigin\s*:\s*true\b/g)) {
         const obj = text.slice(Math.max(0, m.index - 200), m.index + 200);
@@ -35,7 +35,7 @@ export default {
     if (/\.py$/i.test(file.path)) {
       for (const m of text.matchAll(/\ballow_origins\s*=\s*\[\s*(['"])\*\1\s*\]/g)) add(m.index, m[0]);
       for (const m of text.matchAll(/^\s*CORS_(?:ALLOW_ALL_ORIGINS|ORIGIN_ALLOW_ALL)\s*=\s*True\b/gm)) add(m.index, m[0]);
-      if (/\bflask_cors\b/.test(text)) for (const c of calls(text, 'CORS')) if (/^\(\s*\w+\s*\)$/.test(c.args) || /origins\s*=\s*(['"])\*\1/.test(c.args)) add(c.at, c.head + c.args);
+      if (/\bflask_cors\b/.test(text)) for (const c of calls(text, 'CORS')) if (/^\(\s*\w+\s*\)$/.test(c.args) || /origins\s*=\s*(['"])\*\1/.test(c.args)) add(c.at, c.text);
     }
     if (/\.go$/i.test(file.path)) {
       for (const m of text.matchAll(/\bAllowAllOrigins\s*:\s*true|\bAllowedOrigins\s*:\s*\[\]string\{\s*"\*"\s*\}|\bAllowOrigins\s*:\s*\[\]string\{\s*"\*"\s*\}/g)) add(m.index, m[0]);

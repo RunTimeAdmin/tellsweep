@@ -218,6 +218,20 @@ test('never follows a symlink out of the folder', { skip: process.platform === '
   } finally { rmSync(dir, { recursive: true, force: true }); rmSync(outside, { recursive: true, force: true }); }
 });
 
+test('reads a file whose name is not UTF-8 instead of stopping', { skip: process.platform !== 'linux' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-cli-'));
+  try {
+    // "Forge Dashboard – Wireframes.md" with the dash in a Windows code page, as an unzipped archive leaves it
+    const sub = join(dir, 'specs'); mkdirSync(sub);
+    const raw = Buffer.concat([Buffer.from(sub + '/Forge '), Buffer.from([0xd4, 0xc7, 0xf6]), Buffer.from(' Wireframes.md')]);
+    writeFileSync(raw, 'Hope this helps!\n');
+    const r = run(dir, '--json', '--fail-on', 'none');
+    assert.equal(r.status, 0, r.stderr);
+    const [report] = JSON.parse(r.stdout);
+    assert.ok(report.findings.some((f) => f.id === 'chat-signoff' && f.file.startsWith('specs/Forge ')), r.stdout);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('runs through a symlink, the way npm links the tellsweep command', { skip: process.platform === 'win32' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'tellsweep-cli-'));
   try {

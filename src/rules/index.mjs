@@ -49,6 +49,9 @@ import jwtNoExpiry from './jwt-no-expiry.mjs';
 import uploadNoLimit from './upload-no-limit.mjs';
 import openDatabaseRules from './open-database-rules.mjs';
 import supabaseNoRls from './supabase-no-rls.mjs';
+import supabaseDefinerExposed from './supabase-definer-exposed.mjs';
+import supabaseUserEditsBilling from './supabase-user-edits-billing.mjs';
+import supabaseOpenWritePolicy from './supabase-open-write-policy.mjs';
 import publicBucket from './public-bucket.mjs';
 import webhookUnverified from './webhook-unverified.mjs';
 import stackTraceResponse from './stack-trace-response.mjs';
@@ -125,6 +128,9 @@ export default [
   uploadNoLimit,
   openDatabaseRules,
   supabaseNoRls,
+  supabaseDefinerExposed,
+  supabaseUserEditsBilling,
+  supabaseOpenWritePolicy,
   publicBucket,
   webhookUnverified,
   stackTraceResponse,

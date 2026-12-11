@@ -4,7 +4,7 @@
 // placeholders (?, $1, %s with the values passed apart) are the safe way and are left alone. Pieces that are almost
 // always built from the code itself (a list of placeholders, column or table names, an ORDER BY) pass.
 import { CODE } from '../text.mjs';
-import { NOT_APP, codeOf } from '../security.mjs';
+import { NOT_APP, codeOf, balanced } from '../security.mjs';
 
 const SQL = /^\s*(?:SELECT\s[\s\S]*?\sFROM\s|INSERT\s+(?:OR\s+\w+\s+)?INTO\s|UPDATE\s+[\w."`\[\]]+\s+SET\s|DELETE\s+FROM\s|REPLACE\s+INTO\s)/i;
 // what goes in a ${...} or {...} that is not a value someone typed
@@ -15,8 +15,27 @@ const VALUE_SLOT = /(?:[=<>]|\bIN\s*\(|\bLIKE|\bVALUES\s*\(|\bBETWEEN)\s*['"]?(?
 /* whether a ${...} or {...} at offset i of a query sits where a value goes (= x, > x, LIKE x, VALUES (x, 'y'), a
    quoted string), rather than where a table, a column list or a built-up clause goes */
 const inValueSlot = (query, i) => /(?:[=<>]|\bLIKE|\bVALUES\s*\(|\bBETWEEN|\bAND)\s*['%]*$|'%?$/i.test(query.slice(Math.max(0, i - 40), i));
+const LIT = String.raw`(?:'[^'\\\n]*'|"[^"\\\n]*"|-?\d+(?:\.\d+)?|true|false|null)`;
+const LITERAL_OBJECT = new RegExp(String.raw`^\{\s*(?:(?:['"]?[\w$-]+['"]?)\s*:\s*${LIT}\s*,?\s*)*\}$`);
+/* names whose value the code itself chose, read from the whole file: a lookup in an object of literals with a literal
+   fallback (const interval = RANGES[range] || '1 hour', an allow-list), and the item of a loop over a CONSTANT list
+   (for (const entry of DIRECTORY)) */
+function ownNames(text) {
+  const maps = new Set(), names = new Set();
+  for (const m of text.matchAll(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]{1,80})?=\s*\{/g)) {
+    const obj = balanced(text, m.index + m[0].length - 1);
+    if (obj && LITERAL_OBJECT.test(obj)) maps.add(m[1]);
+  }
+  if (maps.size) {
+    const re = new RegExp(String.raw`(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:${[...maps].map((n) => n.replace(/\$/g, '\\$')).join('|')})\[[^\]\n]{1,80}\]\s*(?:(?:\|\||\?\?)\s*${LIT})?\s*[;\n]`, 'g');
+    for (const m of text.matchAll(re)) names.add(m[1]);
+  }
+  for (const m of text.matchAll(/\bfor\s*\(\s*(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s+of\s+(?:[\w$]+\.)*_?[A-Z][A-Z0-9_]*\s*\)/g)) names.add(m[1]);
+  return names;
+}
 /* the pieces pasted in, and whether any is not plainly structure */
-const valuesIn = (pieces) => pieces.map((p) => p.trim()).filter((p) => p && !/\.join\(|['"]\?['"]|placeholder/i.test(p) && !STRUCTURE.test(p.replace(/\(\)$/, '')) && !/^\d+$/.test(p) && !/^(?:[\w$]+\.)*_?[A-Z][A-Z0-9_]*$/.test(p)); // CONSTANTS are the code's own
+const valuesIn = (pieces, own = new Set()) => pieces.map((p) => p.trim()).filter((p) => p && !/\.join\(|['"]\?['"]|placeholder/i.test(p) && !STRUCTURE.test(p.replace(/\(\)$/, '')) && !/^\d+$/.test(p) && !/^(?:[\w$]+\.)*_?[A-Z][A-Z0-9_]*$/.test(p) // CONSTANTS are the code's own
+  && !own.has(/^[\w$]+/.exec(p)?.[0])); // and so are names it filled from its own literals
 
 export default {
   id: 'sql-string-built',
@@ -28,19 +47,19 @@ export default {
   files: CODE,
   check(file) {
     if (NOT_APP.test(file.path) || /\.sql$/i.test(file.path)) return [];
-    const text = codeOf(file.path, file.text), out = [], at = new Set();
+    const text = codeOf(file.path, file.text), out = [], at = new Set(), own = ownNames(text);
     const add = (i, snippet) => { if (!at.has(i)) { at.add(i); out.push({ at: i, snippet }); } };
     // `SELECT ... ${x}` not tagged: the character before the backtick is not part of a name
     for (const m of text.matchAll(/(?<![\w$.)\]])`([^`]*)`/g)) {
       if (!SQL.test(m[1])) continue;
       const pieces = [...m[1].matchAll(/\$\{([^}]*)\}/g)].filter((x) => inValueSlot(m[1], x.index)).map((x) => x[1]);
-      if (valuesIn(pieces).length) add(m.index, m[0].slice(0, 80));
+      if (valuesIn(pieces, own).length) add(m.index, m[0].slice(0, 80));
     }
     // f"SELECT ... {x}" in Python
     for (const m of text.matchAll(/(?<![\w])[fF][rR]?("""|'''|"|')([\s\S]*?)\1/g)) {
       if (!SQL.test(m[2])) continue;
       const pieces = [...m[2].matchAll(/(?<!\{)\{([^{}:!]+)(?:[:!][^{}]*)?\}/g)].filter((x) => inValueSlot(m[2], x.index)).map((x) => x[1]);
-      if (valuesIn(pieces).length) add(m.index, m[0].slice(0, 80));
+      if (valuesIn(pieces, own).length) add(m.index, m[0].slice(0, 80));
     }
     // "SELECT ... '" + x   or   "SELECT ..." % x   or   "SELECT ...".format(x)   or   Sprintf("SELECT ... %s", x)
     for (const m of text.matchAll(/(["'])((?:(?!\1)[^\\\n]|\\.)*)\1(\s*(?:\+|%(?!\s*\()|\.format\s*\())/g)) {
@@ -49,7 +68,7 @@ export default {
       if (m[3].trim() !== '+' && !VALUE_SLOT.test(m[2])) continue;
       if (m[3].trim() === '+') {
         const next = /^\s*\+\s*([\w$.[\]()'"]+)/.exec(text.slice(m.index + m[0].length - m[3].length));
-        if (!next || /^["']/.test(next[1]) || !valuesIn([next[1]]).length) continue;
+        if (!next || /^["']/.test(next[1]) || !valuesIn([next[1]], own).length) continue;
       }
       add(m.index, m[0].slice(0, 80));
     }

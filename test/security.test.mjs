@@ -1,6 +1,6 @@
 // The app security rules (category 'security', --preset security): for each, what it catches and a near miss it
 // leaves alone. docs/security.md maps them to the checklist they come from.
-// tellsweep-ok-file sql-string-built unsanitized-html cors-wildcard insecure-cookie weak-password-hash jwt-no-expiry upload-no-limit open-database-rules supabase-no-rls public-bucket webhook-unverified stack-trace-response debug-mode-on tls-verify-off secret-in-log env-not-ignored no-security-headers signing-key-in-code allowed-hosts-wildcard debug-endpoint-exposed nginx-alias-traversal client-price-trusted role-from-request login-no-rate-limit admin-route-no-auth static-serves-root upload-unsafe-name prompt-injection-system: the tests feed these examples to the rules
+// tellsweep-ok-file sql-string-built unsanitized-html cors-wildcard insecure-cookie weak-password-hash jwt-no-expiry upload-no-limit open-database-rules supabase-no-rls supabase-definer-exposed supabase-user-edits-billing supabase-open-write-policy public-bucket webhook-unverified stack-trace-response debug-mode-on tls-verify-off secret-in-log env-not-ignored no-security-headers signing-key-in-code allowed-hosts-wildcard debug-endpoint-exposed nginx-alias-traversal client-price-trusted role-from-request login-no-rate-limit admin-route-no-auth static-serves-root upload-unsafe-name prompt-injection-system: the tests feed these examples to the rules
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -26,6 +26,11 @@ test('sql-string-built', () => {
   hasNot('app.py', 'cursor.execute("SELECT * FROM users WHERE name = %s", (name,))', 'sql-string-built');
   hasNot('app.py', 'cursor.execute("DELETE FROM %s WHERE expires < %%s" % table, [now])', 'sql-string-built'); // a table name
   hasNot('test/db.test.js', 'db.query(`SELECT * FROM t WHERE id = ${id}`)', 'sql-string-built');
+  // a value the code chose itself: an allow-list lookup with a literal fallback, an item of a CONSTANT list
+  hasNot('src/queries.js', "const rangeMap = {\n  '1h': '1 hour',\n  '24h': '24 hours',\n};\nconst interval = rangeMap[range] || '1 hour';\nconst sql = `SELECT * FROM snapshots WHERE ts >= NOW() - INTERVAL '${interval}'`;\nawait query(sql);", 'sql-string-built');
+  has('src/queries.js', "const rangeMap = { a: req.query.a };\nconst interval = rangeMap[range] || '1 hour';\nconst sql = `SELECT * FROM t WHERE x = '${interval}'`;\nawait query(sql);", 'sql-string-built'); // a map with a value from the request
+  hasNot('scripts/loadtest/seed.ts', "const DIRECTORY = [{ sourceId: 'a', rows: 5 }];\nfor (const entry of DIRECTORY) {\n  await conn.query(`INSERT INTO t (a) SELECT '${entry.sourceId}' FROM seq WHERE n < ${entry.rows}`);\n}", 'sql-string-built');
+  has('src/import.ts', "for (const entry of rows) {\n  await conn.query(`INSERT INTO t (a) SELECT '${entry.sourceId}'`);\n}", 'sql-string-built');
 });
 
 test('unsanitized-html', () => {
@@ -62,6 +67,13 @@ test('insecure-cookie', () => {
   hasNot('auth.js', "res.cookie('theme', 'dark');", 'insecure-cookie'); // not a login cookie
   hasNot('auth.js', "res.cookie('XSRF-TOKEN', req.csrfToken());", 'insecure-cookie'); // must be readable by script
   hasNot('http.py', 'def set_cookie(self, key, value="", secure=False): pass', 'insecure-cookie'); // a definition
+  // httpOnly from an options object spread in, as many levels as the file defines
+  hasNot('routes/auth.js', "const BASE = { httpOnly: true, secure: true };\nconst ACCESS = { ...BASE, sameSite: 'lax' };\nres.cookie('cs_access', t, { ...ACCESS, maxAge: 900 });", 'insecure-cookie');
+  has('routes/auth.js', "const BASE = { secure: true };\nres.cookie('session', t, { ...BASE, maxAge: 900 });", 'insecure-cookie');
+  // a CSRF double-submit cookie is read by the page's script on purpose
+  hasNot('routes/auth.js', "res.cookie(csrfCookieName, csrfToken, { ...settings, httpOnly: false });", 'insecure-cookie');
+  hasNot('app/auth.py', "response.set_cookie(key=CSRF_COOKIE, value=csrf_token, httponly=False, secure=True)", 'insecure-cookie');
+  has('routes/auth.js', "res.cookie('csrf', t, { httpOnly: false, secure: false });", 'insecure-cookie'); // still sent over plain HTTP
 });
 
 test('weak-password-hash', () => {
@@ -72,6 +84,11 @@ test('weak-password-hash', () => {
   hasNot('auth.js', 'const h = await bcrypt.hash(password, 12);', 'weak-password-hash');
   hasNot('auth.py', "dk = hashlib.pbkdf2_hmac('sha256', password.encode(), salt, 600000)", 'weak-password-hash');
   hasNot('etag.js', "const etag = crypto.createHash('sha1').update(body).digest('hex');", 'weak-password-hash');
+  // SHA-256 as a pre-hash into bcrypt, and SHA-1 for the Have I Been Pwned range API, are not storage
+  hasNot('webapp/users.py', 'import bcrypt\n\ndef _prepare_password_for_bcrypt(password: str) -> bytes:\n    digest = hashlib.sha256(password.encode("utf-8")).digest()\n    return base64.b64encode(digest)\n', 'weak-password-hash');
+  hasNot('src/hash.js', "const h = await bcrypt.hash(crypto.createHash('sha256').update(password).digest('base64'), 12);", 'weak-password-hash');
+  hasNot('src/pwned.js', "const sha1 = crypto.createHash('sha1').update(password).digest('hex');\nawait fetch(`https://api.pwnedpasswords.com/range/${sha1.slice(0, 5)}`);", 'weak-password-hash');
+  has('app.py', 'import bcrypt\n\ndef save(user, password):\n    user.pw = hashlib.sha256(password.encode()).hexdigest()\n', 'weak-password-hash'); // bcrypt imported, not used
 });
 
 test('jwt-no-expiry', () => {
@@ -105,6 +122,45 @@ test('supabase-no-rls', () => {
   hasNot('supabase/migrations/001_init.sql', 'create table public.profiles (id uuid primary key);', 'supabase-no-rls', [enable]);
   hasNot('supabase/migrations/001_init.sql', 'create table private.audit (id int);', 'supabase-no-rls'); // not served
   hasNot('db/schema.sql', 'create table profiles (id int);', 'supabase-no-rls'); // not a Supabase project
+});
+
+test('supabase-definer-exposed', () => {
+  const grant = "create or replace function grant_credits(p_user_id uuid, p_amount int)\nreturns int\nlanguage plpgsql\nsecurity definer\nset search_path = public\nas $$\nbegin\n  update user_billing set credits = credits + p_amount where user_id = p_user_id;\n  return 1;\nend;\n$$;";
+  has('supabase/migrations/002_billing.sql', grant, 'supabase-definer-exposed');
+  // revoked from both browser roles, in a later migration
+  hasNot('supabase/migrations/002_billing.sql', grant, 'supabase-definer-exposed', [{ path: 'supabase/migrations/009_revoke.sql', text: 'revoke execute on function public.grant_credits(uuid, int) from public, anon, authenticated;\ngrant execute on function public.grant_credits(uuid, int) to service_role;' }]);
+  // revoked from public only: Supabase grants anon and authenticated by name, so it is still callable
+  has('supabase/migrations/002_billing.sql', grant + '\nrevoke all on function grant_credits(uuid, int) from public;', 'supabase-definer-exposed');
+  hasNot('supabase/migrations/002_billing.sql', grant.replace('begin\n', "begin\n  if auth.role() <> 'service_role' then raise exception 'no'; end if;\n"), 'supabase-definer-exposed'); // checks the caller
+  hasNot('supabase/migrations/001.sql', "create function handle_new_user() returns trigger language plpgsql security definer as $$\nbegin\n  insert into profiles (id) values (new.id);\n  return new;\nend;\n$$;", 'supabase-definer-exposed'); // a trigger
+  hasNot('supabase/migrations/001.sql', "create function leaderboard() returns setof scores language sql security definer as $$ select * from scores order by points desc limit 10 $$;", 'supabase-definer-exposed'); // reads only
+  hasNot('supabase/migrations/001.sql', grant.replace('security definer\n', ''), 'supabase-definer-exposed'); // security invoker: RLS applies
+  hasNot('supabase/migrations/001.sql', grant.replace('function grant_credits', 'function private.grant_credits'), 'supabase-definer-exposed'); // not served
+});
+
+test('supabase-user-edits-billing', () => {
+  const table = { path: 'supabase/migrations/001_billing.sql', text: 'create table user_billing (\n  user_id uuid primary key,\n  credits_balance int not null default 0,\n  subscription_tier text default \'free\'\n);\nalter table user_billing enable row level security;' };
+  has('supabase/migrations/002_policies.sql', 'create policy "Users update own billing"\n  on user_billing for update\n  using (user_id = auth.uid());', 'supabase-user-edits-billing', [table]);
+  hasNot('supabase/migrations/002_policies.sql', 'create policy "Users view own billing"\n  on user_billing for select\n  using (user_id = auth.uid());', 'supabase-user-edits-billing', [table]); // read only
+  const profiles = { path: 'supabase/migrations/001_profiles.sql', text: 'create table profiles (id uuid primary key, display_name text, role text default \'user\');' };
+  has('supabase/migrations/002_policies.sql', 'create policy "own profile" on profiles for update using (auth.uid() = id);', 'supabase-user-edits-billing', [profiles]);
+  // a trigger that refuses a change to the role, or a column grant, closes it
+  hasNot('supabase/migrations/002_policies.sql', 'create policy "own profile" on profiles for update using (auth.uid() = id);\ncreate function keep_role() returns trigger language plpgsql as $$\nbegin\n  if new.role is distinct from old.role then raise exception \'no\'; end if;\n  return new;\nend;\n$$;', 'supabase-user-edits-billing', [profiles]);
+  hasNot('supabase/migrations/002_policies.sql', 'create policy "own profile" on profiles for update using (auth.uid() = id);\nrevoke update on profiles from authenticated;\ngrant update (display_name) on profiles to authenticated;', 'supabase-user-edits-billing', [profiles]);
+  const trips = { path: 'supabase/migrations/001_trips.sql', text: 'create table trips (id uuid primary key, user_id uuid, plan text);' };
+  hasNot('supabase/migrations/002_policies.sql', 'create policy "own trips" on trips for update using (auth.uid() = user_id);', 'supabase-user-edits-billing', [trips]); // a trip's plan is not a paid plan
+  hasNot('supabase/migrations/002_policies.sql', 'create policy "server" on user_billing for update to service_role using (true);', 'supabase-user-edits-billing', [table]);
+});
+
+test('supabase-open-write-policy', () => {
+  has('supabase/migrations/002.sql', 'create policy "Service role inserts payments"\n  on payments for insert\n  with check (true);', 'supabase-open-write-policy');
+  has('supabase/migrations/002.sql', 'create policy "Service role full access" on agent_questions for all using (true) with check (true);', 'supabase-open-write-policy');
+  has('supabase/migrations/002.sql', 'create policy "anyone" on orders for insert to authenticated with check (true);', 'supabase-open-write-policy'); // a money table
+  hasNot('supabase/migrations/002.sql', 'create policy "Service role inserts payments" on payments for insert to service_role with check (true);', 'supabase-open-write-policy');
+  hasNot('supabase/migrations/002.sql', 'create policy "Anyone can send a message" on contact_messages for insert with check (true);', 'supabase-open-write-policy'); // a contact form
+  hasNot('supabase/migrations/002.sql', 'create policy "Public read" on payments for select using (true);', 'supabase-open-write-policy'); // reads are another question
+  // a later migration that drops it
+  hasNot('supabase/migrations/002.sql', 'create policy "Service role inserts payments" on payments for insert with check (true);', 'supabase-open-write-policy', [{ path: 'supabase/migrations/003.sql', text: 'drop policy "Service role inserts payments" on payments;' }]);
 });
 
 test('public-bucket', () => {
@@ -160,6 +216,11 @@ test('secret-in-log', () => {
   hasNot('chat.js', 'for await (const token of stream) console.log(token);', 'secret-in-log'); // a text token
   hasNot('auth.js', "console.log('password reset email sent');", 'secret-in-log'); // only in the words
   hasNot('ai.js', "console.log('key present:', !!process.env.OPENAI_API_KEY);", 'secret-in-log');
+  hasNot('src/server.ts', 'console.log(`[x402] settled with ${cfg.kind === "apikey" ? "a Circle API key" : "the keyless trial"}`);', 'secret-in-log'); // words in a string
+  // a script someone runs by hand prints the key it just made so they can copy it; a logger there still counts
+  hasNot('scripts/register-agent-example.js', "const privateKey = bs58.encode(kp.secretKey);\nconsole.log('Private Key:', privateKey);", 'secret-in-log');
+  hasNot('backend/seed_data.py', 'print(f" API Key: {company.api_key}")', 'secret-in-log');
+  has('scripts/sync.js', "logger.info('using', apiKey);", 'secret-in-log');
 });
 
 test('env-not-ignored', () => {
@@ -271,6 +332,10 @@ test('client-price-trusted', () => {
   hasNot('api/checkout.js', 'const stripe = require("stripe")(k);\nconst { productId } = req.body;\nconst product = await db.product.find(productId);\nawait stripe.paymentIntents.create({ amount: product.price, currency: "usd" });', 'client-price-trusted');
   hasNot('api/checkout.js', 'const stripe = require("stripe")(k);\nconst { priceId } = req.body;\nawait stripe.checkout.sessions.create({ line_items: [{ price: PRICES[priceId], quantity: 1 }] });', 'client-price-trusted');
   hasNot('api/checkout.js', 'const stripe = require("stripe")(k);\nawait stripe.paymentIntents.create({ amount: total, currency: "usd" });', 'client-price-trusted'); // computed elsewhere
+  // the client picks a plan by id, and annual or monthly with a flag; both prices are the server's
+  hasNot('app/api/checkout/route.ts', 'import Stripe from "stripe";\nexport async function POST(request) {\n  const body = await request.json();\n  const { productType, annual = false } = body;\n  const creditPack = CREDIT_PACKS.find((p) => p.id === productType);\n  const subPlan = SUBSCRIPTION_PLANS.find((p) => p.id === productType);\n  if (creditPack) {\n    await stripe.checkout.sessions.create({ line_items: [{ price_data: { currency: "usd", unit_amount: creditPack.usdc * 100 }, quantity: 1 }] });\n  }\n  const monthlyPrice = subPlan.usdc * 100;\n  const annualPrice = Math.round(subPlan.usdc * 12 * 0.85) * 100;\n  const unitAmount = annual ? annualPrice : monthlyPrice;\n  await stripe.checkout.sessions.create({ line_items: [{ price_data: { currency: "usd", unit_amount: unitAmount }, quantity: 1 }] });\n}', 'client-price-trusted');
+  has('app/api/checkout/route.ts', 'import Stripe from "stripe";\nexport async function POST(req) {\n  const { price, annual } = await req.json();\n  const amt = annual ? price * 12 : price;\n  await stripe.checkout.sessions.create({ line_items: [{ price_data: { unit_amount: amt } }] });\n}', 'client-price-trusted');
+  has('api/checkout.js', 'const stripe = require("stripe")(k);\nconst body = await req.json();\nconst item = body.items.find((i) => i.id === x);\nawait stripe.paymentIntents.create({ amount: item.price });', 'client-price-trusted'); // a lookup in what the client sent
 });
 
 test('role-from-request', () => {

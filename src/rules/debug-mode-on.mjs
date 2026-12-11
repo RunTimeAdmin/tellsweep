@@ -19,7 +19,7 @@ export default {
     // Rails showing its full error pages in production (cloudflare/security-audit-skill, MIT, 0af7d42)
     if (/\.rb$/i.test(file.path)) return [...file.text.matchAll(/^[ \t]*config\.consider_all_requests_local\s*=\s*true\b/gm)].map((m) => ({ at: m.index + m[0].length - m[0].trimStart().length, snippet: m[0].trim() }));
     const text = codeOf(file.path, file.text), out = [];
-    for (const c of calls(text, '[\\w.]*\\.run')) if (/\bdebug\s*=\s*True\b/.test(c.args) && /\bFlask\b|flask/.test(text)) out.push({ at: c.at, snippet: (c.head + c.args).slice(0, 80) });
+    for (const c of calls(text, '[\\w.]*\\.run')) if (/\bdebug\s*=\s*True\b/.test(c.args) && /\bFlask\b|flask/.test(text)) out.push({ at: c.at, snippet: c.text.slice(0, 80) });
     if (/(?:^|\/)settings(?:\/[\w]+)?\.py$/i.test(file.path) && !DEV_SETTINGS.test(file.path) && /\bINSTALLED_APPS\b|\bALLOWED_HOSTS\b|\bMIDDLEWARE\b|DJANGO_SETTINGS|\bfrom\s+\.\w*\s+import\s+\*/.test(text)) {
       for (const m of text.matchAll(/^DEBUG\s*=\s*True\b/gm)) out.push({ at: m.index, snippet: m[0] });
     }

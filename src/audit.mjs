@@ -33,7 +33,7 @@ export const CHECKLIST = [
   { n: 7, title: 'Coupon reuse', rules: [],
     ask: 'Is each coupon, promo code, referral or free-trial redemption recorded and checked per user (and in total) inside the same transaction that applies it? Redeem one twice, and twice at the same moment.',
     lead: (f) => /coupon|promo_?code|promoCode|discount_?code|voucher|redeem|referral_?code|gift_?card/i.test(f.text) },
-  { n: 8, title: 'Role escalation at signup', rules: ['role-from-request'],
+  { n: 8, title: 'Role escalation at signup', rules: ['role-from-request', 'supabase-user-edits-billing', 'supabase-definer-exposed', 'supabase-open-write-policy'],
     ask: 'Can a sign-up or profile update set role, isAdmin, plan or credits? Send them in the request body and see if they stick.',
     lead: (f) => /sign_?up|register|createUser|create_user|auth\.signUp|updateUser|update_profile|updateProfile/i.test(f.text) && ROUTE.test(f.text) },
   { n: 9, title: 'Missing rate limits on login and OTP', rules: ['login-no-rate-limit'],

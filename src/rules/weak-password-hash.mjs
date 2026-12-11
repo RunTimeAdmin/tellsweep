@@ -24,7 +24,15 @@ export default {
   check(file) {
     if (NOT_APP.test(file.path)) return [];
     const text = codeOf(file.path, file.text), out = [];
-    for (const re of PATTERNS) for (const m of text.matchAll(re)) out.push({ at: m.index, snippet: m[0].slice(0, 80) });
+    // SHA-1 of a password is what the Have I Been Pwned range API takes (the first five hex characters are sent)
+    if (/pwnedpasswords\.com|haveibeenpwned/i.test(file.text)) return [];
+    for (const re of PATTERNS) for (const m of text.matchAll(re)) {
+      // a fast hash as a pre-hash into a slow one (SHA-256 first, so bcrypt's 72-byte cut does not drop entropy) is fine:
+      // the function is named for the slow hash (_prepare_password_for_bcrypt) or calls it right there
+      const fn = /(?:\bdef|\bfunction|\bconst|\blet)\s+([\w$]+)[^\n]*\n(?:(?!\n\S)[\s\S])*$/.exec(text.slice(Math.max(0, m.index - 600), m.index))?.[1] ?? '';
+      if (/bcrypt|argon|scrypt|pre_?hash/i.test(fn) || /\b(?:bcrypt|argon2|scrypt|pbkdf2)[\w.]*\s*\(/i.test(text.slice(Math.max(0, m.index - 300), m.index + 300))) continue;
+      out.push({ at: m.index, snippet: m[0].slice(0, 80) });
+    }
     return out.filter((h, i) => out.findIndex((o) => Math.abs(o.at - h.at) < 12) === i);
   },
 };

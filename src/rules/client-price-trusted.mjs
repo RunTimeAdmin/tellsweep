@@ -21,7 +21,7 @@ export default {
     if (NOT_APP.test(file.path)) return [];
     const text = codeOf(file.path, file.text);
     if (!/stripe|paypal|razorpay|lemonsqueezy|paddle|braintree|square|checkout|payment/i.test(text)) return [];
-    const input = requestInput(text), out = [];
+    const input = requestInput(text, { chosenFromServer: true }), out = [];
     for (const c of calls(text, PAY_CALLS)) {
       for (const m of c.args.matchAll(AMOUNT)) {
         const expr = m[1] ?? m[2];
