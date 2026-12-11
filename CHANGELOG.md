@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.18.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.18.0) - 2026-12-11
+
 - `tellsweep audit`: the app security pass plus a 14-item audit checklist (exposed admin routes, IDOR, API keys in
   frontend code, client-side price trust, negative quantities, unverified payment webhooks, coupon reuse, role
   escalation at signup, missing rate limits on login and OTP, prompt injection, XSS in user fields, unsafe file
