@@ -10,6 +10,20 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- `tellsweep audit`: the app security pass plus a 14-item audit checklist (exposed admin routes, IDOR, API keys in
+  frontend code, client-side price trust, negative quantities, unverified payment webhooks, coupon reuse, role
+  escalation at signup, missing rate limits on login and OTP, prompt injection, XSS in user fields, unsafe file
+  uploads, exposed `.env` or `.git`, SQL injection). For each item it shows the rules that cover it, what to check by
+  hand, and the files to read. The business-logic items (IDOR, quantities, coupons) are leads, never findings.
+  docs/audit.md maps the list; skills/tellsweep-audit/SKILL.md hands it to a coding agent.
+- App security: seven new rules, off unless asked for like the rest of `--preset security`: `client-price-trusted`
+  (P1, a payment amount read from the request), `role-from-request` (P1, a role set from the sign-up body, or admin
+  checks on Supabase `user_metadata`), `static-serves-root` (P1, `express.static(__dirname)` and a Dockerfile copying
+  the repo into nginx's web root), `upload-unsafe-name` (P1, an upload saved under the client's file name),
+  `login-no-rate-limit` (P2), `admin-route-no-auth` (P2) and `prompt-injection-system` (P2, request text in a system
+  prompt). `unsanitized-html` now reads server responses with request input in the HTML and `innerHTML` fed the page
+  URL; `webhook-unverified` covers Lemon Squeezy, Paddle, Razorpay, PayPal and Shopify.
+
 ## [0.17.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.17.0) - 2026-12-10
 
 - App security: four new rules for framework and server settings, all P2 and off unless asked for like the rest of

@@ -1,0 +1,48 @@
+---
+name: tellsweep-audit
+description: Audit a web app's code for 14 common holes (admin routes, IDOR, frontend keys, price trust, negative quantities, webhooks, coupons, signup roles, login and OTP limits, prompt injection, XSS, uploads, exposed .env or .git, SQL injection). Use when asked to security-review or audit an app before launch.
+---
+
+# App audit with tellsweep
+
+You are reviewing this repository for the 14 holes below. tellsweep finds the ones a pattern shows; you settle the
+rest by reading the code it points you to. Report what you can prove from the code, and say plainly what you can't.
+
+## 1. Run the sheet
+
+```
+npx tellsweep audit
+```
+
+(Inside the tellsweep repo itself, `node tellsweep.mjs audit <app folder>`.) It prints the findings of the app security
+rules, then the 14 items. Each item has the rules that cover it, a "check" line, and a "read" line listing files.
+
+## 2. Confirm every finding
+
+For each finding, open the file and decide: real, or a false alarm (say why). A real one goes in the report.
+
+## 3. Work the 14 items
+
+For each item, read the files on its "read" line (and anything they call) and answer its "check" question:
+
+1. Exposed admin routes: every admin page and API checks the session and the admin role on the server, not only in the UI.
+2. IDOR: every lookup by an id from the URL or body also filters by the signed-in user, or checks ownership after.
+3. API keys in frontend code: no secret reaches the browser bundle; anything that did needs rotating.
+4. Client-side price trust: the server computes prices, discounts, shipping and totals from ids; it never charges an amount the client sent.
+5. Negative quantities: quantities and amounts are validated on the server as whole numbers, above zero, with a cap.
+6. Unverified payment webhooks: each webhook verifies the signature on the raw body before acting, and handles an event id once.
+7. Coupon reuse: each redemption is recorded per user and checked in the same transaction that applies it (no race).
+8. Role escalation at signup: sign-up and profile updates cannot set role, admin flags, plan or credits; roles never come from user-editable metadata.
+9. Missing rate limits on login and OTP: these routes are limited per IP and per account, and OTP codes die after a few wrong tries.
+10. Prompt injection: user text (and pages, emails, files the model reads) stays out of system prompts, and the model's tools can do no more than the user may.
+11. XSS in user fields: user-written fields render as text, or are sanitized after Markdown becomes HTML.
+12. Unsafe file uploads: size limit, type checked by content, server-chosen name, stored outside the web root, served as an attachment.
+13. Exposed .env or .git: the web server serves only a build or public folder; .git and .env never reach it.
+14. SQL injection: every query is parameterized, including raw ORM queries and dynamic ORDER BY or column names.
+
+## 4. Report
+
+One section per item, in order. For each hole: file and line, what an attacker does (a request they could send), the
+fix, and how sure you are. For each item with nothing found, one line saying what you read. End with the items you
+could not settle from the code (a limit set at the host, a policy in a provider's dashboard) and the test on the
+running app that would settle them. Don't change code unless asked.

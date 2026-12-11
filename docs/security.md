@@ -9,7 +9,8 @@ npx tellsweep --preset security
 ```
 
 The rest needs the running app, a person reading the code, or a provider's dashboard, and this page says which tool
-or check covers it instead. tellsweep does not guess at those.
+or check covers it instead. tellsweep does not guess at those. A shorter 14-item list (IDOR, price trust, coupon reuse
+and the like) has its own page and command: [audit.md](audit.md), `npx tellsweep audit`.
 
 The security rules are off unless asked for. They look for holes in an app, not for signs that AI wrote it, so a plain
 `npx tellsweep` and existing CI runs are unchanged. To keep one on all the time, name it in `.tellsweeprc.json`:
@@ -23,36 +24,36 @@ not a security audit: a clean run means none of these patterns is in the files, 
 
 ## The checklist, item by item
 
-Of the 30 items, tellsweep checks 6 as far as the files can show, checks 15 in part, and leaves 9 to other tools.
+Of the 30 items, tellsweep checks 6 as far as the files can show, checks 18 in part, and leaves 6 to other tools.
 
 | # | Item | tellsweep | Rules |
 |---|---|---|---|
 | 1 | Move every API key out of your frontend | Checked: live-looking keys anywhere, server-only keys named `VITE_` or `NEXT_PUBLIC_`, a Vite `define` that inlines a key | `secret-in-code`, `public-env-secret` |
-| 2 | Add .env to .gitignore before your first commit | Checked: a `.env.example` whose `.gitignore` doesn't cover `.env`, a `.env` or `.env.backup` already in git | `env-not-ignored`, `committed-env-file`, `backup-file` |
+| 2 | Add .env to .gitignore before your first commit | Checked: a `.env.example` whose `.gitignore` doesn't cover `.env`, a `.env` or `.env.backup` already in git, a server or Dockerfile that serves the project folder (and with it `.env` and `.git`) | `env-not-ignored`, `committed-env-file`, `backup-file`, `static-serves-root` |
 | 3 | Rotate any key that ever touched GitHub | Partly: keys in the files today. Keys in old commits need a history scan ([gitleaks](https://github.com/gitleaks/gitleaks) `git` or [TruffleHog](https://github.com/trufflesecurity/trufflehog)); rotating is done in each provider's dashboard. A Django, Flask or Rails session signing key written into the code counts too | `secret-in-code`, `committed-env-file`, `signing-key-in-code` |
 | 4 | Turn on Row Level Security for every table | Partly: Supabase tables created in SQL files with RLS never enabled, and Firebase rules in test mode or open to writes. Tables made in the dashboard: run Supabase's Security Advisor | `supabase-no-rls`, `open-database-rules` |
-| 5 | Never trust the client. Validate on the server | Not checked: needs a person (or a reviewer such as Semgrep) to read each handler | |
-| 6 | Check auth on every API route, not just the UI | Not checked: which routes are meant to be public is a judgment call. Review the route list, or ask a security review to | |
+| 5 | Never trust the client. Validate on the server | Partly: a payment charged at an amount read from the request, a role or admin flag taken from the sign-up body. The rest needs a person (or a reviewer such as Semgrep) to read each handler; `tellsweep audit` lists where | `client-price-trusted`, `role-from-request` |
+| 6 | Check auth on every API route, not just the UI | Partly: `/admin` routes in a file with no session, token or role check anywhere and no middleware covering them. Which other routes are meant to be public is a judgment call | `admin-route-no-auth` |
 | 7 | Check ownership: can user A read user B's data? | Not checked: test it on the running app with two accounts (Burp Suite's Autorize does this) | |
-| 8 | Rate limit login, signup and password reset | Not checked: limits live in middleware, the host or the auth provider. Test the live endpoints | |
+| 8 | Rate limit login, signup and password reset | Partly: login, OTP and reset routes the app handles itself, in a project with no rate limiter anywhere. A limit at the host is invisible: test the live endpoints | `login-no-rate-limit` |
 | 9 | Rate limit your AI endpoints | Not checked: same as above | |
 | 10 | Set hard spending caps on OpenAI, Anthropic and your cloud | Not checked: caps live in each provider's billing settings | |
 | 11 | Use parameterized queries. No string-built SQL | Checked: values pasted into SQL with template literals, f-strings, `+`, `%`, `.format` or `Sprintf` | `sql-string-built` |
-| 12 | Sanitize user input before rendering it (XSS) | Partly: values rendered as raw HTML (`dangerouslySetInnerHTML`, `v-html`, `{@html}`) with no sanitizer, and Django templates with `'autoescape': False`. `innerHTML` in plain scripts and other server templates with escaping off are not read | `unsanitized-html` |
+| 12 | Sanitize user input before rendering it (XSS) | Partly: values rendered as raw HTML (`dangerouslySetInnerHTML`, `v-html`, `{@html}`) with no sanitizer, and Django templates with `'autoescape': False`, server responses with request input in the HTML, `innerHTML` fed the page URL. Other `innerHTML` and server templates with escaping turned off by hand are not read | `unsanitized-html` |
 | 13 | Lock CORS to your own domains, never "*" | Checked: `cors()` with no options, `origin: '*'`, a `*` header in code or host config, Python and Go equivalents, any origin with credentials | `cors-wildcard` |
 | 14 | Use HTTPS everywhere with HSTS on | Partly: pages loading files over `http://`, certificate checks turned off in code or in a cloudflared tunnel, no HSTS header anywhere. The redirect to HTTPS lives on the host: check the live site | `mixed-content`, `tls-verify-off`, `no-security-headers` |
 | 15 | Set secure, httpOnly, sameSite cookies | Partly: login cookies without `httpOnly`, `secure: false`, tokens in `document.cookie`. A missing `sameSite` is not reported (browsers default to Lax) | `insecure-cookie` |
 | 16 | Use passkeys or a real auth provider; argon2 or bcrypt only | Partly: passwords through MD5 or SHA, or base64. Whether to use a provider is a design choice | `weak-password-hash` |
 | 17 | Expire sessions and tokens | Partly: JWTs signed with no expiry. Session lifetimes in an auth provider's settings are not visible | `jwt-no-expiry` |
 | 18 | Add CSRF protection on state-changing requests | Not checked: what is needed depends on the framework and how cookies are set. Most frameworks have it built in; check it is on | |
-| 19 | Validate file uploads by type and size; store them outside your app server | Partly: upload middleware with no size limit. The type check and where files land need a person | `upload-no-limit` |
+| 19 | Validate file uploads by type and size; store them outside your app server | Partly: upload middleware with no size limit, files saved under the name the client sent. The type check and where files land need a person | `upload-no-limit`, `upload-unsafe-name` |
 | 20 | Make storage buckets private by default | Partly: buckets made public in code, SQL or Terraform (Supabase, S3, GCS). Buckets made in a dashboard are not visible | `public-bucket` |
-| 21 | Verify webhook signatures | Checked for Stripe, GitHub and Clerk: a handler acting on an event in a project that never verifies one | `webhook-unverified` |
+| 21 | Verify webhook signatures | Checked for Stripe, GitHub, Clerk, Lemon Squeezy, Paddle, Razorpay, PayPal and Shopify: a handler acting on an event in a project that never verifies one | `webhook-unverified` |
 | 22 | Never return stack traces or raw errors to users | Partly: stack traces in responses, Flask and Django debug mode left on, Rails' full error pages in production, Spring Boot's `include-stacktrace=always`. `err.message` passed through is not reported, since many are meant for the user | `stack-trace-response`, `debug-mode-on` |
 | 23 | Strip secrets and PII from your logs | Partly: passwords, tokens and keys passed to a logger by name. Personal data (emails, addresses) is too common in logs to report without a person | `secret-in-log` |
 | 24 | Run npm audit and update vulnerable packages | Not checked: run `npm audit`, [osv-scanner](https://github.com/google/osv-scanner) or turn on Dependabot. tellsweep never goes online | |
 | 25 | Check that the packages your AI suggested actually exist | Partly: imports no manifest declares, often a made-up name. Whether a declared package is real and safe needs the registry: `npm view <name>`, or Socket | `phantom-import`, `py-undeclared-import` |
-| 26 | Guard LLM features against prompt injection, including hidden text | Partly: invisible characters hidden in agent instruction files, skills and MCP configs. Your app's own LLM features need design review and testing (promptfoo's red team, for one) | `hidden-instruction-char` |
+| 26 | Guard LLM features against prompt injection, including hidden text | Partly: invisible characters hidden in agent instruction files, skills and MCP configs, and request text pasted into a system prompt. The rest of your app's LLM features need design review and testing (promptfoo's red team, for one) | `hidden-instruction-char`, `prompt-injection-system` |
 | 27 | Never give your coding agent prod keys or let it run tools without approval | Checked as far as the repo shows: permission prompts turned off, MCP tools approved in advance, keys written into MCP configs. Keys in someone's shell are not visible | `agent-permission-bypass`, `mcp-auto-approve`, `mcp-inline-secret` |
 | 28 | Audit every MCP server and agent skill before you install it | Partly: unpinned and shell-wrapped MCP servers, skills and hooks that fetch and run remote code, hidden text. Reading the server's own code is still yours. [agent-benchmark.md](agent-benchmark.md) has the skill benchmark | `mcp-unpinned-server`, `mcp-unfrozen-launcher`, `mcp-shell-wrapper`, `agent-remote-exec`, `hidden-instruction-char` |
 | 29 | Add security headers (CSP with frame-ancestors, HSTS, nosniff) | Partly: a server or host config that sets none of them. Whether the policy is strict enough needs the live site: [securityheaders.com](https://securityheaders.com) or Mozilla Observatory | `no-security-headers` |

@@ -1,6 +1,6 @@
 // The app security rules (category 'security', --preset security): for each, what it catches and a near miss it
 // leaves alone. docs/security.md maps them to the checklist they come from.
-// tellsweep-ok-file sql-string-built unsanitized-html cors-wildcard insecure-cookie weak-password-hash jwt-no-expiry upload-no-limit open-database-rules supabase-no-rls public-bucket webhook-unverified stack-trace-response debug-mode-on tls-verify-off secret-in-log env-not-ignored no-security-headers signing-key-in-code allowed-hosts-wildcard debug-endpoint-exposed nginx-alias-traversal: the tests feed these examples to the rules
+// tellsweep-ok-file sql-string-built unsanitized-html cors-wildcard insecure-cookie weak-password-hash jwt-no-expiry upload-no-limit open-database-rules supabase-no-rls public-bucket webhook-unverified stack-trace-response debug-mode-on tls-verify-off secret-in-log env-not-ignored no-security-headers signing-key-in-code allowed-hosts-wildcard debug-endpoint-exposed nginx-alias-traversal client-price-trusted role-from-request login-no-rate-limit admin-route-no-auth static-serves-root upload-unsafe-name prompt-injection-system: the tests feed these examples to the rules
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -262,4 +262,87 @@ test('framework defaults added to existing security rules', () => {
   hasNot('src/main/resources/application.properties', 'server.error.include-stacktrace=never\n', 'stack-trace-response');
   has('mysite/settings.py', "TEMPLATES = [{'BACKEND': 'django.template.backends.django.DjangoTemplates', 'OPTIONS': {'autoescape': False}}]\n", 'unsanitized-html');
   hasNot('mysite/settings.py', "TEMPLATES = [{'BACKEND': 'django.template.backends.django.DjangoTemplates', 'OPTIONS': {'context_processors': []}}]\n", 'unsanitized-html');
+});
+
+test('client-price-trusted', () => {
+  has('api/checkout.js', 'const stripe = require("stripe")(k);\napp.post("/pay", async (req, res) => {\n  const pi = await stripe.paymentIntents.create({ amount: req.body.amount, currency: "usd" });\n});', 'client-price-trusted');
+  has('app/api/checkout/route.ts', 'import Stripe from "stripe";\nexport async function POST(req) {\n  const { price, name } = await req.json();\n  const s = await stripe.checkout.sessions.create({ line_items: [{ price_data: { currency: "usd", unit_amount: price * 100, product_data: { name } }, quantity: 1 }] });\n}', 'client-price-trusted');
+  has('app.py', 'import stripe\ndata = request.get_json()\nintent = stripe.PaymentIntent.create(amount=data["amount"], currency="usd")', 'client-price-trusted');
+  hasNot('api/checkout.js', 'const stripe = require("stripe")(k);\nconst { productId } = req.body;\nconst product = await db.product.find(productId);\nawait stripe.paymentIntents.create({ amount: product.price, currency: "usd" });', 'client-price-trusted');
+  hasNot('api/checkout.js', 'const stripe = require("stripe")(k);\nconst { priceId } = req.body;\nawait stripe.checkout.sessions.create({ line_items: [{ price: PRICES[priceId], quantity: 1 }] });', 'client-price-trusted');
+  hasNot('api/checkout.js', 'const stripe = require("stripe")(k);\nawait stripe.paymentIntents.create({ amount: total, currency: "usd" });', 'client-price-trusted'); // computed elsewhere
+});
+
+test('role-from-request', () => {
+  has('routes/auth.js', 'router.post("/signup", async (req, res) => {\n  const { email, password, role } = req.body;\n  const user = await User.create({ email, password: hash, role });\n});', 'role-from-request');
+  has('routes/auth.js', 'router.post("/register", async (req, res) => {\n  const user = await User.create(req.body);\n});', 'role-from-request');
+  has('routes/users.js', 'app.post("/signup", async (req, res) => { await prisma.user.create({ data: { email: req.body.email, role: req.body.role } }); });', 'role-from-request');
+  has('src/lib/auth.ts', 'if (user.user_metadata?.role === "admin") return true;', 'role-from-request');
+  has('supabase/migrations/001.sql', "create policy admin on posts using ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin' or raw_user_meta_data->>'role' = 'admin');", 'role-from-request');
+  hasNot('routes/auth.js', 'router.post("/signup", async (req, res) => {\n  const { email, password } = req.body;\n  const user = await User.create({ email, password: hash, role: "user" });\n});', 'role-from-request');
+  hasNot('routes/auth.js', 'router.post("/signup", async (req, res) => {\n  const { email, role } = req.body;\n  if (!["buyer", "seller"].includes(role)) return res.status(400).end();\n  await User.create({ email, role });\n});', 'role-from-request');
+  hasNot('routes/admin/users.js', 'router.post("/", requireAdmin, async (req, res) => { await User.create({ email: req.body.email, role: req.body.role }); });', 'role-from-request');
+  hasNot('src/lib/auth.ts', 'if (user.app_metadata?.role === "admin") return true;', 'role-from-request');
+});
+
+test('login-no-rate-limit', () => {
+  has('server.js', 'app.post("/api/auth/login", async (req, res) => { const u = await User.findOne({ email: req.body.email }); });', 'login-no-rate-limit');
+  has('app/api/verify-otp/route.ts', 'export async function POST(req) { const { code } = await req.json(); }', 'login-no-rate-limit');
+  has('main.py', '@app.post("/auth/login")\nasync def login(form: LoginForm):\n    pass', 'login-no-rate-limit');
+  hasNot('server.js', 'const rateLimit = require("express-rate-limit");\napp.post("/api/auth/login", limiter, async (req, res) => {});', 'login-no-rate-limit');
+  hasNot('server.js', 'app.post("/api/auth/login", async (req, res) => {});', 'login-no-rate-limit', [{ path: 'package.json', text: '{"dependencies":{"@upstash/ratelimit":"1.0.0"}}' }]);
+  hasNot('app/api/login/route.ts', 'export async function POST(req) { const { email, password } = await req.json(); await supabase.auth.signInWithPassword({ email, password }); }', 'login-no-rate-limit');
+  hasNot('server.js', 'app.get("/login", (req, res) => res.render("login"));', 'login-no-rate-limit');
+});
+
+test('admin-route-no-auth', () => {
+  has('server.js', 'app.get("/api/admin/users", async (req, res) => { res.json(await User.find()); });', 'admin-route-no-auth');
+  has('app/api/admin/stats/route.ts', 'export async function GET() { return Response.json(await db.order.count()); }', 'admin-route-no-auth');
+  has('main.py', '@app.delete("/admin/users/{id}")\ndef delete_user(id: int):\n    db.delete(id)', 'admin-route-no-auth');
+  hasNot('server.js', 'app.get("/api/admin/users", requireAdmin, async (req, res) => { res.json(await User.find()); });', 'admin-route-no-auth');
+  hasNot('app/api/admin/stats/route.ts', 'export async function GET() { const session = await getServerSession(); if (!session) return new Response(null, { status: 401 }); }', 'admin-route-no-auth');
+  hasNot('app/api/admin/stats/route.ts', 'export async function GET() { return Response.json(1); }', 'admin-route-no-auth', [{ path: 'middleware.ts', text: 'export const config = { matcher: ["/admin/:path*", "/api/admin/:path*"] };' }]);
+});
+
+test('static-serves-root', () => {
+  has('server.js', 'app.use(express.static(__dirname));', 'static-serves-root');
+  has('server.js', "app.use(express.static('.'));", 'static-serves-root');
+  has('main.py', 'app.mount("/", StaticFiles(directory="."), name="static")', 'static-serves-root');
+  has('Dockerfile', 'FROM nginx:alpine\nCOPY . /usr/share/nginx/html\n', 'static-serves-root');
+  hasNot('server.js', "app.use(express.static(path.join(__dirname, 'public')));", 'static-serves-root');
+  hasNot('Dockerfile', 'FROM nginx:alpine\nCOPY --from=build /app/dist /usr/share/nginx/html\n', 'static-serves-root');
+  hasNot('Dockerfile', 'FROM nginx:alpine\nCOPY . /usr/share/nginx/html\n', 'static-serves-root', [{ path: '.dockerignore', text: '.git\n.env\nnode_modules\n' }]);
+});
+
+test('upload-unsafe-name', () => {
+  has('app.py', 'f = request.files["file"]\nf.save(os.path.join(app.config["UPLOAD_FOLDER"], f.filename))', 'upload-unsafe-name');
+  has('app/api/upload/route.ts', 'const form = await req.formData();\nconst file = form.get("file");\nawait writeFile(path.join(process.cwd(), "public/uploads", file.name), buf);', 'upload-unsafe-name');
+  has('server.js', 'const fileUpload = require("express-fileupload");\nconst file = req.files.upload;\nfile.mv(path.join(__dirname, "uploads", file.name));', 'upload-unsafe-name');
+  hasNot('app.py', 'from werkzeug.utils import secure_filename\nf = request.files["file"]\nf.save(os.path.join(UPLOADS, secure_filename(f.filename)))', 'upload-unsafe-name');
+  hasNot('app/api/upload/route.ts', 'const form = await req.formData();\nconst file = form.get("file");\nawait writeFile(path.join(dir, `${randomUUID()}.png`), buf);', 'upload-unsafe-name');
+  hasNot('server.js', 'const upload = multer({ dest: "uploads/" });\nfs.rename(req.file.path, path.join("uploads", req.file.filename), cb);', 'upload-unsafe-name');
+});
+
+test('prompt-injection-system', () => {
+  has('api/chat.js', 'import OpenAI from "openai";\nconst { persona, message } = req.body;\nawait openai.chat.completions.create({ messages: [{ role: "system", content: `You are ${persona}. Be helpful.` }, { role: "user", content: message }] });', 'prompt-injection-system');
+  has('app/api/chat/route.ts', 'import Anthropic from "@anthropic-ai/sdk";\nconst body = await req.json();\nawait anthropic.messages.create({ system: `You are a tutor for ${body.subject}.`, messages });', 'prompt-injection-system');
+  hasNot('proxy/anthropic.ts', 'import Anthropic from "@anthropic-ai/sdk";\nconst body = await req.json();\nawait anthropic.messages.create({ system: body.system, messages: body.messages });', 'prompt-injection-system'); // a proxy passing it on
+  has('app.py', 'from openai import OpenAI\ndata = request.get_json()\nclient.chat.completions.create(messages=[{"role": "system", "content": f"Answer as {data[\'role\']}"}])', 'prompt-injection-system');
+  hasNot('api/chat.js', 'import OpenAI from "openai";\nconst { message } = req.body;\nawait openai.chat.completions.create({ messages: [{ role: "system", content: "You are a support bot." }, { role: "user", content: message }] });', 'prompt-injection-system');
+  hasNot('api/chat.js', 'import OpenAI from "openai";\nconst { message } = req.body;\nawait openai.chat.completions.create({ messages: [{ role: "system", content: `Today is ${new Date().toISOString()}` }, { role: "user", content: message }] });', 'prompt-injection-system');
+});
+
+test('unsanitized-html: reflected and DOM XSS (0.18.0)', () => {
+  has('server.js', 'app.get("/search", (req, res) => { res.send(`<h1>Results for ${req.query.q}</h1>`); });', 'unsanitized-html');
+  has('public/app.js', 'const q = new URLSearchParams(location.search).get("q");\nel.innerHTML = location.hash.slice(1);', 'unsanitized-html');
+  has('app.py', '@app.route("/hi")\ndef hi():\n    return f"<p>Hello {request.args.get(\'name\')}</p>"', 'unsanitized-html');
+  hasNot('server.js', 'app.get("/search", (req, res) => { res.send(`<h1>Results for ${escapeHtml(req.query.q)}</h1>`); });', 'unsanitized-html');
+  hasNot('server.js', 'app.get("/", (req, res) => { res.send(`<h1>${title}</h1>`); });', 'unsanitized-html');
+  hasNot('app.py', 'def hi():\n    return f"<p>Hello {name}</p>"', 'unsanitized-html');
+});
+
+test('webhook-unverified: more payment providers (0.18.0)', () => {
+  has('app/api/webhooks/lemon/route.ts', 'export async function POST(req) { const body = await req.json(); if (body.meta.event_name === "order_created") await grant(body); }', 'webhook-unverified');
+  has('api/razorpay.js', 'app.post("/hook", (req, res) => { if (req.body.event === "payment.captured") markPaid(req.body); });', 'webhook-unverified');
+  hasNot('api/razorpay.js', 'app.post("/hook", (req, res) => { const sig = req.headers["x-razorpay-signature"]; if (!valid(sig)) return; if (req.body.event === "payment.captured") markPaid(req.body); });', 'webhook-unverified');
 });
