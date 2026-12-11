@@ -20,10 +20,10 @@ export default {
     if (/['"]exp['"]\s*:|\bexp\s*:|\bexp\s*=|setExpirationTime|expiresIn\s*[:=]|expires_delta|timedelta\(/.test(text)) return [];
     if (/\.py$/i.test(file.path)) {
       if (!/\bimport\s+jwt\b|from\s+jose\s+import\s+jwt|from\s+jwt\s+import/.test(text)) return [];
-      for (const c of calls(text, 'jwt\\.encode')) if (!EXPIRY.test(c.args)) out.push({ at: c.at, snippet: (c.head + c.args).slice(0, 80) });
+      for (const c of calls(text, 'jwt\\.encode')) if (!EXPIRY.test(c.args)) out.push({ at: c.at, snippet: c.text.slice(0, 80) });
       return out;
     }
-    for (const c of calls(text, '(?:jwt|jsonwebtoken|JWT)\\.sign')) if (!EXPIRY.test(c.args)) out.push({ at: c.at, snippet: (c.head + c.args).replace(/\s+/g, ' ').slice(0, 80) });
+    for (const c of calls(text, '(?:jwt|jsonwebtoken|JWT)\\.sign')) if (!EXPIRY.test(c.args)) out.push({ at: c.at, snippet: c.text.replace(/\s+/g, ' ').slice(0, 80) });
     for (const m of text.matchAll(/new\s+SignJWT\(/g)) out.push({ at: m.index, snippet: 'new SignJWT(...) with no setExpirationTime' });
     return out;
   },

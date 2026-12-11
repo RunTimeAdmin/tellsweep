@@ -15,7 +15,7 @@
 // The checks live in src/: site.mjs holds the HTML and CSS checks, src/rules/ holds the ones that read one file
 // at a time. CONTRIBUTING.md says how to add one.
 import { readFileSync, readdirSync, statSync, lstatSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
-import { join, relative, basename, resolve, dirname } from 'node:path';
+import { join, relative, basename, resolve, dirname, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { RULES, RULE_INFO, CATEGORIES, catalog, ruleInfo, lint, lintSite, lintFiles, fixFiles, isSiteFile, isClassFile, fileRules, SITE_RULES } from './src/engine.mjs';
@@ -59,16 +59,21 @@ function targetFiles(target, staged) {
   list.tree = [];
   const ignoreFile = join(target, '.tellsweepignore');
   const ignored = existsSync(ignoreFile) ? ignoreMatcher(readFileSync(ignoreFile, 'utf8')) : () => false;
-  const walk = (dir, inDot) => {
-    for (const name of readdirSync(dir)) {
+  // names are read as bytes: a name that is not UTF-8 (a Windows code page en dash) would not survive the round trip
+  // through a string, and the file would look gone. Such a path is kept as bytes for the reads; its shown name has
+  // a replacement character
+  const walk = (dir, inDot, relDir) => {
+    for (const raw of readdirSync(dir, { encoding: 'buffer' })) {
+      const name = raw.toString('utf8');
       if (name === '.git' || name === 'node_modules') continue;
-      const p = join(dir, name), rel = relative(root, p).split('\\').join('/'), dot = inDot || name.startsWith('.');
+      const p = typeof dir === 'string' && Buffer.from(name).equals(raw) ? join(dir, name) : Buffer.concat([Buffer.from(dir), Buffer.from(sep), raw]);
+      const rel = (relDir ? relDir + '/' : '') + name, dot = inDot || name.startsWith('.');
       if (ignored(rel)) continue;
       const st = lstatSync(p);
       // a link is never followed: it can point outside the folder (or loop back into it), and a link inside the
       // folder points at a file the walk reads anyway
       if (st.isSymbolicLink()) continue;
-      if (st.isDirectory()) { walk(p, dot); continue; }
+      if (st.isDirectory()) { walk(p, dot, rel); continue; }
       if (!dot) list.tree.push({ path: rel, size: st.size, tracked: !committed || committed.has(rel) });
       if (!dot && isSiteFile(rel)) { list.push(read(p, rel)); continue; }
       if (/\.min\.[cm]?js$/i.test(name) || (committed && !committed.has(rel))) continue;
@@ -80,7 +85,7 @@ function targetFiles(target, staged) {
       list.push(pathOnly ? { path: rel, text: '' } : read(p, rel));
     }
   };
-  walk(target, false);
+  walk(target, false, relative(root, target).split('\\').join('/'));
   return list;
 }
 

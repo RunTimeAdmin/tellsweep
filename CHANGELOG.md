@@ -10,6 +10,26 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- App security: three Supabase rules for the holes behind most "free credits" bugs, all P1 and in item 8 of
+  `tellsweep audit`: `supabase-definer-exposed` (a `security definer` function that writes, never checks the caller,
+  and is not revoked from `anon` and `authenticated`, so anyone can call it through `/rest/v1/rpc`),
+  `supabase-user-edits-billing` (a policy that lets users update their own row of a table with credits, a plan or a
+  role in it) and `supabase-open-write-policy` (`with check (true)` on a payments or billing table, or a policy
+  named for the service role with no `to service_role`).
+- Fewer false alarms, found by running `tellsweep audit` over 87 repositories: `committed-env-file` treats any name
+  ending in `.example`, `.sample`, `.template` or `.dist` as a template (`.env.production.example`);
+  `client-price-trusted` no longer follows the request through a lookup in the server's own catalog
+  (`PLANS.find((p) => p.id === plan)`) or a flag that picks between two server prices; `sql-string-built` passes
+  values the code chose itself (an allow-list lookup with a literal fallback, an item of a CONSTANT list);
+  `weak-password-hash` passes a SHA-256 pre-hash into bcrypt and the SHA-1 the Have I Been Pwned range API takes;
+  `insecure-cookie` reads `httpOnly` from options spread in (`{ ...BASE_COOKIE_OPTIONS }`) and leaves CSRF
+  double-submit cookies alone; `secret-in-log` ignores words inside strings in a template literal and `print` in
+  scripts and seed files a person runs by hand; `phantom-import` skips a project folder with no package.json of its
+  own in a repository of several.
+- A file whose name is not UTF-8 (a Windows code page dash from an unzipped archive) no longer stops the run with
+  "it went away during the run"; it is read like any other.
+- Snippets no longer show a doubled parenthesis (`console.log((...`).
+
 ## [0.18.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.18.0) - 2026-12-11
 
 - `tellsweep audit`: the app security pass plus a 14-item audit checklist (exposed admin routes, IDOR, API keys in

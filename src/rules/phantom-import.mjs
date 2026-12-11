@@ -1,7 +1,8 @@
 // An import of a package the project never declares. Models invent plausible package names, and people register
 // those names to catch whoever installs them, so a phantom import is a broken build and a supply-chain risk at once.
 // Offline and conservative: only top-level imports are read (an import inside a function or a try block is often
-// optional on purpose), a project with no manifest is skipped, and anything that could be local passes. Files under a
+// optional on purpose), a project with no manifest is skipped (in a repository of several projects, a folder with
+// no package.json of its own or above it), and anything that could be local passes. Files under a
 // templates/ folder are skipped: a generator's templates import what the project it creates will install.
 import { builtinModules } from 'node:module';
 import { project, NPM_MANIFEST, TS_CONFIG } from '../manifests.mjs';
@@ -26,6 +27,9 @@ function jsImports(text) {
 
 function jsPhantom(file, p) {
   if (!p.hasNpm) return [];
+  // in a repository of several projects, one whose folder has no package.json of its own (or above it) is as
+  // unknown as a repository with none: its manifest may be generated or kept elsewhere
+  if (![...p.npmDirs].some((d) => !d || file.path.startsWith(d + '/'))) return [];
   const out = [];
   for (const imp of jsImports(file.text)) {
     const s = imp.spec;

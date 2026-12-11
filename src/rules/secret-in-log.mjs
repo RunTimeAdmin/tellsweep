@@ -20,12 +20,16 @@ export default {
   check(file) {
     if (NOT_APP.test(file.path)) return [];
     const text = codeOf(file.path, file.text), out = [];
-    const LOG = /\.py$/i.test(file.path) ? '(?:print|logging\\.\\w+|logger\\.\\w+|log\\.\\w+|app\\.logger\\.\\w+)' : '(?:console\\.(?:log|info|debug|warn|error|trace)|logger\\.\\w+|log\\.(?:info|debug|warn|error)|fastify\\.log\\.\\w+|req\\.log\\.\\w+)';
+    // a script a person runs by hand (scripts/, a seed file) prints to their terminal: a key it just made or fetched
+    // is printed so they can copy it, which is the point. A logger there still counts
+    const SCRIPT = /(?:^|\/)(?:scripts?|seeds?|bin)\/|(?:^|\/)seeds?(?:_data|-data)?\.\w+$/i.test(file.path);
+    const LOG = SCRIPT ? (/\.py$/i.test(file.path) ? '(?:logging\\.\\w+|logger\\.\\w+|log\\.\\w+|app\\.logger\\.\\w+)' : '(?:logger\\.\\w+|log\\.(?:info|debug|warn|error)|fastify\\.log\\.\\w+|req\\.log\\.\\w+)')
+      : /\.py$/i.test(file.path) ? '(?:print|logging\\.\\w+|logger\\.\\w+|log\\.\\w+|app\\.logger\\.\\w+)' : '(?:console\\.(?:log|info|debug|warn|error|trace)|logger\\.\\w+|log\\.(?:info|debug|warn|error)|fastify\\.log\\.\\w+|req\\.log\\.\\w+)';
     for (const c of calls(text, LOG)) {
       const args = stringsBlanked(c.args);
       const m = SECRET.exec(args) || ENV_SECRET.exec(args);
       if (!m || MASKED.test(args.slice(Math.max(0, m.index - 12), m.index))) continue;
-      out.push({ at: c.at, snippet: (c.head + c.args).replace(/\s+/g, ' ').slice(0, 80) });
+      out.push({ at: c.at, snippet: c.text.replace(/\s+/g, ' ').slice(0, 80) });
     }
     return out;
   },

@@ -25,7 +25,7 @@ export const norm = (n) => n.toLowerCase().replace(/[-.]+/g, '_');
 const cache = new WeakMap();
 export function project(ctx) {
   if (cache.has(ctx)) return cache.get(ctx);
-  const npm = new Set(), py = new Set(), local = new Set(), ambient = new Set(), aliases = [];
+  const npm = new Set(), py = new Set(), local = new Set(), ambient = new Set(), aliases = [], npmDirs = new Set();
   let hasNpm = false, hasPy = false;
   for (const f of ctx.files) {
     for (const part of f.path.split('/')) local.add(part.replace(/\.[^.]+$/, ''));
@@ -37,6 +37,7 @@ export function project(ctx) {
     }
     if (NPM_MANIFEST.test(f.path)) {
       hasNpm = true;
+      npmDirs.add(f.path.replace(/(?:^|\/)package\.json$/, ''));
       try {
         const j = JSON.parse(f.text);
         if (j.name) npm.add(j.name);
@@ -59,7 +60,7 @@ export function project(ctx) {
       }
     }
   }
-  const out = { npm, py, local, ambient, aliases, hasNpm, hasPy };
+  const out = { npm, py, local, ambient, aliases, hasNpm, hasPy, npmDirs };
   cache.set(ctx, out);
   return out;
 }

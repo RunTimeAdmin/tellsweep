@@ -40,7 +40,7 @@ Useful? A ⭐ on GitHub helps other people find it.
   30-item security checklist item by item, and `tellsweep audit` adds a 14-item app audit sheet (IDOR, price trust,
   coupon reuse, signup roles) with the files to read for what no rule can judge ([docs/audit.md](docs/audit.md)).
 
-That's 40 rules for repos, docs and agent files, 123 for sites (launch checks included), and 28 app security rules
+That's 40 rules for repos, docs and agent files, 123 for sites (launch checks included), and 31 app security rules
 that run with `--preset security`. [docs/what-it-catches.md](docs/what-it-catches.md) has a line and an example for
 each; [docs/rules.md](docs/rules.md) is the full index. It is not an AI detector (no probability scores, only findings
 you can check), and the security preset is a first pass, not an audit. No dependencies, Node 18 or later, and it
