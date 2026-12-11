@@ -87,3 +87,37 @@ export function djangoBaseSettings(path, ctx) {
   return (ctx?.files?.tree || ctx?.files || []).some((f) => f.path !== path && f.path.startsWith(dir) && !f.path.slice(dir.length).includes('/')
     && /^(?:prod|production|live|deploy|config|settings_prod)[\w.-]*$/i.test(f.path.slice(dir.length)));
 }
+
+// what a request handler reads straight from the client: the body, query or route params, a form
+const REQ_SOURCE = String.raw`req\.(?:body|query|params)|request\.(?:body|query|query_params|form|args|values|data|json|get_json|POST|GET)|ctx\.request\.(?:body|query)|ctx\.(?:query|params)|c\.req\.(?:json|query|param)|formData\.get|searchParams\.get|\$_(?:POST|GET|REQUEST)`;
+const REQ_WHOLE = String.raw`(?:await\s+)?(?:req\.body|req\.query|req\.json\(\)|request\.json\(\)|request\.get_json\(\)|request\.body|request\.form|request\.data|request\.POST|ctx\.request\.body|c\.req\.json\(\)|await\s+request\.formData\(\))`;
+
+/* where a file reads client input: a regex that matches an expression built from it. Names destructured or assigned
+   from the request (const { amount } = req.body; data = request.get_json()) count, as data.x, data['x'] and bare
+   destructured names do. */
+export function requestInput(text) {
+  const names = new Set(), holders = new Set(['body']);
+  for (const m of text.matchAll(new RegExp(String.raw`(?:const|let|var)\s*\{([^}]{1,400})\}\s*(?::[^=]{1,80})?=\s*${REQ_WHOLE}`, 'g'))) {
+    for (const part of m[1].split(',')) {
+      const n = /(?:^|:)\s*([A-Za-z_$][\w$]*)\s*(?:=.*)?$/.exec(part.trim());
+      if (n && n[1] !== '...') names.add(n[1].replace(/^\.\.\./, ''));
+    }
+  }
+  for (const m of text.matchAll(new RegExp(String.raw`(?:(?:const|let|var)\s+|^[ \t]*)([A-Za-z_$][\w$]*)\s*(?::[^=\n]{1,80})?=\s*${REQ_WHOLE}`, 'gm'))) holders.add(m[1]);
+  // destructured from a holder: const params = await req.json(); const { amount } = params
+  for (const m of text.matchAll(/(?:const|let|var)\s*\{([^}]{1,400})\}\s*(?::[^=]{1,80})?=\s*([A-Za-z_$][\w$]*)\s*[;\n]/g)) {
+    if (!holders.has(m[2]) || m[2] === 'body' && !/\bbody\s*=/.test(text)) continue;
+    for (const part of m[1].split(',')) { const n = /(?:^|:)\s*([A-Za-z_$][\w$]*)\s*(?:=.*)?$/.exec(part.trim()); if (n) names.add(n[1]); }
+  }
+  const build = () => {
+    const parts = [REQ_SOURCE, String.raw`(?<![\w$.])(?:${[...holders].join('|')})(?:\.\w|\[|\.get\()`];
+    if (names.size) parts.push(String.raw`(?<![\w$.'"])(?:${[...names].map((n) => n.replace(/\$/g, '\\$')).join('|')})\b(?!\s*:)`);
+    return new RegExp(parts.join('|'));
+  };
+  // one or two steps on: const cents = Math.round(amount * 100)
+  for (let pass = 0; pass < 2; pass++) {
+    const re = build();
+    for (const m of text.matchAll(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]{1,60})?=\s*([^;\n]{1,200})/g)) if (re.test(m[2])) names.add(m[1]);
+  }
+  return { re: build(), names };
+}

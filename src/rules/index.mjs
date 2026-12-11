@@ -61,6 +61,13 @@ import signingKeyInCode from './signing-key-in-code.mjs';
 import allowedHostsWildcard from './allowed-hosts-wildcard.mjs';
 import debugEndpointExposed from './debug-endpoint-exposed.mjs';
 import nginxAliasTraversal from './nginx-alias-traversal.mjs';
+import clientPriceTrusted from './client-price-trusted.mjs';
+import roleFromRequest from './role-from-request.mjs';
+import loginNoRateLimit from './login-no-rate-limit.mjs';
+import adminRouteNoAuth from './admin-route-no-auth.mjs';
+import staticServesRoot from './static-serves-root.mjs';
+import uploadUnsafeName from './upload-unsafe-name.mjs';
+import promptInjectionSystem from './prompt-injection-system.mjs';
 
 export default [
   // left behind by AI tools
@@ -130,4 +137,11 @@ export default [
   allowedHostsWildcard,
   debugEndpointExposed,
   nginxAliasTraversal,
+  clientPriceTrusted,
+  roleFromRequest,
+  loginNoRateLimit,
+  adminRouteNoAuth,
+  staticServesRoot,
+  uploadUnsafeName,
+  promptInjectionSystem,
 ];

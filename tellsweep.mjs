@@ -25,6 +25,7 @@ import { ignoreMatcher, configProblems, levelFor } from './src/config.mjs';
 import { PRESETS, inPreset } from './src/presets.mjs';
 import { siteRoot } from './src/site-root.mjs';
 import { init } from './src/init.mjs';
+import { auditSheet } from './src/audit.mjs';
 
 export { RULES, lint, lintSite, lintFiles, fixFiles, ignoreMatcher };
 
@@ -113,9 +114,12 @@ function report(target, files, findings, print, quiet = false) {
 
 const USAGE = `tellsweep [folder or file]... [options]
 tellsweep init [--preset agent|site|launch|security]
+tellsweep audit [folder]... [options]
 
   init writes a .tellsweeprc.json and a GitHub Actions workflow, keeps any that are already there,
   and runs a first check. (A folder called init: tellsweep ./init)
+  audit runs --preset security, then prints a 14-item app audit checklist: for each item the rules that
+  cover it, what to check by hand, and the files to read (docs/audit.md).
 
   With no folder or file it checks the current folder. Exit code 1 when a finding reaches --fail-on,
   2 when it couldn't check (a mistake in the command or the config, or a folder it can't read),
@@ -270,7 +274,9 @@ if (process.argv[1] && isMain()) await main();
 // down a pipe (macOS drops long JSON that way)
 async function main() {
   if (process.argv[2] === 'init') { process.exitCode = init(process.argv.slice(3), { cli: process.argv[1] }); return; }
-  const args = process.argv.slice(2), targets = [];
+  // tellsweep audit: the security preset, then the checklist (src/audit.mjs)
+  const audit = process.argv[2] === 'audit';
+  const args = audit ? ['--preset', 'security', ...process.argv.slice(3)] : process.argv.slice(2), targets = [];
   // null: not on the command line, so .tellsweeprc.json or the default decides
   let format = null, failOn = null, fix = false, dryRun = false, changedRef = null, staged = false, requireReason = null, bad = null;
   let baselineFile = null, writeBaseline = null, listRules = false, explain = null, output = null, maxWarnings = null;
@@ -381,7 +387,7 @@ async function main() {
   const lines = [], print = (s) => lines.push(s);
   // a finding's path as seen from where tellsweep runs: the target folder, then the file inside it
   const prefixOf = (t) => (statSync(t).isDirectory() ? t : join(t, '..')).split('\\').join('/').replace(/^\.\/|\/$/g, '') || '.';
-  const all = [];
+  const all = [], audited = [];
   // the config's ignore list and rule levels, for paths relative to the config's folder
   // --preset turns off the rules outside it, unless the config names one with a level
   const ignoredByConfig = config.ignore ? ignoreMatcher(config.ignore) : () => false, named = levelFor(config), on = inPreset(preset, INFO);
@@ -424,6 +430,7 @@ async function main() {
       const found = new Map(); for (const f of findings) found.set(f.id, (found.get(f.id) || 0) + 1);
       ruleStats = { ms: Math.round(performance.now() - started), rules: [...timings].map(([id, v]) => ({ id, ms: +v.ms.toFixed(1), files: v.files, findings: id === '(site checks)' ? findings.filter((f) => SITE_IDS.has(f.id)).length : found.get(id) || 0 })).sort((a, b) => b.ms - a.ms) };
     }
+    if (audit) audited.push({ prefix: prefixOf(t), files, findings });
     all.push({ target: label, prefix: prefixOf(t), files: files.length, findings, ...(fix ? { fixed } : {}), ...(known ? { inBaseline: dropped } : {}), ...(stats ? { stats: ruleStats } : {}) });
     if (writeBaseline) continue;
     if (format === 'text') {
@@ -460,6 +467,7 @@ async function main() {
     const seen = [...new Set(all.flatMap((s) => s.findings.map((f) => f.id)))];
     if (seen.length) { print('\nWhat they mean:'); for (const id of Object.keys(RULES_).filter((k) => seen.includes(k))) print(`  ${id}: ${RULES_[id][1]} ${RULES_[id][2]}`); }
   }
+  if (audit && format === 'text') for (const line of auditSheet(audited)) print(line);
   const failing = failOn !== 'none' && all.some((s) => s.findings.some((f) => LEVEL[f.severity] <= LEVEL[failOn]));
   // --max-warnings: the findings that don't fail the run on their own, counted against a ceiling
   const warnings = all.reduce((n, s) => n + s.findings.filter((f) => failOn === 'none' || LEVEL[f.severity] > LEVEL[failOn]).length, 0);

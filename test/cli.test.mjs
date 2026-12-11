@@ -462,3 +462,18 @@ test('init writes the config and workflow, keeps what is there, and runs a first
     assert.equal(run('init', dir, '--preset', 'nope').status, 2);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('tellsweep audit: the security pass, then the 14-item checklist with files to read', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-audit-'));
+  try {
+    mkdirSync(join(dir, 'routes'));
+    writeFileSync(join(dir, 'routes', 'orders.js'), 'app.post("/signup", async (req, res) => {\n  const { email, role } = req.body;\n  await User.create({ email, role });\n});\napp.get("/orders/:id", async (req, res) => res.json(await Order.findById(req.params.id)));\napplyCoupon(req.body.coupon);\n');
+    const r = spawnSync(process.execPath, [cli, 'audit', dir], { encoding: 'utf8' });
+    assert.match(r.stdout, /role-from-request/);
+    assert.match(r.stdout, /Audit checklist/);
+    assert.match(r.stdout, / 2\. IDOR[^\n]*\[by hand\]\n[^\n]*\n\s+read: [^\n]*routes\/orders\.js/);
+    assert.match(r.stdout, / 7\. Coupon reuse/);
+    assert.match(r.stdout, / 8\. Role escalation at signup\s+\[1 finding above\]/);
+    assert.match(r.stdout, /14\. SQL injection\s+\[rules clean\]/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
