@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.20.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.20.0) - 2026-12-12
+
 - `tellsweep audit` says which languages its rules barely read. Most app security rules know JavaScript, TypeScript
   and Python; a Go repository used to come back "rules clean" on items no rule had looked at. The sheet now opens
   with a line per such language (`Go (32 files): 5 of the 31 app security rules read it`, with that language's own
