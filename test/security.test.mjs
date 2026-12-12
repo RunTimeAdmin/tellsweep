@@ -358,6 +358,14 @@ test('login-no-rate-limit', () => {
   hasNot('server.js', 'app.post("/api/auth/login", async (req, res) => {});', 'login-no-rate-limit', [{ path: 'package.json', text: '{"dependencies":{"@upstash/ratelimit":"1.0.0"}}' }]);
   hasNot('app/api/login/route.ts', 'export async function POST(req) { const { email, password } = await req.json(); await supabase.auth.signInWithPassword({ email, password }); }', 'login-no-rate-limit');
   hasNot('server.js', 'app.get("/login", (req, res) => res.render("login"));', 'login-no-rate-limit');
+  // Go: gin, fiber and net/http routes, and Go's limiters (from tutorial apps such as go-clean-template and simplebank)
+  has('api/route/login_route.go', 'func NewLoginRouter(group *gin.RouterGroup) {\n\tgroup.POST("/login", lc.Login)\n}', 'login-no-rate-limit');
+  has('internal/controller/restapi/v1/router.go', 'authGroup.Post("/login", r.login)', 'login-no-rate-limit');
+  has('cmd/server/main.go', 'mux.HandleFunc("POST /auth/login", h.Login)', 'login-no-rate-limit');
+  hasNot('cmd/server/main.go', 'mux.HandleFunc("POST /auth/login", h.Login)', 'login-no-rate-limit', [{ path: 'go.mod', text: 'module x\nrequire golang.org/x/time v0.5.0\n' }, { path: 'internal/mw/limit.go', text: 'import "golang.org/x/time/rate"\nvar l = rate.NewLimiter(5, 10)' }]);
+  hasNot('api/route/login_route.go', 'group.POST("/login", lc.Login)', 'login-no-rate-limit', [{ path: 'go.mod', text: 'require github.com/didip/tollbooth/v7 v7.0.1' }]);
+  hasNot('api/route/login_test.go', 'group.POST("/login", lc.Login)', 'login-no-rate-limit'); // a test
+  hasNot('api/route/token.go', 'group.POST("/token", lc.Refresh)', 'login-no-rate-limit');
 });
 
 test('admin-route-no-auth', () => {

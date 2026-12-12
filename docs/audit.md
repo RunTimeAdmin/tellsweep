@@ -20,6 +20,12 @@ with a quantity of -3? A regex can't answer that without flooding a real reposit
 items `tellsweep audit` lists files to read, not findings. A clean run means the patterns are absent, not that the app
 is safe.
 
+Most of the rules know the web stacks: JavaScript and TypeScript, Python, and some PHP and Ruby. When a repository
+holds app code in a language they read less (Go, Rust, Java, C#), the sheet says so at the top, with how many of the
+app security rules read it, and an item whose rules never read that language says "rules clean, but none of them read
+Go" instead of "rules clean". Run that language's own scanner too: gosec for Go, Brakeman for Rails, SpotBugs with
+find-sec-bugs for Java and Kotlin, or Semgrep, which covers most of them.
+
 ## The 14 items
 
 | # | Item | tellsweep | Rules | Still yours to check |

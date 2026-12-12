@@ -10,6 +10,18 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- `tellsweep audit` says which languages its rules barely read. Most app security rules know JavaScript, TypeScript
+  and Python; a Go repository used to come back "rules clean" on items no rule had looked at. The sheet now opens
+  with a line per such language (`Go (32 files): 5 of the 31 app security rules read it`, with that language's own
+  scanner to run), and an item marks itself "rules clean, but none of them read Go".
+- `login-no-rate-limit` reads Go: gin, echo, fiber and chi `.POST("/login", ...)`, and net/http or gorilla
+  `HandleFunc("POST /login", ...)`, quiet when the project uses `golang.org/x/time/rate`, tollbooth, httprate or
+  ulule/limiter. On 14 Go projects (four clean-architecture templates and ten well-known Go apps) it found 5 login
+  routes with no limiter, all real, and no false alarms.
+- Fewer false alarms: a page pinned to a fixed size in pixels (`html, body { width: 1200px; height: 630px }`), the
+  kind a script screenshots into a share image, is no longer checked as a served page (viewport, title,
+  description, canonical, og:image).
+
 ## [0.19.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.19.0) - 2026-12-11
 
 - App security: three Supabase rules for the holes behind most "free credits" bugs, all P1 and in item 8 of

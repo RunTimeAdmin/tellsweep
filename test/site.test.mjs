@@ -274,6 +274,15 @@ test('no-viewport', () => {
   has(page('<p>Hi.</p>'), 'no-viewport'); // the test page has a head and no viewport tag
   hasNot(ids([{ path: 'a.html', text: '<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body></body></html>' }]), 'no-viewport');
   hasNot(ids([{ path: 'part.html', text: '<p>A fragment with no head.</p>' }]), 'no-viewport');
+  // a share-image template, pinned to 1200x630 and rendered to PNG by a script, is never served as a page
+  const card = (style) => ids([{ path: 'site/og.html', text: `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Share image</title><style>${style}</style></head><body><h1>Hi</h1></body></html>` }]);
+  for (const id of ['no-viewport', 'no-description', 'no-canonical', 'no-og-image', 'title-length']) {
+    hasNot(card('html, body { width: 1200px; height: 630px; margin: 0; overflow: hidden; }'), id);
+    hasNot(card('/* og */ body{height:630px;width:1200px}'), id);
+  }
+  has(card('body { max-width: 1200px; min-height: 630px; }'), 'no-viewport'); // a capped, growing page is a page
+  has(card('.card { width: 1200px; height: 630px; }'), 'no-viewport'); // a fixed box inside a page is not the page
+  hasNot(ids([{ path: 'og.html', text: '<html><head><title>x</title></head><body style="width:1200px;height:630px"></body></html>' }]), 'no-viewport');
 });
 
 test('paste-blocked', () => {

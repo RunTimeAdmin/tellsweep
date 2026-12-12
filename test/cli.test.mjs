@@ -491,3 +491,17 @@ test('tellsweep audit: the security pass, then the 14-item checklist with files 
     assert.match(r.stdout, /14\. SQL injection\s+\[rules clean\]/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('tellsweep audit: says which languages a clean item\'s rules never read', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-audit-go-'));
+  try {
+    writeFileSync(join(dir, 'main.go'), 'package main\n\nfunc main() {}\n');
+    writeFileSync(join(dir, 'main_test.go'), 'package main\n'); // tests are not app code
+    writeFileSync(join(dir, 'app.js'), 'export const x = 1;\n');
+    const r = spawnSync(process.execPath, [cli, 'audit', dir], { encoding: 'utf8' });
+    assert.match(r.stdout, /Go \(1 file\): \d+ of the \d+ app security rules read it/);
+    assert.match(r.stdout, / 8\. Role escalation at signup\s+\[rules clean, but none of them read Go\]/);
+    assert.match(r.stdout, /14\. SQL injection\s+\[rules clean\]/); // sql-string-built reads Go
+    assert.doesNotMatch(r.stdout, /JavaScript\/TypeScript \(/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

@@ -472,7 +472,7 @@ P2, since 0.18.0. `--fix` leaves it to a person.
 
 A login, OTP or password reset route in a project with no rate limiter or failed-attempt counter anywhere, so a script can guess passwords or every 6-digit code.
 
-Fix: Limit attempts per IP and per account on these routes (express-rate-limit, @upstash/ratelimit, rate-limiter-flexible, slowapi, Flask-Limiter, django-axes), lock or slow an account after repeated failures, and expire OTP codes after a few tries. If the host or a WAF already limits them, waive this with that reason.
+Fix: Limit attempts per IP and per account on these routes (express-rate-limit, @upstash/ratelimit, rate-limiter-flexible, slowapi, Flask-Limiter, django-axes, in Go golang.org/x/time/rate, tollbooth or httprate), lock or slow an account after repeated failures, and expire OTP codes after a few tries. If the host or a WAF already limits them, waive this with that reason.
 
 ### nginx-alias-traversal
 
