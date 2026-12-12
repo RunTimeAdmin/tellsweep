@@ -472,7 +472,7 @@ async function main() {
     const seen = [...new Set(all.flatMap((s) => s.findings.map((f) => f.id)))];
     if (seen.length) { print('\nWhat they mean:'); for (const id of Object.keys(RULES_).filter((k) => seen.includes(k))) print(`  ${id}: ${RULES_[id][1]} ${RULES_[id][2]}`); }
   }
-  if (audit && format === 'text') for (const line of auditSheet(audited)) print(line);
+  if (audit && format === 'text') for (const line of auditSheet(audited, 8, ruleset)) print(line);
   const failing = failOn !== 'none' && all.some((s) => s.findings.some((f) => LEVEL[f.severity] <= LEVEL[failOn]));
   // --max-warnings: the findings that don't fail the run on their own, counted against a ceiling
   const warnings = all.reduce((n, s) => n + s.findings.filter((f) => failOn === 'none' || LEVEL[f.severity] > LEVEL[failOn]).length, 0);

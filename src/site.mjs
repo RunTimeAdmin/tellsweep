@@ -291,6 +291,20 @@ const lifts = (prop, v) => (prop === 'transform' && /\bscale(?:3d)?\(\s*(?:1\.(?
 
 const blank = (s) => s.replace(/[^\n]/g, ' ');
 export const clip = (s) => { const t = String(s).replace(/\s+/g, ' ').trim(); return t.length > 90 ? t.slice(0, 87) + '...' : t; };
+/* a page made to be screenshotted, not served: html or body pinned to a fixed size in pixels (a 1200x630 share
+   image template that a script renders to PNG). Phones, search engines and share cards never see it, so the page
+   frame checks (viewport, title, description, canonical, og:image) leave it alone. */
+export function renderCanvas(text) {
+  const fixed = (decl) => /(?:^|[;\s{])width\s*:\s*\d{3,4}px/i.test(decl) && /(?:^|[;\s{])height\s*:\s*\d{3,4}px/i.test(decl);
+  for (const s of text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)) {
+    for (const r of s[1].replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (r[1].split(',').some((sel) => /^(?:html|body|:root)$/i.test(sel.trim())) && fixed(r[2])) return true;
+    }
+  }
+  const body = /<body\b[^>]*\sstyle\s*=\s*(["'])([^"']*)\1/i.exec(text);
+  return Boolean(body && fixed(body[2]));
+}
+
 export function lineOf(file, at) {
   if (!file.starts) { file.starts = [0]; for (let i = 0; i < file.text.length; i++) if (file.text[i] === '\n') file.starts.push(i + 1); }
   let lo = 0, hi = file.starts.length - 1;
@@ -599,6 +613,7 @@ export function lintSite(files, { root, requireReason = false } = {}) {
   /* the page itself: icons, images and the words a reader sees */
   for (const f of files) {
     if (!/\.html?$/i.test(f.path)) continue;
+    const canvas = renderCanvas(f.text);
     for (const e of EMOJI) {
       if (!f.text.includes(e)) continue;
       const re = new RegExp(`<(?:h[1-6]|button|li)\\b[^>]*>[^<]*${e}|<\\w+\\b[^>]*class=["'][^"']*icon[^"']*["'][^>]*>[^<]*${e}`, 'giu');
@@ -646,7 +661,7 @@ export function lintSite(files, { root, requireReason = false } = {}) {
     for (const m of html.matchAll(/<(button|a)\b[^>]*>\s*(submit|click here|tap here)\s*<\/\1\s*>/gi)) add('vague-button', f, m.index, m[0]);
     for (const m of html.matchAll(/<input\b[^>]*\stype\s*=\s*["']?submit\b[^>]*>/gi)) if (!/\svalue\s*=/i.test(m[0]) || /\svalue\s*=\s*["']?submit["'\s>]/i.test(m[0])) add('vague-button', f, m.index, m[0]);
     const head = /<head\b/i.exec(html);
-    if (head && !/<meta\b[^>]*\sname\s*=\s*["']?viewport\b/i.test(html)) add('no-viewport', f, head.index, head[0]);
+    if (head && !canvas && !/<meta\b[^>]*\sname\s*=\s*["']?viewport\b/i.test(html)) add('no-viewport', f, head.index, head[0]);
     for (const m of html.matchAll(/<meta\b[^>]*\s(?:property|name)\s*=\s*["']?(?:og:image(?::url|:secure_url)?|twitter:image(?::src)?)["'\s][^>]*>/gi)) {
       const c = (attr(m[0], 'content') || '').trim();
       if (c && !/^(?:https?:)?\/\//i.test(c) && !/[{}$%<]/.test(c)) add('relative-og-image', f, m.index, m[0]);
@@ -711,7 +726,7 @@ export function lintSite(files, { root, requireReason = false } = {}) {
       if (!inLabel && !(id && labelled.has(id)) && !['aria-label', 'aria-labelledby', 'title'].some((n) => (attr(tag, n) || '').trim())) add('input-no-label', f, m.index, tag);
     }
     /* the page's frame: doctype, language, charset, title and description (full pages only, not fragments) */
-    if (head || /<html\b/i.test(html)) {
+    if (!canvas && (head || /<html\b/i.test(html))) {
       if (!/^﻿?\s*<!doctype html\b/i.test(html)) add('no-doctype', f, 0, html.slice(0, 60).trim() || '(empty)');
       const root = /<html\b[^>]*>/i.exec(html);
       if (root && !(attr(root[0], 'lang') || '').trim()) add('no-lang', f, root.index, root[0]);

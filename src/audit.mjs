@@ -53,12 +53,41 @@ export const CHECKLIST = [
     ask: 'Do the rules come back clean? Raw queries in an ORM (queryRawUnsafe, .raw(), extra(), text()) and dynamic ORDER BY or column names need a look too.' },
 ];
 
-/* the audit sheet for the scanned targets: [{ files, findings }] as the CLI keeps them */
-export function auditSheet(scanned, max = 8) {
+// app code by language, to say which languages a checklist item's rules never read. Most security rules know the
+// web stacks (JS and TS, Python, some PHP and Ruby); a Go or Rust app that comes back "rules clean" was mostly not looked at.
+export const LANGUAGES = [
+  ['JavaScript/TypeScript', /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/i, 'x.js'], ['Python', /\.py$/i, 'x.py'], ['Go', /\.go$/i, 'x.go'],
+  ['Rust', /\.rs$/i, 'x.rs'], ['Java', /\.java$/i, 'x.java'], ['Kotlin', /\.kts?$/i, 'x.kt'], ['C#', /\.cs$/i, 'x.cs'],
+  ['Ruby', /\.rb$/i, 'x.rb'], ['PHP', /\.php$/i, 'x.php'], ['Swift', /\.swift$/i, 'x.swift'], ['Elixir', /\.exs?$/i, 'x.ex'],
+  ['Scala', /\.scala$/i, 'x.scala'], ['Dart', /\.dart$/i, 'x.dart'], ['C/C++', /\.(?:c|cc|cpp|cxx|h|hpp)$/i, 'x.c'],
+];
+
+// the language's own security scanner, for the code the rules here do not read
+const SCANNER = { Go: 'gosec', Ruby: 'Brakeman', Java: 'SpotBugs with find-sec-bugs', Kotlin: 'SpotBugs with find-sec-bugs', PHP: 'Psalm\'s taint analysis', Rust: 'cargo audit', 'C#': 'Security Code Scan' };
+
+/* the languages a scan holds app code in: [{ name, count, probe }], tests, docs and vendored code left out */
+export function languagesOf(scanned) {
+  const paths = scanned.flatMap((s) => (s.files.tree || s.files).map((f) => f.path)).filter((p) => !NOT_APP.test(p));
+  return LANGUAGES.map(([name, re, probe]) => ({ name, probe, count: paths.filter((p) => re.test(p)).length })).filter((l) => l.count);
+}
+
+/* the audit sheet for the scanned targets: [{ files, findings }] as the CLI keeps them. rules: the file rules that
+   ran, so an item can say which of the scan's languages none of its rules read */
+export function auditSheet(scanned, max = 8, rules = []) {
   const findings = scanned.flatMap((s) => s.findings), lines = ['', 'Audit checklist (tellsweep audit; docs/audit.md explains each item)'];
+  const langs = languagesOf(scanned), byId = new Map(rules.map((r) => [r.id, r]));
+  const reads = (ids, probe) => ids.some((id) => byId.get(id)?.files?.test(probe) && !byId.get(id).pathOnly);
+  const codeRules = rules.filter((r) => r.category === 'security' && r.files && !r.pathOnly);
+  const best = Math.max(0, ...langs.map((l) => codeRules.filter((r) => r.files.test(l.probe)).length));
+  for (const l of langs) {
+    const n = codeRules.filter((r) => r.files.test(l.probe)).length;
+    if (n < best) lines.push(`  ${l.name} (${l.count} file${l.count === 1 ? '' : 's'}): ${n} of the ${codeRules.length} app security rules read it, so a clean item below says little about that code.${SCANNER[l.name] ? ` Run ${SCANNER[l.name]} too.` : ''}`);
+  }
   for (const item of CHECKLIST) {
     const hits = findings.filter((f) => item.rules.includes(f.id));
-    const status = !item.rules.length ? 'by hand' : hits.length ? `${hits.length} finding${hits.length === 1 ? '' : 's'} above` : 'rules clean';
+    // a language none of the item's rules read; an item whose rules read no code at all (file names, settings) is left as it is
+    const unread = item.rules.length && langs.some((l) => reads(item.rules, l.probe)) ? langs.filter((l) => !reads(item.rules, l.probe)).map((l) => l.name) : [];
+    const status = !item.rules.length ? 'by hand' : hits.length ? `${hits.length} finding${hits.length === 1 ? '' : 's'} above` : unread.length ? `rules clean, but none of them read ${unread.join(' or ')}` : 'rules clean';
     lines.push('', `${String(item.n).padStart(2)}. ${item.title}  [${status}]`);
     if (item.rules.length) lines.push(`    rules: ${item.rules.join(', ')}`);
     lines.push(`    check: ${item.ask}`);
