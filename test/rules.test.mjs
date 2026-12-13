@@ -369,6 +369,9 @@ test('prose-ai-phrases', () => {
   hasNot('bench/results.md', 'Harness reused as-is. The harness supports Sonnet. Each harness run took a minute.', 'prose-ai-phrases');
   has('README.md', 'Harness the power of logs. We unlock speed. A seamless way to ship.', 'prose-ai-phrases');
   has('post.md', 'The question isn\'t the model. It\'s the eval.\n\nHere\'s the thing: experts agree it works.\n', 'prose-ai-phrases');
+  has('post.md', 'This is huge. Studies show it works.\n\nNot a tool. Not a toy. A platform, highlighting the team\'s commitment to speed.\n', 'prose-ai-phrases');
+  has('post.md', 'I\'ll be honest: the key point is reach. The launch solidifies its position in a rich, multifaceted market.\n', 'prose-ai-phrases');
+  hasNot('README.md', 'Not all fields are required. Not every request needs a token. Studies show nothing here.\n', 'prose-ai-phrases');
   has('post.md', 'Plot twist: it was cached.\n\nThink about it: what nobody tells you is simple.\n', 'prose-ai-phrases');
   hasNot('docs/forms.md', 'This is not a limitation of FastAPI, it\'s part of the HTTP protocol.\n', 'prose-ai-phrases');
   has('post.md', 'Without further ado, the setup.\n\nThe release marks a step in the right direction, setting the stage for 2.0.\n', 'prose-ai-phrases');
