@@ -10,6 +10,11 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- A second agent skill, [skills/tellsweep-rewrite/SKILL.md](skills/tellsweep-rewrite/SKILL.md): a coding agent runs
+  `tellsweep --json`, rewrites the flagged prose, chat leftovers, comment wording and site copy in the writer's voice,
+  then re-runs tellsweep until those findings are gone. It leaves stub and placeholder findings for a person, since
+  rewording them would hide unfinished work. The CLI is unchanged: `--fix` still only deletes debris.
+
 ## [0.20.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.20.0) - 2026-12-12
 
 - `tellsweep audit` says which languages its rules barely read. Most app security rules know JavaScript, TypeScript
