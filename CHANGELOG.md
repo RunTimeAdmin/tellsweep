@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.21.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.21.0) - 2026-12-13
+
 - `prose-ai-phrases` reads the rest of no-ai-slop's list: tapestry, "this is huge", "studies show", "many argue",
   "I'll be honest", "the key point is", "solidifies its position", "Not a X. Not a Y." and the like (17 forms). Each
   is absent from the 21 human releases; the ones human docs use (robust, utilize, foster, "when it comes to") stay out.
