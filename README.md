@@ -110,6 +110,16 @@ See [Sharing settings](docs/usage.md#sharing-settings-with-your-team).
 To keep something on purpose, add a comment: `/* tellsweep-ok gradient-text: the house neon fade */`. Team rules
 go in a folder of `.mjs` files passed with `--rules`. Both are in [docs/usage.md](docs/usage.md).
 
+### Rewrite what it flags
+
+`--fix` only deletes debris; it never rewrites your copy. For the stock phrases, dash clusters and headings it
+reports, [skills/tellsweep-rewrite/SKILL.md](skills/tellsweep-rewrite/SKILL.md) hands the job to a coding agent.
+Copy the folder into `.claude/skills/` for Claude Code, or paste it as a prompt into any other agent. The agent runs
+`tellsweep --json`, rewrites only the flagged lines in the writer's voice (no new facts, no swapping one stock word
+for its cousin), checks the paragraphs it touched for the tells no pattern sees (contrast framing, synonym cycling,
+even rhythm), then runs tellsweep again until those findings are gone. It runs on your own agent; tellsweep itself
+still calls no model and sends nothing anywhere.
+
 ### What it reads
 
 Markdown and text, the comments in code files, config and agent files, `.html`/`.css` files, the Tailwind classes
