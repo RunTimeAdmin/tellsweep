@@ -1,6 +1,6 @@
 # Changelog
 
-<!-- tellsweep-ok-file ai-self-reference chat-preamble chat-signoff chatgpt-citation: release notes quote the tells each rule catches -->
+<!-- tellsweep-ok-file ai-self-reference chat-preamble chat-signoff chatgpt-citation prose-ai-phrases: release notes quote the tells each rule catches -->
 
 Every release of tellsweep, newest first. Rule counts are the tell rules for code, docs, repos and agent files;
 the 115 site rules for HTML and CSS have been there since 0.1.0, and 0.15.0 adds 8 launch checks. The full list is in [docs/rules.md](docs/rules.md).
@@ -9,6 +9,10 @@ Add a line under Unreleased with each change people will notice. `npm version` t
 release's (scripts/sync-version.mjs).
 
 ## Unreleased
+
+- `prose-ai-phrases` reads the rest of no-ai-slop's list: tapestry, "this is huge", "studies show", "many argue",
+  "I'll be honest", "the key point is", "solidifies its position", "Not a X. Not a Y." and the like (17 forms). Each
+  is absent from the 21 human releases; the ones human docs use (robust, utilize, foster, "when it comes to") stay out.
 
 ## [0.20.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.20.0) - 2026-12-12
 
