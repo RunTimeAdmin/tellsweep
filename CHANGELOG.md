@@ -10,6 +10,31 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+Fixes from an outside security review of 0.21.0:
+
+- `--fix` no longer writes through a `.gitignore` that is a symbolic link. A repository could commit `.gitignore` as
+  a link to a file outside itself, and `--fix` appended its ignore lines to that file. It now leaves the link alone
+  and says which lines to add by hand. A linked `.tellsweepignore` or `robots.txt` is no longer read, and
+  `tellsweep init` no longer writes through a link (even one that points at nothing yet).
+- No snippet prints a key in full. `secret-in-log` and `jwt-no-expiry` quoted the call as written, so
+  `console.log("using", apiKey, "sk_live_...")` put the key in the report and the CI log. They now show long
+  space-free strings as `"…"`, and every rule's snippet has vendor-format keys masked the way `secret-in-code`
+  masks them. Baselines that recorded those snippets see them as new findings once.
+- HTML and CSS files over 2 MB are skipped and named on stderr. A 16 MB page took seconds and wrote a 150 MB SARIF
+  file. `--max-file-size <MB>` raises the cap (and sets the 1 MB cap on other files).
+- `--preset security` and `tellsweep audit` fail on P1 by default. The app security rules are all P1 or P2, so the
+  P0 default passed a run that reported string-built SQL. A `--fail-on` or `failOn` you set still wins, and
+  `tellsweep init --preset security` writes `"failOn": "P1"`.
+- The Action has a `no-config` input, so a pull request can't loosen its own check by editing `.tellsweeprc.json`.
+  docs/usage.md says what a pull request can still change and how to keep the gate in your hands.
+- Node.js 22 or later. 18 and 20 no longer get security fixes from the Node.js project; CI tests 22, 24 and 26.
+- `bench/corpus.mjs --check` also fails when a tell rule that fired on the human corpus stops finding anything, lists
+  rules that find less, and says when the results file came from another version. The benchmark numbers in the
+  README and docs are rerun at 0.21.0.
+- A release workflow publishes to npm with a provenance statement and creates the GitHub Release from this file,
+  with the tarball and its SHA-256. Workflow actions are pinned to commits and kept current by Dependabot.
+  SECURITY.md lists supported versions and the disclosure process.
+
 ## [0.21.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.21.0) - 2026-12-13
 
 - `prose-ai-phrases` reads the rest of no-ai-slop's list: tapestry, "this is huge", "studies show", "many argue",

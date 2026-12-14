@@ -3,7 +3,8 @@
 Can tellsweep tell a malicious agent skill from a normal one? And how does it compare with the free scanners built
 for exactly that job? This page has the numbers, how they were made, and what they don't prove.
 
-Last run: December 2026, tellsweep 0.13.0 (unreleased at the time), MalSkills commit `46d60f0`.
+Last run: December 2026, tellsweep 0.21.0 (first run on 0.13.0, same result), MalSkills commit `46d60f0`. The other
+scanners' rows are from their first run and were not rerun.
 
 ## The result
 
@@ -12,7 +13,7 @@ high severity or above (tellsweep: P1 or above from its agent-security rules).
 
 | Scanner | Version | Malicious caught | Benign flagged | Precision | Recall |
 |---|---|---|---|---|---|
-| tellsweep | 0.13.0 | 87 of 100 | 0 of 100 | 100% | 87% |
+| tellsweep | 0.21.0 | 87 of 100 | 0 of 100 | 100% | 87% |
 | Cisco AI Skill Scanner (default analyzers) | 2.3.3 | 63 of 100 | 14 of 100 | 82% | 63% |
 | Cisco AI Skill Scanner (with `--use-behavioral`) | 2.3.3 | 63 of 100 | 14 of 100 | 82% | 63% |
 | Piton | 0.5.5 | 5 of 100 | 5 of 100 | 50% | 5% |

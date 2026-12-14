@@ -43,7 +43,7 @@ Useful? A ⭐ on GitHub helps other people find it.
 That's 40 rules for repos, docs and agent files, 123 for sites (launch checks included), and 31 app security rules
 that run with `--preset security`. [docs/what-it-catches.md](docs/what-it-catches.md) has a line and an example for
 each; [docs/rules.md](docs/rules.md) is the full index. It is not an AI detector (no probability scores, only findings
-you can check), and the security preset is a first pass, not an audit. No dependencies, Node 18 or later, and it
+you can check), and the security preset is a first pass, not an audit. No dependencies, Node 22 or later, and it
 sends nothing over the network.
 
 ## Run it
@@ -67,7 +67,7 @@ Each finding has a severity:
 | P1 | Should fix: committed tool files, agent settings that skip prompts, the stock AI site look | No |
 | P2 | Nice to fix: style tells such as stock phrases or section-label comments | No |
 
-Exit code 1 when a finding reaches the `--fail-on` level (P0 unless you say otherwise), 2 when it couldn't check
+Exit code 1 when a finding reaches the `--fail-on` level (P0 unless you say otherwise, P1 with `--preset security`), 2 when it couldn't check
 (a mistake in the command or config, or a folder it can't read), 0 otherwise. Every option, the report formats
 (JSON, SARIF, JUnit, GitHub annotations) and how to adopt it on an old repo with a baseline are in
 [docs/usage.md](docs/usage.md).
@@ -131,9 +131,9 @@ accessibility and search checks, which need a whole page. Details in [docs/usage
 
 - **It catches what it should.** 40 before-and-after samples: every "before" is caught, every "after" comes back
   clean, and `--fix` turns one into the other where it applies.
-- **It doesn't cry wolf.** Over 13,263 files from 21 releases tagged before 2022 (Django, Rails, Laravel, OkHttp,
-  Phoenix and more), the repo and prose rules report 97 findings, none P0. 61 are real mistakes a person made, 36
-  are false alarms, and all but two of those are P2. CI fails if any rule fires more often.
+- **It doesn't cry wolf.** Over 13,317 files from 21 releases tagged before 2022 (Django, Rails, Laravel, OkHttp,
+  Phoenix and more), the repo and prose rules report 94 findings, none P0. 61 are real mistakes a person made, 33
+  are false alarms, and all but two of those are P2. CI fails if any rule fires more often, or stops firing.
 - **It fires on AI-built code.** 166 of 200 public repos with an AI-builder marker trip at least one tell rule,
   against 9 of the 21 human releases.
 - **It catches malicious agent skills.** On 200 labeled skills from MalSkills it flags 87 of 100 malicious ones and

@@ -3,7 +3,7 @@
 // Writes .tellsweeprc.json and .github/workflows/tellsweep.yml (the second only in a git checkout), never over a
 // file that is already there, then runs a first check and says what to do next. Exit 0 when it set things up, 2
 // for a usage mistake.
-import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync, lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { PRESETS } from './presets.mjs';
@@ -22,10 +22,10 @@ jobs:
   tellsweep:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0          # changed-only compares the pull request with its base branch
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - uses: RunTimeAdmin/tellsweep@v${v}
@@ -37,7 +37,7 @@ jobs:
 export function config(preset) {
   return JSON.stringify({
     $schema: 'https://raw.githubusercontent.com/RunTimeAdmin/tellsweep/main/.tellsweeprc.schema.json',
-    failOn: 'P0',
+    failOn: preset === 'security' ? 'P1' : 'P0', // the security rules are P1 and P2: P0 would pass them all
     ...(preset && { preset }),
     ignore: [],
   }, null, 2) + '\n';
@@ -59,7 +59,11 @@ export function init(args, { cli, log = console.log, error = console.error } = {
   const wrote = [], kept = [];
   const put = (rel, text) => {
     const path = join(dir, rel);
-    if (existsSync(path)) { kept.push(rel); return; }
+    // a link (even one that points nowhere yet) counts as there: writing through it would reach a file outside
+    // the folder, and so would a link among the folders on the way
+    const linked = (p) => { try { return lstatSync(p).isSymbolicLink(); } catch { return false; } };
+    const parts = rel.split('/');
+    if (existsSync(path) || parts.some((_, i) => linked(join(dir, ...parts.slice(0, i + 1))))) { kept.push(rel); return; }
     mkdirSync(join(path, '..'), { recursive: true });
     writeFileSync(path, text); wrote.push(rel);
   };

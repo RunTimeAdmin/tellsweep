@@ -49,6 +49,12 @@ export function calls(text, name) {
   return out;
 }
 
+/* a call's text for a snippet, with each long, space-free string literal shown as "…": a rule that quotes a call
+   because of what it passes (a secret to a logger, a signing key to jwt.sign) shouldn't print the value itself.
+   Short strings, ones with spaces ("token set:", "Request failed") and environment variable names (OPENAI_API_KEY)
+   stay, since they say what the call is. */
+export const literalsMasked = (text) => text.replace(/(["'`])([^\s"'`\\$]{8,})\1/g, (s, q, body) => (/^[A-Z][A-Z0-9_]*$/.test(body) ? s : `${q}…${q}`));
+
 /* the text with the insides of plain string literals blanked; template interpolations (${...}) and Python f-string
    fields ({...}) stay, since that is code */
 export function stringsBlanked(text) {

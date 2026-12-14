@@ -8,15 +8,16 @@ Every option, CI setup, shared settings, your own rules and waivers. The [README
 
 | Option | What it does |
 |---|---|
-| `--fix` | Removes debris: chat preambles and sign-off lines, ChatGPT citation markers, comments written to the chat, box-drawing banners (the section name stays). Committed AI-tool, backup (`.bak`, `.orig`) and `.env` files are untracked and added to `.gitignore`, never deleted. Copy and design are never touched |
+| `--fix` | Removes debris: chat preambles and sign-off lines, ChatGPT citation markers, comments written to the chat, box-drawing banners (the section name stays). Committed AI-tool, backup (`.bak`, `.orig`) and `.env` files are untracked and added to `.gitignore`, never deleted. Copy and design are never touched. A `.gitignore` that is a symbolic link is left alone, since writing through it would change a file outside the repository |
 | `--dry-run` | With `--fix`: say what would change, change nothing |
-| `--fail-on P0\|P1\|P2\|none` | Exit 1 on a finding at this level or worse. Default `P0` |
+| `--fail-on P0\|P1\|P2\|none` | Exit 1 on a finding at this level or worse. Default `P0`; `P1` with `--preset security` and `tellsweep audit` |
 | `--preset agent\|site\|launch\|security` | Run one part of tellsweep. `agent`: pasted chat, AI tool and backup files, keys, MCP and agent settings, code leftovers. `site`: the HTML and CSS checks. `launch`: a website's pre-launch checklist ([launch.md](launch.md)). `security`: an app security pass ([security.md](security.md)). Default: everything but the app security rules, which only `security` (or naming one in the config) turns on |
 | `--format text\|json\|github\|sarif\|junit` | `github` prints annotations that show on a pull request's lines. `sarif` is for GitHub code scanning and other dashboards. `junit` is the test-report XML that GitLab, Jenkins, Azure Pipelines and CircleCI show: a finding at the `--fail-on` level is a failed test, one below it passes with its text attached. `--json` is short for `--format json` |
 | `--changed <ref>` | Report only lines changed since a branch, tag or commit (from where it forked off), plus uncommitted work and new files. The way to adopt tellsweep on an old repository without a wall of findings |
 | `--write-baseline <file>` | Record today's findings in a baseline file, all but P0. Commit it |
 | `--baseline <file>` | Leave out findings the baseline already has, so CI fails only on new ones. Findings match by rule, file and text, not line number, so moving code around doesn't make them new. P0 findings always show. Run with the same path you wrote the baseline with |
 | `--output <file>` | Write the report to a file instead of the screen, in whichever `--format` you chose. Saves fighting with shell redirection on Windows |
+| `--max-file-size <MB>` | Skip files bigger than this. The default is 2 MB for HTML and CSS, and a page skipped that way is named on stderr so it doesn't pass unnoticed; other files over 1 MB are taken to be generated and skipped quietly. Raise it for a page that really is that big |
 | `--max-warnings <n>` | Also exit 1 when more than `n` findings sit below the `--fail-on` level (with `--fail-on none`, every finding counts). Set it to today's count and lower it as you clean up, so the number can only go down |
 | `--config <file>` / `--no-config` | Read settings from another file than `./.tellsweeprc.json`, or from none. See [Sharing settings](#sharing-settings-with-your-team) |
 | `--quiet` (`-q`) | Only the findings: no headers, counts or "What they mean" |
@@ -50,16 +51,39 @@ other, and `--fix` keeps them that way. Run the tests with `node --test`.
     # preset: agent                          # only AI leftovers, agent and MCP settings; or site, launch, security
 ```
 
-The Action runs on the runner's own Node (18 or later; GitHub's hosted runners have it). On a self-hosted runner
+The Action runs on the runner's own Node (22 or later; GitHub's hosted runners have it). On a self-hosted runner
 without Node, add `actions/setup-node` first.
 
-Leave `fail-on` out to use the `failOn` in your `.tellsweeprc.json` (or P0 if there is none). In a monorepo, run
+Leave `fail-on` out to use the `failOn` in your `.tellsweeprc.json` (or P0 if there is none). With
+`preset: security` the default is P1 instead, since every app security rule is P1 or P2 and a P0 gate would pass
+them all; set `fail-on: P0` to keep the old behavior. In a monorepo, run
 the step once per package, with that package's folder as `path` and its own file as `config`; paths in a config
 file are read from the folder it sits in.
 
 `changed-only` and `baseline` are two ways to adopt tellsweep on an old repository. `changed-only` looks at the
 lines a pull request touches. A baseline looks at the whole repo but forgives what was there when you wrote it,
 which also covers whole-file findings such as committed tool files.
+
+To pin the Action to a commit rather than a tag, use the commit the release tag points to
+(`git ls-remote https://github.com/RunTimeAdmin/tellsweep refs/tags/v0.21.0`) and keep the tag in a comment:
+`uses: RunTimeAdmin/tellsweep@<commit> # v0.21.0`. A tag can be moved; a commit can't.
+
+### What a pull request can change about its own check
+
+tellsweep reads its settings from the repository it checks, so a pull request can change them: a
+`.tellsweeprc.json` that turns a rule off or ignores a folder, a `.tellsweepignore` line, a new baseline file, or a
+`tellsweep-ok` comment above the finding. `--require-reason` only asks a waiver to say why; it doesn't make anyone
+approve it. That is how most linters work, but it matters when the check is a gate on code you didn't write.
+
+Two ways to keep the gate in your hands:
+
+- Set `no-config: true` on the Action and give the settings you need as inputs. The pull request's
+  `.tellsweeprc.json` is then ignored. `.tellsweepignore` and waivers still count.
+- Or keep the config and list `.tellsweeprc.json`, `.tellsweepignore` and your baseline file in CODEOWNERS, with
+  branch protection that requires a code owner's review, so a change to them needs your approval.
+
+Either way, read new `tellsweep-ok` comments in review the way you would read a disabled test. P0 findings are
+never hidden by a baseline.
 
 For GitHub code scanning, write SARIF and upload it. The upload step needs `security-events: write` in the job's
 `permissions`:

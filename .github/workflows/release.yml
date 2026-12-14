@@ -1,0 +1,57 @@
+# Publishes a release when a version tag (v1.2.3) is pushed: tests, then npm with a provenance statement that ties
+# the package to this workflow run and commit, then a GitHub Release with the CHANGELOG section, the tarball and its
+# SHA-256. A version already on npm (published by hand) is skipped, and so is a Release that already exists, so
+# running it after a manual publish only fills in what is missing.
+#
+# npm needs a one-time setup before the publish step works: either a trusted publisher on npmjs.com (package
+# settings > Trusted publishing > GitHub Actions, repository RunTimeAdmin/tellsweep, workflow release.yml), which
+# needs no token, or an automation token saved as the NPM_TOKEN repository secret.
+name: release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the GitHub Release
+      id-token: write   # npm provenance and trusted publishing
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Check the tag matches package.json
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then echo "tag $GITHUB_REF_NAME but package.json says $version"; exit 1; fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - run: node --test
+      - run: node bench/samples.mjs
+      - name: Pack
+        run: |
+          npm pack
+          sha256sum "tellsweep-$VERSION.tgz" > "tellsweep-$VERSION.tgz.sha256"
+          node scripts/release-notes.mjs "$VERSION" > notes.md
+      - name: Publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if npm view "tellsweep@$VERSION" version >/dev/null 2>&1; then echo "tellsweep $VERSION is already on npm"; exit 0; fi
+          npm install -g npm@latest   # trusted publishing needs npm 11.5.1 or later
+          npm publish "tellsweep-$VERSION.tgz" --provenance --access public
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" "tellsweep-$VERSION.tgz" "tellsweep-$VERSION.tgz.sha256" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag \
+              "tellsweep-$VERSION.tgz" "tellsweep-$VERSION.tgz.sha256"
+          fi

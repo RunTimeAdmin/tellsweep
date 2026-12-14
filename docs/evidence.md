@@ -64,36 +64,36 @@ Swift, Scala, Elixir, Lua, Dart and C.
 
 | Project | Release | Files read | Tell findings | Site findings |
 |---|---|---|---|---|
-| Django | 3.2 | 3,774 | 4 | 382 |
-| Flask | 2.0.1 | 213 | 0 | 4 |
-| Requests | 2.26.0 | 71 | 1 | 15 |
-| Express | 4.17.1 | 186 | 0 | 19 |
-| Vue | 2.6.14 | 535 | 1 | 146 |
-| Commander.js | 8.0.0 | 148 | 0 | 0 |
-| Cobra | 1.2.1 | 73 | 0 | 0 |
-| ripgrep | 13.0.0 | 123 | 0 | 0 |
-| Laravel | 8.40.0 | 1,693 | 0 | 4 |
-| Rails | 6.1.4 | 3,271 | 13 | 83 |
-| Sinatra | 2.1.0 | 182 | 1 | 0 |
-| Newtonsoft.Json | 13.0.1 | 959 | 0 | 0 |
-| OkHttp | 4.9.1 | 464 | 9 | 5 |
-| Gson | 2.8.9 | 245 | 0 | 0 |
-| Alamofire | 5.4.4 | 424 | 55 | 13,772 |
-| scopt | 4.0.1 | 49 | 0 | 0 |
-| Phoenix | 1.5.9 | 299 | 2 | 9 |
-| LuaRocks | 3.7.0 | 168 | 0 | 0 |
-| Dart http | 0.13.3 | 52 | 0 | 0 |
-| jq | 1.6 | 65 | 0 | 0 |
-| Bootstrap | 4.6.0 | 269 | 11 | 569 |
+| Django | 3.2 | 3,775 | 4 | 380 |
+| Flask | 2.0.1 | 216 | 0 | 2 |
+| Requests | 2.26.0 | 73 | 1 | 13 |
+| Express | 4.17.1 | 187 | 0 | 17 |
+| Vue | 2.6.14 | 536 | 1 | 144 |
+| Commander.js | 8.0.0 | 149 | 0 | 0 |
+| Cobra | 1.2.1 | 75 | 0 | 0 |
+| ripgrep | 13.0.0 | 128 | 0 | 0 |
+| Laravel | 8.40.0 | 1,694 | 0 | 4 |
+| Rails | 6.1.4 | 3,281 | 10 | 81 |
+| Sinatra | 2.1.0 | 188 | 1 | 0 |
+| Newtonsoft.Json | 13.0.1 | 960 | 0 | 0 |
+| OkHttp | 4.9.1 | 465 | 7 | 5 |
+| Gson | 2.8.9 | 247 | 0 | 0 |
+| Alamofire | 5.4.4 | 427 | 55 | 13,770 |
+| scopt | 4.0.1 | 50 | 0 | 0 |
+| Phoenix | 1.5.9 | 301 | 2 | 9 |
+| LuaRocks | 3.7.0 | 170 | 0 | 0 |
+| Dart http | 0.13.3 | 53 | 0 | 0 |
+| jq | 1.6 | 72 | 0 | 0 |
+| Bootstrap | 4.6.0 | 270 | 13 | 567 |
 
-Across 13,263 files, the 39 tell rules report 97 findings. None is P0. 61 are real problems a person made: 58 real
+Across 13,317 files, the 40 tell rules report 94 findings (tellsweep 0.21.0, December 2026). None is P0. 61 are real problems a person made: 58 real
 home-folder paths (`local-path-leak`, 50 of them in Alamofire's generated docset), two undeclared Python imports and
-one undeclared JavaScript import. 36 are false alarms, all but two at P2: AI-favored words like "seamlessly" in the
+one undeclared JavaScript import. 33 are false alarms, all but two at P2: AI-favored words like "seamlessly" in the
 Rails guides, Bootstrap's hand-drawn `Constants` banners, an emoji checkbox list in OkHttp's docs. The two P1 false
 alarms are `chat-signoff` on a friendly sentence in Sinatra and in a Phoenix guide. [docs/precision.md](precision.md)
 has the count for every rule, what each finding was, and the false alarms we fixed and the ones we kept.
 
-The site rules report 15,008 findings, 13,772 of them in Alamofire's generated API docs and most of the rest in
+The site rules report 14,992 findings, 13,770 of them in Alamofire's generated API docs and most of the rest in
 Django's admin. They check HTML and CSS quality (missing labels, straight quotes, no meta description)
 as well as the stock AI look. Most of those findings are real problems in hand-written or generated pages. The look
 rules are signals, not proof that a page was generated: human designers use tracked caps and `transition: all` too.

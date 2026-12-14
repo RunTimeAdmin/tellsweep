@@ -5,7 +5,10 @@
 //
 //   node bench/corpus.mjs            clone the releases in bench/corpus.json (shallow, once) and print the results
 //   node bench/corpus.mjs --write    also save them to bench/corpus-results.json
-//   node bench/corpus.mjs --check    exit 1 if any tell rule fires more often than bench/corpus-results.json says
+//   node bench/corpus.mjs --check    exit 1 if any tell rule fires more often than bench/corpus-results.json says,
+//                                    or a rule that fired there has gone silent (a broken rule passes a
+//                                    false-alarm check, so it is caught here); fewer findings are listed, and a
+//                                    results file from another version gets a note to run --write
 //
 // Clones go to bench/.cache, or to $TELLSWEEP_BENCH_CACHE. Needs git and network the first time.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -64,6 +67,11 @@ if (args.has('--check')) {
   const count = (list) => list.reduce((m, t) => m.set(t.id, (m.get(t.id) || 0) + 1), new Map());
   const was = count(saved.tells), now = count(tellHits), worse = [];
   for (const [id, n] of now) if (n > (was.get(id) || 0)) worse.push(`${id}: ${was.get(id) || 0} -> ${n}`);
+  const silent = [...was].filter(([id]) => !now.has(id)).map(([id, n]) => `${id}: ${n} -> 0`);
+  const fewer = [...was].filter(([id, n]) => now.has(id) && now.get(id) < n).map(([id, n]) => `${id}: ${n} -> ${now.get(id)}`);
   if (worse.length) { console.error(`\nTell rules fire more often on human code than before:\n  ${worse.join('\n  ')}`); process.exitCode = 1; }
   else console.error('\nNo tell rule fires more often than in bench/corpus-results.json.');
+  if (silent.length) { console.error(`\nTell rules that fired here before and now find nothing (a rule that stopped working, or a fix: if a fix, run --write):\n  ${silent.join('\n  ')}`); process.exitCode = 1; }
+  if (fewer.length) console.error(`\nFewer findings than recorded (fine if a rule got more careful; run --write to record it):\n  ${fewer.join('\n  ')}`);
+  if (saved.tellsweep !== result.tellsweep) console.error(`\nbench/corpus-results.json was written by tellsweep ${saved.tellsweep}; this is ${result.tellsweep}. Run node bench/corpus.mjs --write and update the numbers in README.md and docs/precision.md.`);
 }

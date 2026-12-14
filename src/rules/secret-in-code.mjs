@@ -40,6 +40,10 @@ const serviceRole = (jwt) => {
 
 const mask = (s) => (s.startsWith('-----') ? s : `${s.slice(0, 8)}... (${s.length} characters)`);
 
+/* text with every key in the formats above masked, for any rule's snippet: src/engine.mjs runs each finding's
+   snippet through it, so a rule that quotes a line (secret-in-log, jwt-no-expiry) can't print a key in full */
+export const maskSecrets = (text) => FORMATS.reduce((t, [kind, re]) => (kind === 'private key' ? t : t.replace(re, mask)), text);
+
 export default {
   id: 'secret-in-code',
   severity: 'P0',
