@@ -134,11 +134,12 @@ accessibility and search checks, which need a whole page. Details in [docs/usage
 - **It doesn't cry wolf.** Over 13,317 files from 21 releases tagged before 2022 (Django, Rails, Laravel, OkHttp,
   Phoenix and more), the repo and prose rules report 94 findings, none P0. 61 are real mistakes a person made, 33
   are false alarms, and all but two of those are P2. CI fails if any rule fires more often, or stops firing.
-- **It fires on AI-built code.** 166 of 200 public repos with an AI-builder marker trip at least one tell rule,
+- **It fires on AI-built code.** 167 of 200 public repos with an AI-builder marker trip at least one tell rule,
   against 9 of the 21 human releases.
 - **It catches malicious agent skills.** On 200 labeled skills from MalSkills it flags 87 of 100 malicious ones and
   0 of 100 benign ones. Read the caveats: it was tuned on skills from the same campaigns.
 
+All four were run with tellsweep 0.21.0 in December 2026; each results file in `bench/` records its version.
 The tables, the method and the ideas that were tested and left out: [docs/evidence.md](docs/evidence.md),
 [docs/precision.md](docs/precision.md), [docs/ai-sample.md](docs/ai-sample.md) and
 [docs/agent-benchmark.md](docs/agent-benchmark.md), which compares tellsweep with Cisco's skill scanner and Piton.
