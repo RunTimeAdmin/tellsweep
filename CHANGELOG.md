@@ -10,6 +10,23 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+Ways to review what tellsweep found, and what it changed:
+
+- `--format markdown` prints a summary a person can read: counts by level, a table of the rules found with links to
+  their docs, the first 20 findings and, with `--baseline`, how many are new. `--summary-output <file>` adds the
+  same summary to a file while the main report prints as before; it appends, so it can point at
+  `$GITHUB_STEP_SUMMARY`. The Action's new `summary: true` input does that. Snippets and file names sit in code
+  spans, so a scanned file can't put links, images or HTML on the page.
+- Waivers can name an owner and a date to look again: `tellsweep-ok <rule>: <why>; owner=@team expires=2027-03-31`.
+  After that day (UTC) the waiver keeps nothing, and a new `waiver-expired` finding (P1) points at it, with or
+  without `--require-reason`. A date that isn't `YYYY-MM-DD` counts as passed. Both fields are optional, are left
+  out of the reason, and change nothing for waivers that don't use them.
+- `--list-waivers` lists every waiver in the folders: file, line, rules, reason, owner, date and whether it has
+  expired. `--format json` for a script. It checks nothing else and exits 0.
+- `--fix --diff` shows each change `--fix` makes as a unified diff before the report, `.gitignore` lines included;
+  with `--dry-run` nothing is written. Each file's diff stops at 200 lines and says so. With `--format json` each
+  target gets a `diffs` list. The diff is worked out in tellsweep, so a folder that isn't a git checkout gets one too.
+
 ## [0.22.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.22.0) - 2026-12-14
 
 Fixes from an outside security review of 0.21.0:

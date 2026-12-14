@@ -108,3 +108,66 @@ export function junit(scans, rules, failOn = 'P0') {
     '</testsuites>',
   ].join('\n') + '\n';
 }
+
+/* Markdown text: escapes what Markdown or HTML would read, for tellsweep's own words (rule ids and texts).
+   Anything taken from a scanned file (a snippet, a file name) goes in code() instead. */
+const mdText = (s) => String(s).replace(/[\\`*_[\]|#~]/g, '\\$&').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/* a code span that holds any text as typed: a fence longer than its longest run of backticks, and a pipe escaped
+   so it can't end a table cell. Markdown, links and HTML inside it stay plain text. */
+const code = (s, inTable = true) => {
+  let t = String(s).replace(/[\r\n]+/g, ' ');
+  if (!t) return '';
+  if (inTable) t = t.replace(/\|/g, '\\|');
+  const fence = '`'.repeat(Math.max(0, ...(t.match(/`+/g) || []).map((r) => r.length)) + 1);
+  const pad = t.startsWith('`') || t.endsWith('`') ? ' ' : '';
+  return `${fence}${pad}${t}${pad}${fence}`;
+};
+const NAMES = { P0: 'must fix', P1: 'should fix', P2: 'nice to fix' };
+
+/* a Markdown summary of a run ([{ target, prefix, files, findings, fixed?, diffs?, inBaseline? }]), for a pull
+   request's job summary ($GITHUB_STEP_SUMMARY), an issue or a release: the counts by level, a table of rules, the
+   first `top` findings and anything --fix did. It holds no HTML, and every snippet and path sits in a code span, so
+   a scanned file can't add links, images or markup to the page. */
+export function markdown(scans, rules, { version, failOn = 'P0', failing = false, top = 20, docs } = {}) {
+  const findings = scans.flatMap(({ prefix, findings }) => findings.map((f) => ({ ...f, where: f.file ? (prefix && prefix !== '.' ? `${prefix}/${f.file}` : f.file) : null })));
+  const count = (s) => findings.filter((f) => f.severity === s).length;
+  const files = new Set(findings.filter((f) => f.where).map((f) => f.where)).size;
+  const n = findings.length, plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+  const out = [
+    `## tellsweep: ${n ? plural(n, 'finding') : 'clean'}${failing ? ', check failed' : ''}`,
+    '',
+    `Checked ${scans.map((s) => code(s.target, false)).join(', ')} with tellsweep ${mdText(version)}. ` +
+      (failOn === 'none' ? 'No level fails the check (`--fail-on none`).' : `A finding at ${failOn} or worse fails the check.`),
+    '',
+    '| Level | Findings |',
+    '|---|---|',
+    ...['P0', 'P1', 'P2'].map((s) => `| ${s} ${NAMES[s]} | ${count(s)} |`),
+    `| Total | ${n}${files ? ` in ${plural(files, 'file')}` : ''} |`,
+  ];
+  const known = scans.reduce((a, s) => a + (s.inBaseline || 0), 0);
+  if (scans.some((s) => s.inBaseline !== undefined)) out.push('', `New since the baseline: ${n}. Already in the baseline and left out: ${known}.`);
+  if (n) {
+    const byRule = new Map();
+    for (const f of findings) byRule.set(f.id, (byRule.get(f.id) || 0) + 1);
+    const RANK = { P0: 0, P1: 1, P2: 2 };
+    const order = [...byRule].sort((a, b) => RANK[rules[a[0]]?.severity ?? 'P2'] - RANK[rules[b[0]]?.severity ?? 'P2'] || b[1] - a[1] || a[0].localeCompare(b[0]));
+    out.push('', '### Rules', '', '| Rule | Level | Count | What it catches |', '|---|---|---|---|');
+    for (const [id, k] of order) {
+      const r = rules[id] || {}, sev = findings.find((f) => f.id === id).severity;
+      out.push(`| ${r.docs ? `[${mdText(id)}](${r.docs})` : mdText(id)} | ${sev} | ${k} | ${mdText(r.what || '')} |`);
+    }
+    const shown = findings.slice(0, top);
+    out.push('', `### Findings${n > shown.length ? ` (the first ${shown.length} of ${n})` : ''}`, '', '| Level | Where | Rule | Snippet |', '|---|---|---|---|');
+    for (const f of shown) out.push(`| ${f.severity} | ${f.where ? code(f.where + (f.line ? `:${f.line}` : '')) : '(whole site)'} | ${mdText(f.id)} | ${code(f.snippet || '')} |`);
+    if (n > shown.length) out.push('', `${n - shown.length} more not shown here. \`--format json\` or \`--format sarif\` has every finding.`);
+  }
+  for (const s of scans.filter((x) => x.fixed?.length)) {
+    out.push('', `### --fix in ${code(s.target, false)}`, '', ...s.fixed.map((note) => `- ${code(note, false)}`));
+    for (const d of s.diffs || []) {
+      const fence = '`'.repeat(Math.max(3, ...(d.diff.match(/`+/g) || []).map((r) => r.length + 1)));
+      out.push('', `${fence}diff`, d.diff.trimEnd(), fence);
+    }
+  }
+  if (docs) out.push('', `What each rule means and how to fix it: [docs/rules.md](${docs}).`);
+  return out.join('\n') + '\n';
+}

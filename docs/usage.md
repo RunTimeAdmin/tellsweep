@@ -10,9 +10,11 @@ Every option, CI setup, shared settings, your own rules and waivers. The [README
 |---|---|
 | `--fix` | Removes debris: chat preambles and sign-off lines, ChatGPT citation markers, comments written to the chat, box-drawing banners (the section name stays). Committed AI-tool, backup (`.bak`, `.orig`) and `.env` files are untracked and added to `.gitignore`, never deleted. Copy and design are never touched. A `.gitignore` that is a symbolic link is left alone, since writing through it would change a file outside the repository |
 | `--dry-run` | With `--fix`: say what would change, change nothing |
+| `--diff` | With `--fix`: also show each change as a unified diff (`--- a/`, `+++ b/`, `@@` hunks), before the report, `.gitignore` lines included. `--fix --dry-run --diff` shows the patch and writes nothing. A file's diff stops at 200 lines and says so. With `--format json` each target gets `diffs: [{ file, diff, truncated }]` |
 | `--fail-on P0\|P1\|P2\|none` | Exit 1 on a finding at this level or worse. Default `P0`; `P1` with `--preset security` and `tellsweep audit` |
 | `--preset agent\|site\|launch\|security` | Run one part of tellsweep. `agent`: pasted chat, AI tool and backup files, keys, MCP and agent settings, code leftovers. `site`: the HTML and CSS checks. `launch`: a website's pre-launch checklist ([launch.md](launch.md)). `security`: an app security pass ([security.md](security.md)). Default: everything but the app security rules, which only `security` (or naming one in the config) turns on |
-| `--format text\|json\|github\|sarif\|junit` | `github` prints annotations that show on a pull request's lines. `sarif` is for GitHub code scanning and other dashboards. `junit` is the test-report XML that GitLab, Jenkins, Azure Pipelines and CircleCI show: a finding at the `--fail-on` level is a failed test, one below it passes with its text attached. `--json` is short for `--format json` |
+| `--format text\|json\|github\|sarif\|junit\|markdown` | `github` prints annotations that show on a pull request's lines. `sarif` is for GitHub code scanning and other dashboards. `junit` is the test-report XML that GitLab, Jenkins, Azure Pipelines and CircleCI show: a finding at the `--fail-on` level is a failed test, one below it passes with its text attached. `markdown` is a summary for a person: counts by level, the rules found, the first 20 findings and, with `--baseline`, how many are new. `--json` is short for `--format json` |
+| `--summary-output <file>` | Also add the Markdown summary to a file, whatever `--format` prints. It appends, the way GitHub expects `$GITHUB_STEP_SUMMARY` to be written, so `--format github --summary-output "$GITHUB_STEP_SUMMARY"` gives annotations and a job summary from one run |
 | `--changed <ref>` | Report only lines changed since a branch, tag or commit (from where it forked off), plus uncommitted work and new files. The way to adopt tellsweep on an old repository without a wall of findings |
 | `--write-baseline <file>` | Record today's findings in a baseline file, all but P0. Commit it |
 | `--baseline <file>` | Leave out findings the baseline already has, so CI fails only on new ones. Findings match by rule, file and text, not line number, so moving code around doesn't make them new. P0 findings always show. Run with the same path you wrote the baseline with |
@@ -24,6 +26,7 @@ Every option, CI setup, shared settings, your own rules and waivers. The [README
 | `--stats` | How long each rule took, how many files it read and how many findings it made, slowest first. In JSON each target gets a `stats` object; with `github`, `sarif` or `junit` the table goes to stderr |
 | `--stdin --stdin-filename <path>` | Check text piped in instead of files on disk, for editors and other tools. The path (it needn't exist) decides which rules read it and which `.tellsweeprc.json` overrides apply: `cat draft.md \| tellsweep --stdin --stdin-filename docs/draft.md` |
 | `--list-rules` | Every rule with its severity, category and what it catches. `--category mcp` (or `chat`, `tool-files`, `secrets`, `agent`, `code`, `prose`, `site`, `waivers`) lists one kind. `--format json` adds whether `--fix` handles it, the release that added it and a docs link |
+| `--list-waivers` | Every `tellsweep-ok` waiver in the folders, with its file, line, rules, reason, `owner=`, `expires=` and whether it has expired. `--format json` for a script. It checks nothing else and exits 0. See [Keeping something on purpose](#keeping-something-on-purpose) |
 | `--explain <rule>` | What one rule catches, how to fix it, what `--fix` does with it, and its entry in [docs/rules.md](rules.md) |
 | `--staged` | Report only what the next commit adds: staged lines, read from git's index. For a pre-commit hook; see [Before each commit](#before-each-commit) |
 | `--require-reason` | For strict CI: a `tellsweep-ok` waiver keeps a finding only when it says why, in three words or more. One that doesn't keeps nothing and is reported as `waiver-no-reason` (P1). See [Keeping something on purpose](#keeping-something-on-purpose) |
@@ -49,6 +52,7 @@ other, and `--fix` keeps them that way. Run the tests with `node --test`.
     # max-warnings: 20                      # also fail past this many findings below fail-on
     # config: packages/web/.tellsweeprc.json # a config other than the one at the repository root
     # preset: agent                          # only AI leftovers, agent and MCP settings; or site, launch, security
+    # summary: true                          # also a Markdown summary on the job's summary page
 ```
 
 The Action runs on the runner's own Node (22 or later; GitHub's hosted runners have it). On a self-hosted runner
@@ -59,6 +63,11 @@ Leave `fail-on` out to use the `failOn` in your `.tellsweeprc.json` (or P0 if th
 them all; set `fail-on: P0` to keep the old behavior. In a monorepo, run
 the step once per package, with that package's folder as `path` and its own file as `config`; paths in a config
 file are read from the folder it sits in.
+
+`summary: true` adds a summary to the run's summary page (`$GITHUB_STEP_SUMMARY`): the counts by level, a table of
+the rules found, the first 20 findings and, with a baseline, how many are new. The annotations still show as
+before. Snippets and file names are printed as code, so a pull request can't put links or images on that page
+through a file it adds.
 
 `changed-only` and `baseline` are two ways to adopt tellsweep on an old repository. `changed-only` looks at the
 lines a pull request touches. A baseline looks at the whole repo but forgives what was there when you wrote it,
@@ -234,6 +243,25 @@ The reason is optional by default. With `--require-reason` (or `require-reason: 
 a finding only when its reason runs to three words or more, so a reviewer can see why the rule was switched off.
 A bare waiver then keeps nothing and is a `waiver-no-reason` finding (P1) of its own. A file of tests about
 waivers can say so: `tellsweep-ok-file waiver-no-reason: tests of bare waivers`.
+
+### Owners and dates
+
+A waiver can end with who owns it and when to look at it again, so a "for now" doesn't become forever:
+
+```js
+// tellsweep-ok sql-string-built: legacy admin report, table names only; owner=@data-team expires=2027-03-31
+```
+
+Both are optional and can come in either order after the reason. `owner=` is any text without spaces: a handle, a
+team, an email. `expires=` is a date, `YYYY-MM-DD`. The waiver works through that day (in UTC); after it, the
+waiver keeps nothing, the finding it held is back, and the waiver line is a `waiver-expired` finding (P1) of its
+own, with or without `--require-reason`. A date tellsweep can't read (`expires=soon`, `2027-02-30`) counts as
+passed, so a typo can't keep a finding forever. The fields aren't part of the reason: `ok; owner=@me` is still a
+one-word reason to `--require-reason`.
+
+`tellsweep --list-waivers` lists them all, with the owner, the date and whether it has passed; `--format json`
+gives the same as a list of `{ file, line, scope, rules, reason, owner, expires, status }`. Run it before a
+release, or diff its output in review to see which waivers a pull request adds.
 
 Each finding has a file, a line and a snippet. The checks are pattern matches, so read the snippet before you
 change anything: "the door is unlocked" in a bar's opening hours is not marketing copy.

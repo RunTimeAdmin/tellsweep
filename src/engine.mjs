@@ -5,7 +5,7 @@ import { maskSecrets } from './rules/secret-in-code.mjs';
 import { lintClasses, isClassFile } from './site-classes.mjs';
 import { lintJsx, isJsxFile } from './site-jsx.mjs';
 import { readSiteCode } from './site-root.mjs';
-import { keeper as waiverKeeper, waivers, hasReason, MIN_REASON_WORDS } from './waivers.mjs';
+import { keeper as waiverKeeper, waivers, hasReason, isExpired, validDate, MIN_REASON_WORDS } from './waivers.mjs';
 
 export const SEVERITIES = ['P0', 'P1', 'P2'];
 // what a rule is about; docs/rules.md groups the rules this way, and --list-rules --category filters by it
@@ -62,6 +62,7 @@ export function ruleInfo(rules = fileRules) {
   for (const [id, [severity, what, fix]] of Object.entries(SITE_RULES)) out[id] = { id, severity, category: 'site', fixable: false, since: SITE_SINCE[id] || '0.1.0', what, fix };
   for (const r of rules) out[r.id] = { id: r.id, severity: r.severity, category: r.category, fixable: r.remove ? 'removes' : r.untracks ? 'untracks' : false, since: r.since, what: r.what, fix: r.fix };
   out['waiver-no-reason'] = { id: 'waiver-no-reason', severity: 'P1', category: 'waivers', fixable: false, since: '0.2.0', what: WAIVER_NO_REASON[1], fix: WAIVER_NO_REASON[2] };
+  out['waiver-expired'] = { id: 'waiver-expired', severity: 'P1', category: 'waivers', fixable: false, since: '0.23.0', what: WAIVER_EXPIRED[1], fix: WAIVER_EXPIRED[2] };
   for (const r of Object.values(out)) if (r.category !== 'local') r.docs = `${DOCS}#${r.id}`;
   return out;
 }
@@ -69,6 +70,9 @@ export function ruleInfo(rules = fileRules) {
 /* with --require-reason: each waiver that names a rule but gives no reason, as a finding of its own */
 export const WAIVER_NO_REASON = ['P1', 'A tellsweep-ok waiver with no reason; under --require-reason it keeps nothing.', `Say why after the rule names, in ${MIN_REASON_WORDS} words or more: tellsweep-ok emoji-log: the emoji are the brand.`];
 RULES['waiver-no-reason'] = WAIVER_NO_REASON;
+/* a waiver past its expires= date (or with one that isn't a date) keeps nothing, and says so */
+export const WAIVER_EXPIRED = ['P1', 'A tellsweep-ok waiver past its expires= date; it keeps nothing now, so the finding it held is back.', 'Fix what the waiver was keeping, or decide again and move the date: tellsweep-ok <rule>: <why>; owner=<who> expires=YYYY-MM-DD.'];
+RULES['waiver-expired'] = WAIVER_EXPIRED;
 export const RULE_INFO = ruleInfo();
 function bareWaivers(files, rules) {
   const known = (id) => SITE_RULES[id] || rules.some((r) => r.id === id);
@@ -77,6 +81,18 @@ function bareWaivers(files, rules) {
   }));
   // a file of tests about waivers can say so, with a reason: tellsweep-ok-file waiver-no-reason: <why>
   const isKept = waiverKeeper(files, (id) => id === 'waiver-no-reason', { lineOf, requireReason: true });
+  return out.filter((x) => !isKept(x.file, x.id, x.line));
+}
+
+/* every waiver that names a rule but has lapsed, as a waiver-expired finding; reported with or without
+   --require-reason, since the date was the waiver's own condition */
+function expiredWaivers(files, rules) {
+  const known = (id) => SITE_RULES[id] || rules.some((r) => r.id === id);
+  const out = waivers(files).filter((w) => w.ids.some(known) && isExpired(w)).map((w) => ({
+    severity: 'P1', id: 'waiver-expired', file: w.path, line: lineOf(w.file, w.at),
+    snippet: clip(`${validDate(w.expires) ? `expired ${w.expires}` : `expires=${w.expires} is not a date (YYYY-MM-DD)`}: ${w.file.text.slice(w.at).split('\n')[0]}`),
+  }));
+  const isKept = waiverKeeper(files, (id) => id === 'waiver-expired', { lineOf, requireReason: true });
   return out.filter((x) => !isKept(x.file, x.id, x.line));
 }
 
@@ -143,6 +159,7 @@ export function lint(files, { root, rules = defaultRules, requireReason = false,
   if (timings && classed.length) { const t = timings.get('(site checks)') || { ms: 0, files: 0 }; t.ms += performance.now() - startClasses; t.files += classed.filter((f) => isClassFile(f.path)).length; timings.set('(site checks)', t); }
   const all = [...siteFindings, ...classFindings, ...lintFiles(files, { rules, requireReason, timings })];
   if (requireReason) all.push(...bareWaivers(files, rules));
+  all.push(...expiredWaivers(files, rules));
   for (const f of all) if (f.snippet) f.snippet = maskSecrets(f.snippet); // the site checks quote markup and scripts too
   return all.sort((a, b) => RANK[a.severity] - RANK[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));
 }

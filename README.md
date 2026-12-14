@@ -86,7 +86,8 @@ Exit code 1 when a finding reaches the `--fail-on` level (P0 unless you say othe
     changed-only: true  # on pull requests, only the lines they change
 ```
 
-Findings show as annotations on the pull request. SARIF for code scanning, GitLab and monorepos:
+Findings show as annotations on the pull request; `summary: true` adds a Markdown summary to the run's page
+(`--format markdown` prints the same anywhere). SARIF for code scanning, GitLab and monorepos:
 [docs/usage.md](docs/usage.md#in-github-actions).
 
 ### Before each commit
@@ -107,12 +108,13 @@ One `.tellsweeprc.json` at the repository root is shared by local runs, the hook
 `preset`, paths to `ignore`, and rule levels for the whole repo or some paths. tellsweep finds it from any subfolder.
 See [Sharing settings](docs/usage.md#sharing-settings-with-your-team).
 
-To keep something on purpose, add a comment: `/* tellsweep-ok gradient-text: the house neon fade */`. Team rules
+To keep something on purpose, add a comment: `/* tellsweep-ok gradient-text: the house neon fade */`. Add
+`owner=@team expires=2027-03-31` and the waiver lapses after that day; `--list-waivers` shows them all. Team rules
 go in a folder of `.mjs` files passed with `--rules`. Both are in [docs/usage.md](docs/usage.md).
 
 ### Rewrite what it flags
 
-`--fix` only deletes debris; it never rewrites your copy. For the stock phrases, dash clusters and headings it
+`--fix` only deletes debris; it never rewrites your copy. `--fix --dry-run --diff` shows the patch first. For the stock phrases, dash clusters and headings it
 reports, [skills/tellsweep-rewrite/SKILL.md](skills/tellsweep-rewrite/SKILL.md) hands the job to a coding agent.
 Copy the folder into `.claude/skills/` for Claude Code, or paste it as a prompt into any other agent. The agent runs
 `tellsweep --json`, rewrites only the flagged lines in the writer's voice (no new facts, no swapping one stock word
