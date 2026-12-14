@@ -1,6 +1,7 @@
 // Runs every check over a set of files: the HTML and CSS checks in site.mjs, then each rule in src/rules/.
 import { SITE_RULES, SITE_SINCE, lintSite, lineOf, clip } from './site.mjs';
 import fileRules from './rules/index.mjs';
+import { maskSecrets } from './rules/secret-in-code.mjs';
 import { lintClasses, isClassFile } from './site-classes.mjs';
 import { lintJsx, isJsxFile } from './site-jsx.mjs';
 import { readSiteCode } from './site-root.mjs';
@@ -90,7 +91,7 @@ export function lintFiles(files, { rules = defaultRules, requireReason = false, 
       if (!rule.files.test(file.path) || (!rule.dotfiles && inDotFolder(file.path))) continue;
       read++;
       for (const hit of rule.check(file, ctx) || []) {
-        out.push({ severity: rule.severity, id: rule.id, file: file.path, line: hit.at != null ? lineOf(file, hit.at) : null, snippet: clip(hit.snippet ?? ''), ...(hit.untrack && { untrack: hit.untrack }) });
+        out.push({ severity: rule.severity, id: rule.id, file: file.path, line: hit.at != null ? lineOf(file, hit.at) : null, snippet: clip(maskSecrets(String(hit.snippet ?? ''))), ...(hit.untrack && { untrack: hit.untrack }) });
       }
     }
     if (timings) { const t = timings.get(rule.id) || { ms: 0, files: 0 }; t.ms += performance.now() - start; t.files += read; timings.set(rule.id, t); }
@@ -142,6 +143,7 @@ export function lint(files, { root, rules = defaultRules, requireReason = false,
   if (timings && classed.length) { const t = timings.get('(site checks)') || { ms: 0, files: 0 }; t.ms += performance.now() - startClasses; t.files += classed.filter((f) => isClassFile(f.path)).length; timings.set('(site checks)', t); }
   const all = [...siteFindings, ...classFindings, ...lintFiles(files, { rules, requireReason, timings })];
   if (requireReason) all.push(...bareWaivers(files, rules));
+  for (const f of all) if (f.snippet) f.snippet = maskSecrets(f.snippet); // the site checks quote markup and scripts too
   return all.sort((a, b) => RANK[a.severity] - RANK[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));
 }
 

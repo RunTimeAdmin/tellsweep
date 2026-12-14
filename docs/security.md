@@ -22,6 +22,10 @@ The security rules are off unless asked for. They look for holes in an app, not 
 They skip tests, fixtures, examples and docs folders, which show insecure code on purpose. tellsweep is a first pass,
 not a security audit: a clean run means none of these patterns is in the files, not that the app is safe.
 
+`--preset security` (and `tellsweep audit`) exits 1 on a P1 finding unless you set `--fail-on` or `failOn`
+yourself. The security rules are all P1 or P2, so the P0 default that the other presets use would pass a run that
+reports string-built SQL. `--fail-on P2` is stricter; `--fail-on P0` reports without failing on any of them.
+
 ## The checklist, item by item
 
 Of the 30 items, tellsweep checks 6 as far as the files can show, checks 18 in part, and leaves 6 to other tools.

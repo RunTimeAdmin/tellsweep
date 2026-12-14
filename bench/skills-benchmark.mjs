@@ -11,7 +11,7 @@
 // Each skill is read as if installed at .claude/skills/<name>/, where Claude Code would put it. The other scanners'
 // rows in docs/agent-benchmark.md come from the commands listed there, run on the same 200 skills.
 // Clones go to bench/.cache/malskills, or $TELLSWEEP_BENCH_CACHE/malskills.
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, lstatSync } from 'node:fs';
 import { join, dirname, relative, basename } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -37,13 +37,16 @@ function fetchSet() {
   }
 }
 
-function readSkill(dir, name) {
+export function readSkill(dir, name) {
   const out = [];
   const walk = (d) => {
     for (const f of readdirSync(d)) {
-      const p = join(d, f);
-      if (statSync(p).isDirectory()) walk(p);
-      else if (statSync(p).size < 2_000_000) out.push({ path: `.claude/skills/${name}/${relative(dir, p).split('\\').join('/')}`, text: readFileSync(p, 'utf8') });
+      const p = join(d, f), st = lstatSync(p);
+      // a link is never followed, as in tellsweep's own walk: these are malicious skills, and a link in one can
+      // point anywhere on the machine running the benchmark
+      if (st.isSymbolicLink()) continue;
+      if (st.isDirectory()) walk(p);
+      else if (st.isFile() && st.size < 2_000_000) out.push({ path: `.claude/skills/${name}/${relative(dir, p).split('\\').join('/')}`, text: readFileSync(p, 'utf8') });
     }
   };
   walk(dir);
@@ -76,6 +79,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   for (const [k, v] of Object.entries(by).sort()) console.log(`- ${k}: ${v}`);
   if (process.argv.includes('--write')) {
     const { rows, ...summary } = r;
-    writeFileSync(join(HERE, 'skills-benchmark-results.json'), JSON.stringify({ ...summary, flagged: rows.filter((x) => x.flagged).map(({ name, label, rules }) => ({ name, label, rules })) }, null, 2) + '\n');
+    writeFileSync(join(HERE, 'skills-benchmark-results.json'), JSON.stringify({ tellsweep: JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8')).version, ...summary, flagged: rows.filter((x) => x.flagged).map(({ name, label, rules }) => ({ name, label, rules })) }, null, 2) + '\n');
   }
 }

@@ -1,9 +1,9 @@
 {
- "tellsweep": "0.9.0",
+ "tellsweep": "0.21.0",
  "ai": {
   "repos": 200,
   "missing": 0,
-  "withSiteFiles": 142
+  "withSiteFiles": 148
  },
  "human": {
   "releases": 21,
@@ -11,7 +11,7 @@
  },
  "tell": {
   "md-emoji-heading": {
-   "ai": 85,
+   "ai": 86,
    "human": 1
   },
   "emdash-prose": {
@@ -19,11 +19,11 @@
    "human": 2
   },
   "bold-label-list": {
-   "ai": 61,
+   "ai": 62,
    "human": 1
   },
   "emoji-log": {
-   "ai": 54,
+   "ai": 55,
    "human": 0
   },
   "emdash-comment": {
@@ -31,7 +31,7 @@
    "human": 0
   },
   "phantom-import": {
-   "ai": 45,
+   "ai": 44,
    "human": 1
   },
   "box-drawing-divider": {
@@ -39,31 +39,31 @@
    "human": 0
   },
   "placeholder-value": {
-   "ai": 42,
+   "ai": 43,
    "human": 0
   },
   "ai-report-doc": {
-   "ai": 35,
+   "ai": 36,
    "human": 0
   },
-  "prose-ai-phrases": {
-   "ai": 35,
-   "human": 2
-  },
   "done-heading": {
-   "ai": 32,
+   "ai": 33,
    "human": 0
   },
   "stand-in-comment": {
-   "ai": 27,
+   "ai": 28,
    "human": 0
   },
   "py-undeclared-import": {
    "ai": 25,
    "human": 2
   },
+  "prose-ai-phrases": {
+   "ai": 25,
+   "human": 2
+  },
   "local-path-leak": {
-   "ai": 23,
+   "ai": 24,
    "human": 3
   },
   "section-label-comment": {
@@ -82,10 +82,6 @@
    "ai": 10,
    "human": 0
   },
-  "committed-env-file": {
-   "ai": 9,
-   "human": 0
-  },
   "builder-readme": {
    "ai": 9,
    "human": 0
@@ -94,11 +90,15 @@
    "ai": 9,
    "human": 1
   },
-  "ai-tool-file": {
-   "ai": 7,
+  "committed-env-file": {
+   "ai": 8,
    "human": 0
   },
   "stub-comment": {
+   "ai": 8,
+   "human": 0
+  },
+  "ai-tool-file": {
    "ai": 7,
    "human": 0
   },
@@ -114,8 +114,16 @@
    "ai": 5,
    "human": 0
   },
+  "agent-permission-bypass": {
+   "ai": 5,
+   "human": 0
+  },
   "secret-in-code": {
-   "ai": 2,
+   "ai": 3,
+   "human": 0
+  },
+  "public-env-secret": {
+   "ai": 3,
    "human": 0
   },
   "hedging-comment": {
@@ -127,6 +135,10 @@
    "human": 0
   },
   "prompt-echo-comment": {
+   "ai": 1,
+   "human": 0
+  },
+  "agent-remote-exec": {
    "ai": 1,
    "human": 0
   },
@@ -142,15 +154,15 @@
    "ai": 0,
    "human": 0
   },
+  "mcp-unfrozen-launcher": {
+   "ai": 0,
+   "human": 0
+  },
   "mcp-shell-wrapper": {
    "ai": 0,
    "human": 0
   },
   "mcp-auto-approve": {
-   "ai": 0,
-   "human": 0
-  },
-  "agent-permission-bypass": {
    "ai": 0,
    "human": 0
   },
@@ -162,12 +174,12 @@
  "site": {
   "purple-gradient": {
    "look": true,
-   "ai": 6,
+   "ai": 35,
    "human": 0
   },
   "trust-gradient": {
    "look": true,
-   "ai": 1,
+   "ai": 12,
    "human": 0
   },
   "ai-default-indigo": {
@@ -177,17 +189,17 @@
   },
   "emoji-icon": {
    "look": true,
-   "ai": 13,
+   "ai": 23,
    "human": 0
   },
   "left-accent-card": {
    "look": true,
-   "ai": 16,
+   "ai": 20,
    "human": 0
   },
   "invented-metric": {
    "look": true,
-   "ai": 1,
+   "ai": 2,
    "human": 0
   },
   "filler-copy": {
@@ -217,7 +229,7 @@
   },
   "gradient-text": {
    "look": true,
-   "ai": 13,
+   "ai": 32,
    "human": 0
   },
   "caps-tracking": {
@@ -232,7 +244,7 @@
   },
   "slop-copy": {
    "look": true,
-   "ai": 10,
+   "ai": 31,
    "human": 0
   },
   "placeholder-image": {
@@ -307,7 +319,7 @@
   },
   "glow-shadow": {
    "look": true,
-   "ai": 27,
+   "ai": 38,
    "human": 0
   },
   "status-dot": {
@@ -552,8 +564,8 @@
   },
   "robots-sitemap": {
    "look": false,
-   "ai": 109,
-   "human": 8
+   "ai": 84,
+   "human": 0
   },
   "italic-word-heading": {
    "look": true,
@@ -727,13 +739,53 @@
   },
   "proof-claim": {
    "look": true,
-   "ai": 3,
+   "ai": 8,
    "human": 0
   },
   "three-dot-ellipsis": {
    "look": false,
    "ai": 20,
    "human": 2
+  },
+  "no-favicon": {
+   "look": false,
+   "ai": 20,
+   "human": 0
+  },
+  "no-404-page": {
+   "look": false,
+   "ai": 31,
+   "human": 0
+  },
+  "no-privacy-page": {
+   "look": false,
+   "ai": 26,
+   "human": 0
+  },
+  "no-terms-page": {
+   "look": false,
+   "ai": 15,
+   "human": 0
+  },
+  "heavy-image": {
+   "look": false,
+   "ai": 11,
+   "human": 0
+  },
+  "broken-link": {
+   "look": false,
+   "ai": 0,
+   "human": 0
+  },
+  "form-no-validation": {
+   "look": false,
+   "ai": 0,
+   "human": 0
+  },
+  "relative-og-image": {
+   "look": false,
+   "ai": 4,
+   "human": 0
   }
  }
 }

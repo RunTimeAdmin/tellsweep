@@ -82,7 +82,7 @@ Then:
 
 - Report what you saw, with a snippet. A person should be able to judge each finding without opening the file.
 - Prefer missing a tell to flagging human work.
-- No dependencies. tellsweep runs on plain Node 18 or later and should stay that way.
+- No dependencies. tellsweep runs on plain Node 22 or later and should stay that way.
 - If the rule adapts someone else's list or code, say so in `docs/credits.md` and put their license in
   `LICENSES/`.
 - Docs here get the same scan as code. CI runs tellsweep on this repository at `--fail-on P2`, so a README change

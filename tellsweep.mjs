@@ -4,7 +4,7 @@
 //   node tellsweep.mjs <folder or file>... [--fix [--dry-run]] [--fail-on P0|P1|P2|none]
 //                      [--format text|json|github|sarif|junit] [--changed <ref>] [--require-reason]
 //                      [--staged] [--baseline <file>] [--write-baseline <file>] [--output <file>] [--max-warnings <n>]
-//                      [--config <file> | --no-config] [--rules <folder>] [--quiet] [--stats]
+//                      [--config <file> | --no-config] [--rules <folder>] [--max-file-size <MB>] [--quiet] [--stats]
 //   node tellsweep.mjs --stdin --stdin-filename <path> [options]   (text from standard input, for editors)
 //   node tellsweep.mjs --list-rules [--category <c>] | --explain <rule>
 //
@@ -49,16 +49,25 @@ export function loadText(path, raw) {
 }
 export const saveText = (file, text) => (file?.bom ? '\uFEFF' : '') + (file?.crlf ? text.replace(/\n/g, '\r\n') : text);
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
+/* a symbolic link, which tellsweep never reads or writes through: a repository can commit .gitignore or robots.txt
+   as a link to a file outside itself, and reading or appending through it would reach that file */
+const isLink = (p) => { try { return lstatSync(p).isSymbolicLink(); } catch { return false; } };
 
-function targetFiles(target, staged) {
+/* size caps, in bytes: a page or stylesheet over SITE_MAX is skipped and named in a note (a 16 MB page holds
+   hundreds of thousands of repeated findings and a SARIF file ten times its size); another file over CODE_MAX is
+   taken to be generated and skipped quietly. --max-file-size <MB> sets both. */
+const SITE_MAX = 2 << 20, CODE_MAX = 1 << 20;
+
+function targetFiles(target, staged, maxBytes) {
   const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..');
   const read = (p, rel) => loadText(rel, staged?.(rel) ?? readFileSync(p, 'utf8'));
   if (!isDir) return [read(target, basename(target))];
   const committed = gitFiles(target), list = [];
+  list.skipped = []; // pages and stylesheets over the size cap
   // every file's name and size, for the whole-site checks (src/site-root.mjs): a favicon, a 404 page, heavy images
   list.tree = [];
   const ignoreFile = join(target, '.tellsweepignore');
-  const ignored = existsSync(ignoreFile) ? ignoreMatcher(readFileSync(ignoreFile, 'utf8')) : () => false;
+  const ignored = existsSync(ignoreFile) && !isLink(ignoreFile) ? ignoreMatcher(readFileSync(ignoreFile, 'utf8')) : () => false;
   // names are read as bytes: a name that is not UTF-8 (a Windows code page en dash) would not survive the round trip
   // through a string, and the file would look gone. Such a path is kept as bytes for the reads; its shown name has
   // a replacement character
@@ -75,13 +84,17 @@ function targetFiles(target, staged) {
       if (st.isSymbolicLink()) continue;
       if (st.isDirectory()) { walk(p, dot, rel); continue; }
       if (!dot) list.tree.push({ path: rel, size: st.size, tracked: !committed || committed.has(rel) });
-      if (!dot && isSiteFile(rel)) { list.push(read(p, rel)); continue; }
+      if (!dot && isSiteFile(rel)) {
+        if (st.size > (maxBytes ?? SITE_MAX)) list.skipped.push({ path: rel, size: st.size });
+        else list.push(read(p, rel));
+        continue;
+      }
       if (/\.min\.[cm]?js$/i.test(name) || (committed && !committed.has(rel))) continue;
       const rules = fileRules.filter((r) => r.files.test(rel) && (!dot || r.dotfiles));
       const classes = !dot && isClassFile(rel); // Tailwind class lists, read by src/site-classes.mjs
       if (!rules.length && !classes) continue;
       const pathOnly = !classes && rules.every((r) => r.pathOnly);
-      if (!pathOnly && st.size > 1 << 20) continue;
+      if (!pathOnly && st.size > (maxBytes ?? CODE_MAX)) continue;
       list.push(pathOnly ? { path: rel, text: '' } : read(p, rel));
     }
   };
@@ -93,7 +106,7 @@ function targetFiles(target, staged) {
    that is not a website still has its robots.txt read, for a robots.txt that blocks every crawler. */
 function rootOf(target, files) {
   if (!statSync(target).isDirectory()) return undefined;
-  const read = (rel) => { try { return readFileSync(join(target, rel), 'utf8'); } catch { return null; } };
+  const read = (rel) => { try { return isLink(join(target, rel)) ? null : readFileSync(join(target, rel), 'utf8'); } catch { return null; } };
   const site = siteRoot(files.tree || [], read);
   if (site) return site;
   const robots = readdirSync(target).find((n) => n.toLowerCase() === 'robots.txt');
@@ -134,7 +147,8 @@ tellsweep audit [folder]... [options]
                    written to the chat, box-drawing banners, and committed AI-tool, backup and .env
                    files (untracked and added to .gitignore, never deleted). Copy and design are left alone.
   --dry-run        with --fix, say what would change and change nothing
-  --fail-on <P>    exit 1 when there is a finding at this level or worse: P0 (default), P1, P2 or none
+  --fail-on <P>    exit 1 when there is a finding at this level or worse: P0 (the default; P1 with
+                   --preset security and tellsweep audit), P1, P2 or none
   --format <f>     text (default), json, github (annotations on a pull request), sarif (for
                    GitHub code scanning and other dashboards), or junit (test reports in GitLab,
                    Jenkins, Azure Pipelines and CircleCI)
@@ -156,6 +170,9 @@ tellsweep audit [folder]... [options]
   --write-baseline <f>
                    record today's findings (all but P0) in a baseline file and exit 0
   --output <file>  write the report to this file instead of the screen, in any --format
+  --max-file-size <MB>
+                   skip larger files (default: 2 MB for HTML and CSS, which are then named on stderr;
+                   1 MB for other files, taken to be generated). Raise it for a page that really is that big
   --max-warnings <n>
                    also exit 1 when more than n findings are below the --fail-on level: the way to
                    hold the line on an old repository while the count comes down
@@ -233,7 +250,7 @@ function applyFixes(target, files, findings, dryRun, requireReason, rulesOn) {
   }
   const tools = [...new Set(findings.filter((x) => UNTRACK.has(x.id)).map((x) => x.untrack || x.file))]; // a folder ends in /
   if (tools.length && isDir) {
-    const ignore = join(root, '.gitignore'), had = existsSync(ignore) ? readFileSync(ignore, 'utf8') : '';
+    const ignore = join(root, '.gitignore'), linked = isLink(ignore), had = !linked && existsSync(ignore) ? readFileSync(ignore, 'utf8') : '';
     const add = tools.filter((t) => !had.split(/\r?\n/).includes(t) && !had.split(/\r?\n/).includes('/' + t));
     for (const t of tools) {
       const env = findings.some((x) => x.file === t && x.id === 'committed-env-file');
@@ -241,7 +258,8 @@ function applyFixes(target, files, findings, dryRun, requireReason, rulesOn) {
       if (!dryRun) spawnSync('git', ['-C', root, 'rm', '-r', '--cached', '-q', '--', t.replace(/\/$/, '')]);
     }
     const nl = had.includes('\r\n') ? '\r\n' : '\n';
-    if (add.length && !dryRun) writeFileSync(ignore, had + (had && !had.endsWith('\n') ? nl : '') + `# AI tool, backup and .env files (tellsweep --fix)${nl}` + add.map((t) => '/' + t).join(nl) + nl);
+    if (add.length && linked) notes.push(`left .gitignore alone: it is a link, and --fix doesn't write through links. Add ${add.map((t) => '/' + t).join(', ')} to the file it points to yourself`);
+    else if (add.length && !dryRun) writeFileSync(ignore, had + (had && !had.endsWith('\n') ? nl : '') + `# AI tool, backup and .env files (tellsweep --fix)${nl}` + add.map((t) => '/' + t).join(nl) + nl);
   }
   return notes;
 }
@@ -285,7 +303,7 @@ async function main() {
   // null: not on the command line, so .tellsweeprc.json or the default decides
   let format = null, failOn = null, fix = false, dryRun = false, changedRef = null, staged = false, requireReason = null, bad = null;
   let baselineFile = null, writeBaseline = null, listRules = false, explain = null, output = null, maxWarnings = null;
-  let category = null, preset = null;
+  let category = null, preset = null, maxFileSize = null;
   let configFile = null, noConfig = false, quiet = false, stats = false, stdin = false, stdinName = null;
   const ruleDirs = [];
   for (let i = 0; i < args.length; i++) {
@@ -302,6 +320,7 @@ async function main() {
     else if (a.startsWith('--baseline')) baselineFile = value();
     else if (a.startsWith('--output')) output = value();
     else if (a.startsWith('--max-warnings')) maxWarnings = value();
+    else if (a.startsWith('--max-file-size')) maxFileSize = value();
     else if (a === '--no-config') noConfig = true;
     else if (a === '--quiet' || a === '-q') quiet = true;
     else if (a === '--stats') stats = true;
@@ -340,8 +359,10 @@ async function main() {
   }
   const configDir = resolve(configPath ? dirname(configPath) : '.');
   format ??= config.format ?? 'text';
-  failOn ??= config.failOn ?? 'P0';
   preset ??= config.preset ?? null;
+  // the security preset fails on P1 unless told otherwise: its rules are P1 and P2, so the P0 default would pass a
+  // run that reports string-built SQL or an unverified webhook
+  failOn ??= config.failOn ?? (preset === 'security' ? 'P1' : 'P0');
   if (preset !== null && !Object.hasOwn(PRESETS, preset)) bad = `--preset is ${Object.keys(PRESETS).join(' or ')}, not ${preset || 'empty'}`;
   requireReason ??= config.requireReason ?? false;
   if (maxWarnings === null && config.maxWarnings !== undefined) maxWarnings = config.maxWarnings;
@@ -365,6 +386,7 @@ async function main() {
   if (baselineFile === undefined || baselineFile === '' || writeBaseline === undefined || writeBaseline === '') bad = '--baseline and --write-baseline need a file name';
   if (writeBaseline && fix) bad = '--write-baseline records findings; run --fix on its own';
   if (output === undefined || output === '') bad = '--output needs a file name';
+  if (maxFileSize !== null && !(/^\d+(?:\.\d+)?$/.test(String(maxFileSize)) && +maxFileSize > 0)) bad = `--max-file-size is a size in MB, more than 0, not ${maxFileSize}`;
   if (maxWarnings !== null && !/^\d+$/.test(String(maxWarnings))) bad = `--max-warnings is a whole number, 0 or more, not ${maxWarnings}`;
   if (output && writeBaseline) bad = '--write-baseline already writes a file; --output is for the report';
   if (!['P0', 'P1', 'P2', 'none'].includes(failOn)) bad = `--fail-on is P0, P1, P2 or none, not ${failOn}`;
@@ -404,7 +426,12 @@ async function main() {
   // --stdin: one file, its text from standard input, as if it sat at the given path under the current folder
   const piped = stdin ? loadText(stdinName.split('\\').join('/').replace(/^\.\//, ''), readFileSync(0, 'utf8')) : null;
   const scan = (t, staged, timings) => {
-    const listed = piped ? [piped] : targetFiles(t, staged);
+    const listed = piped ? [piped] : targetFiles(t, staged, maxFileSize === null ? undefined : Math.round(maxFileSize * (1 << 20)));
+    // a skipped page is named, on stderr so a JSON or SARIF report stays clean: a file left unchecked shouldn't pass in silence
+    if (listed.skipped?.length) {
+      const mb = (n) => `${(n / (1 << 20)).toFixed(1)} MB`, cap = maxFileSize === null ? SITE_MAX : maxFileSize * (1 << 20);
+      console.error(`tellsweep: skipped ${listed.skipped.length} HTML or CSS file${listed.skipped.length === 1 ? '' : 's'} over ${mb(cap)}, not checked: ${listed.skipped.slice(0, 5).map((f) => `${f.path} (${mb(f.size)})`).join(', ')}${listed.skipped.length > 5 ? ', ...' : ''}. --max-file-size <MB> raises the cap.`);
+    }
     const files = listed.filter((f) => !ignoredByConfig(fromConfig(t, f.path)) && (readSite || !isSiteFile(f.path)));
     files.tree = listed.tree?.filter((x) => !ignoredByConfig(fromConfig(t, x.path)));
     const findings = lint(files, { root: !piped && readSite ? rootOf(t, files) : undefined, rules: ruleset, requireReason, timings })

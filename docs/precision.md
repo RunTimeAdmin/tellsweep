@@ -8,10 +8,11 @@ A rule that fires on code nobody generated is a false alarm. To count those, `be
 For how often each rule fires on AI-built code, see [ai-sample.md](ai-sample.md).
 
 This page has the count for each tell rule, what each finding turned out to be, and the false alarms we know about
-and kept. It covers the 39 tell rules (code, docs, repos, agent files). The site rules check HTML and CSS quality and
+and kept. It covers the 40 tell rules (code, docs, repos, agent files). The site rules check HTML and CSS quality and
 are covered in [ai-sample.md](ai-sample.md).
 
-Last run: December 2026, tellsweep 0.9.0, 13,263 files.
+Last run: December 2026, tellsweep 0.21.0, 13,317 files. `bench/corpus-results.json` records the version that
+wrote it, and `node bench/corpus.mjs --check` says when that is not the version being tested.
 
 ## The corpus
 
@@ -44,8 +45,8 @@ but the thing it stands for isn't there.
 | Rule | Level | Findings | Real | False alarms | What they were |
 |---|---|---|---|---|---|
 | `local-path-leak` | P2 | 58 | 58 | 0 | Real home folders: Alamofire's generated docset (50, `/Users/<name>/Desktop/Code/...`), Rails guides (5), Django docs (3) |
-| `prose-ai-phrases` | P2 | 11 | 0 | 11 | "seamlessly" in the Rails 3.0 release notes and guides (6); "leverage" and "It's important to remember" in Alamofire's usage guide (5) |
 | `section-label-comment` | P2 | 11 | 0 | 11 | Bootstrap's hand-drawn `* Constants` banners, one per plugin in `js/src` |
+| `prose-ai-phrases` | P2 | 8 | 0 | 8 | "seamlessly" in the Rails 3.0 release notes (3); "leverage" and "It's important to remember" in Alamofire's usage guide (5) |
 | `md-emoji-heading` | P2 | 5 | 0 | 5 | OkHttp's "works with OkHttp" list, which uses ⬜️ as a checkbox |
 | `emdash-prose` | P2 | 3 | 0 | 3 | Bootstrap docs (2) and a Phoenix guide (1) |
 | `title-case-heading` | P2 | 2 | 0 | 2 | Two Rails guide headings ("Creating a Bug Report") |
@@ -55,13 +56,13 @@ but the thing it stands for isn't there.
 | `phantom-import` | P1 | 1 | 1 | 0 | `memory-fs` in one Vue test, not in Vue's package.json |
 | every other tell rule | | 0 | | | |
 
-97 findings in all: 61 real, 36 false alarms. None is P0. Two P1 findings are false alarms, both `chat-signoff`.
+94 findings in all: 61 real, 33 false alarms. None is P0. Two P1 findings are false alarms, both `chat-signoff`.
 
-Twenty-seven rules found nothing at all. For some that means more than for others. The rules that look for files a
+Thirty rules found nothing at all. For some that means more than for others. The rules that look for files a
 human project doesn't have (`ai-tool-file`, `ai-report-doc`, `agent-permission-bypass`, the `mcp-*` rules) can only
 score zero here, so the corpus says little about them. Their evidence is the AI-side sampling in the README. The
 rules that read every comment and every doc (`elided-code`, `stub-comment`, `placeholder-value`, `emoji-log`,
-`chat-preamble`, `ai-self-reference`) read all 13,263 files, so their zero means something.
+`chat-preamble`, `ai-self-reference`) read all 13,317 files, so their zero means something.
 
 ## False alarms found and fixed
 
