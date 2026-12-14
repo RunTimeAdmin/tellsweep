@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.23.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.23.0) - 2026-12-14
+
 Ways to review what tellsweep found, and what it changed:
 
 - `--format markdown` prints a summary a person can read: counts by level, a table of the rules found with links to
