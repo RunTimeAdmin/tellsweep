@@ -435,7 +435,11 @@ test('a folder it cannot read: one line and exit 2, not a crash with exit 1', { 
     assert.equal(r.status, 2);
     assert.match(r.stderr, /^tellsweep: can't read .*locked \(permission denied\)/);
     assert.equal(r.stderr.trim().split('\n').length, 1);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    // Node 24 and later can't remove a folder it can't list, even with force: open it up first
+    chmodSync(join(dir, 'locked'), 0o755);
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('--preset agent runs the repo rules only; site the HTML and CSS ones; a named level wins', () => {
