@@ -27,7 +27,8 @@
         "json",
         "github",
         "sarif",
-        "junit"
+        "junit",
+        "markdown"
       ],
       "description": "Report format (--format). Default text."
     },
@@ -257,6 +258,7 @@
           "vague-button",
           "vh-height",
           "vw-width",
+          "waiver-expired",
           "waiver-no-reason",
           "weak-password-hash",
           "webhook-unverified",
@@ -485,6 +487,7 @@
                 "vague-button",
                 "vh-height",
                 "vw-width",
+                "waiver-expired",
                 "waiver-no-reason",
                 "weak-password-hash",
                 "webhook-unverified",

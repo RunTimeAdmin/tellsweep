@@ -2,11 +2,13 @@
 // tellsweep: finds the tells that a site, a repo or a document was made with AI, and the debris the tools leave behind.
 //
 //   node tellsweep.mjs <folder or file>... [--fix [--dry-run]] [--fail-on P0|P1|P2|none]
-//                      [--format text|json|github|sarif|junit] [--changed <ref>] [--require-reason]
+//                      [--format text|json|github|sarif|junit|markdown] [--changed <ref>] [--require-reason]
 //                      [--staged] [--baseline <file>] [--write-baseline <file>] [--output <file>] [--max-warnings <n>]
 //                      [--config <file> | --no-config] [--rules <folder>] [--max-file-size <MB>] [--quiet] [--stats]
+//                      [--summary-output <file>] [--fix --diff]
 //   node tellsweep.mjs --stdin --stdin-filename <path> [options]   (text from standard input, for editors)
 //   node tellsweep.mjs --list-rules [--category <c>] | --explain <rule>
+//   node tellsweep.mjs --list-waivers [folder or file]... [--format json]
 //
 // Settings can also come from .tellsweeprc.json here or in a folder above, up to the top of the git checkout
 // (src/config.mjs reads it); a flag on the command line wins.
@@ -14,13 +16,16 @@
 // it couldn't check: a usage mistake, a bad config file, or a file or folder it can't read.
 // The checks live in src/: site.mjs holds the HTML and CSS checks, src/rules/ holds the ones that read one file
 // at a time. CONTRIBUTING.md says how to add one.
-import { readFileSync, readdirSync, statSync, lstatSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, lstatSync, writeFileSync, appendFileSync, existsSync, realpathSync } from 'node:fs';
 import { join, relative, basename, resolve, dirname, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { RULES, RULE_INFO, CATEGORIES, catalog, ruleInfo, lint, lintSite, lintFiles, fixFiles, isSiteFile, isClassFile, fileRules, SITE_RULES } from './src/engine.mjs';
+import { RULES, RULE_INFO, CATEGORIES, DOCS, catalog, ruleInfo, lint, lintSite, lintFiles, fixFiles, isSiteFile, isClassFile, fileRules, SITE_RULES } from './src/engine.mjs';
 import { loadLocalRules } from './src/local-rules.mjs';
-import { sarif, junit, makeBaseline, baselineFilter } from './src/report-formats.mjs';
+import { sarif, junit, markdown, makeBaseline, baselineFilter } from './src/report-formats.mjs';
+import { unifiedDiff } from './src/diff.mjs';
+import { waivers, isExpired } from './src/waivers.mjs';
+import { lineOf } from './src/site.mjs';
 import { ignoreMatcher, configProblems, levelFor } from './src/config.mjs';
 import { PRESETS, inPreset } from './src/presets.mjs';
 import { siteRoot } from './src/site-root.mjs';
@@ -147,11 +152,17 @@ tellsweep audit [folder]... [options]
                    written to the chat, box-drawing banners, and committed AI-tool, backup and .env
                    files (untracked and added to .gitignore, never deleted). Copy and design are left alone.
   --dry-run        with --fix, say what would change and change nothing
+  --diff           with --fix, also show each change as a unified diff, before the report (capped at
+                   200 lines a file). With --dry-run nothing is written; with --format json each target
+                   gets a diffs list
   --fail-on <P>    exit 1 when there is a finding at this level or worse: P0 (the default; P1 with
                    --preset security and tellsweep audit), P1, P2 or none
   --format <f>     text (default), json, github (annotations on a pull request), sarif (for
-                   GitHub code scanning and other dashboards), or junit (test reports in GitLab,
-                   Jenkins, Azure Pipelines and CircleCI)
+                   GitHub code scanning and other dashboards), junit (test reports in GitLab,
+                   Jenkins, Azure Pipelines and CircleCI), or markdown (a summary for a person to read)
+  --summary-output <file>
+                   also add a Markdown summary to this file (appended, so it can be
+                   $GITHUB_STEP_SUMMARY): counts by level, the rules found, the first 20 findings
   --json           the same as --format json
   --changed <ref>  report only lines changed since <ref> (a branch, tag or commit), plus uncommitted
                    changes: the way to adopt tellsweep on an old repository
@@ -188,6 +199,8 @@ tellsweep audit [folder]... [options]
                    check text piped in instead of files on disk; the path (it needn't exist) decides
                    which rules apply. For editors and other tools
   --list-rules     every rule: its severity, id and what it catches (--format json for JSON)
+  --list-waivers   every tellsweep-ok waiver in the folders: file, line, rules, reason, owner=,
+                   expires= and whether it has expired (--format json for JSON). Checks nothing else
   --category <c>   with --list-rules, only one kind: chat, tool-files, secrets, mcp, agent, code, prose,
                    site or waivers
   --explain <rule> what one rule catches and how to fix it
@@ -241,12 +254,18 @@ function indexReader(target, changed) {
   };
 }
 
-/* --fix: write the cleaned files and untrack committed tool files. Returns lines for the report. */
-function applyFixes(target, files, findings, dryRun, requireReason, rulesOn) {
+/* --fix: write the cleaned files and untrack committed tool files. Returns lines for the report.
+   diffs, when given (--diff), gains { file, diff, truncated } for each file changed, .gitignore included; file is
+   the path as seen from where tellsweep runs (prefix, then the path inside the target). */
+function applyFixes(target, files, findings, dryRun, requireReason, rulesOn, diffs, prefix = '.') {
   const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..'), notes = [];
+  const shown = (p) => (prefix && prefix !== '.' ? `${prefix}/${p}` : p);
+  const addDiff = (p, before, after) => { if (!diffs) return; const d = unifiedDiff(shown(p), before, after); if (d.text) diffs.push({ file: shown(p), diff: d.text, truncated: d.truncated }); };
   for (const f of files.flatMap((file) => fixFiles([file], { requireReason, rules: rulesOn(file.path) }))) {
     notes.push(`${dryRun ? 'would clean' : 'cleaned'} ${f.path} (${f.removed} removed)`);
-    if (!dryRun) writeFileSync(join(root, f.path), saveText(files.find((x) => x.path === f.path), f.text));
+    const before = files.find((x) => x.path === f.path);
+    addDiff(f.path, before.text, f.text);
+    if (!dryRun) writeFileSync(join(root, f.path), saveText(before, f.text));
   }
   const tools = [...new Set(findings.filter((x) => UNTRACK.has(x.id)).map((x) => x.untrack || x.file))]; // a folder ends in /
   if (tools.length && isDir) {
@@ -259,7 +278,11 @@ function applyFixes(target, files, findings, dryRun, requireReason, rulesOn) {
     }
     const nl = had.includes('\r\n') ? '\r\n' : '\n';
     if (add.length && linked) notes.push(`left .gitignore alone: it is a link, and --fix doesn't write through links. Add ${add.map((t) => '/' + t).join(', ')} to the file it points to yourself`);
-    else if (add.length && !dryRun) writeFileSync(ignore, had + (had && !had.endsWith('\n') ? nl : '') + `# AI tool, backup and .env files (tellsweep --fix)${nl}` + add.map((t) => '/' + t).join(nl) + nl);
+    else if (add.length) {
+      const next = had + (had && !had.endsWith('\n') ? nl : '') + `# AI tool, backup and .env files (tellsweep --fix)${nl}` + add.map((t) => '/' + t).join(nl) + nl;
+      addDiff('.gitignore', had.replace(/\r\n/g, '\n'), next.replace(/\r\n/g, '\n'));
+      if (!dryRun) writeFileSync(ignore, next);
+    }
   }
   return notes;
 }
@@ -305,6 +328,7 @@ async function main() {
   let baselineFile = null, writeBaseline = null, listRules = false, explain = null, output = null, maxWarnings = null;
   let category = null, preset = null, maxFileSize = null;
   let configFile = null, noConfig = false, quiet = false, stats = false, stdin = false, stdinName = null;
+  let summaryOutput = null, showDiff = false, listWaivers = false;
   const ruleDirs = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i], value = () => (a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[++i]);
@@ -313,6 +337,9 @@ async function main() {
     else if (a.startsWith('--fail-on')) failOn = value();
     else if (a === '--fix') fix = true;
     else if (a === '--dry-run') dryRun = true;
+    else if (a === '--diff') showDiff = true;
+    else if (a.startsWith('--summary-output')) summaryOutput = value();
+    else if (a === '--list-waivers') listWaivers = true;
     else if (a === '--require-reason') requireReason = true;
     else if (a.startsWith('--changed')) changedRef = value();
     else if (a === '--staged') staged = true;
@@ -345,7 +372,8 @@ async function main() {
   if (ruleDirs.length && !bad) {
     const loaded = await loadLocalRules(ruleDirs, new Set(Object.keys(RULE_INFO)));
     if (loaded.problems) { console.error(`tellsweep: --rules ${loaded.problems.length === 1 ? 'has a problem' : 'has problems'}:\n${loaded.problems.map((p) => '  ' + p).join('\n')}`); process.exit(2); }
-    ruleset = [...fileRules, ...loaded.rules]; RULES_ = catalog(ruleset); INFO = ruleInfo(ruleset);
+    // the waiver findings come from the engine, not a rule file, so they are added back by hand
+    ruleset = [...fileRules, ...loaded.rules]; RULES_ = { ...catalog(ruleset), 'waiver-no-reason': RULES['waiver-no-reason'], 'waiver-expired': RULES['waiver-expired'] }; INFO = ruleInfo(ruleset);
   }
   // .tellsweeprc.json: fills in what the command line left out
   let config = {};
@@ -367,7 +395,7 @@ async function main() {
   requireReason ??= config.requireReason ?? false;
   if (maxWarnings === null && config.maxWarnings !== undefined) maxWarnings = config.maxWarnings;
   if (baselineFile === null && config.baseline && !writeBaseline) baselineFile = resolve(configDir, config.baseline);
-  if (!['text', 'json', 'github', 'sarif', 'junit'].includes(format)) bad = `--format is text, json, github, sarif or junit, not ${format}`;
+  if (!['text', 'json', 'github', 'sarif', 'junit', 'markdown'].includes(format)) bad = `--format is text, json, github, sarif, junit or markdown, not ${format}`;
   if (category !== null && !CATEGORIES[category]) { console.error(`--category is one of ${Object.keys(CATEGORIES).join(', ')}, not ${category}`); process.exit(2); }
   if (listRules) {
     const shown = Object.hasOwn(PRESETS, preset ?? '') ? inPreset(preset, INFO) : () => true; // with no preset, list every rule
@@ -398,6 +426,10 @@ async function main() {
   if (stdin && !stdinName) bad = '--stdin needs --stdin-filename <path>: the path decides which rules read the text';
   if (stdin && targets.length) bad = '--stdin reads standard input; leave out the folders and files';
   if (stdin && (fix || changedRef || staged || writeBaseline)) bad = '--stdin checks text as given; --fix, --changed, --staged and --write-baseline need files';
+  if (summaryOutput === undefined || summaryOutput === '') bad = '--summary-output needs a file name';
+  if (summaryOutput && writeBaseline) bad = '--write-baseline writes no report, so there is no summary to add';
+  if (showDiff && !fix) bad = '--diff shows what --fix changes; use it with --fix (and --dry-run to change nothing)';
+  if (listWaivers && (fix || writeBaseline || changedRef || staged)) bad = '--list-waivers only lists; run --fix, --changed, --staged or --write-baseline on their own';
   if (bad) { console.error(`tellsweep: ${bad}\nRun tellsweep --help to see the options.`); process.exit(2); }
   if (!targets.length && !stdin) targets.push('.'); // npx tellsweep, with nothing after it, checks the current folder
   const missing = targets.find((t) => !existsSync(t));
@@ -425,7 +457,7 @@ async function main() {
   const fromConfig = (t, file) => relative(configDir, resolve(statSync(t).isDirectory() ? t : join(t, '..'), file)).split('\\').join('/');
   // --stdin: one file, its text from standard input, as if it sat at the given path under the current folder
   const piped = stdin ? loadText(stdinName.split('\\').join('/').replace(/^\.\//, ''), readFileSync(0, 'utf8')) : null;
-  const scan = (t, staged, timings) => {
+  const filesOf = (t, staged) => {
     const listed = piped ? [piped] : targetFiles(t, staged, maxFileSize === null ? undefined : Math.round(maxFileSize * (1 << 20)));
     // a skipped page is named, on stderr so a JSON or SARIF report stays clean: a file left unchecked shouldn't pass in silence
     if (listed.skipped?.length) {
@@ -434,12 +466,34 @@ async function main() {
     }
     const files = listed.filter((f) => !ignoredByConfig(fromConfig(t, f.path)) && (readSite || !isSiteFile(f.path)));
     files.tree = listed.tree?.filter((x) => !ignoredByConfig(fromConfig(t, x.path)));
+    return files;
+  };
+  const scan = (t, staged, timings) => {
+    const files = filesOf(t, staged);
     const findings = lint(files, { root: !piped && readSite ? rootOf(t, files) : undefined, rules: ruleset, requireReason, timings })
       .map((f) => { const l = level(f.id, f.file ? fromConfig(t, f.file) : null); return l === undefined ? f : { ...f, severity: l }; })
       .filter((f) => f.severity !== 'off')
       .sort((a, b) => LEVEL[a.severity] - LEVEL[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));
     return { files, findings };
   };
+  // --list-waivers: every tellsweep-ok comment in the files a scan would read, and nothing else
+  if (listWaivers) {
+    const rows = [];
+    for (const t of stdin ? ['.'] : targets) try {
+      const prefix = prefixOf(t);
+      for (const w of waivers(filesOf(t))) rows.push({
+        file: prefix !== '.' && !stdin ? `${prefix}/${w.path}` : w.path, line: lineOf(w.file, w.at), scope: w.whole ? 'file' : 'line',
+        rules: w.ids, reason: w.reason, owner: w.owner, expires: w.expires, status: isExpired(w) ? 'expired' : 'active',
+      });
+    } catch (e) { cannotRead(e); }
+    if (format === 'json') console.log(JSON.stringify(rows, null, 1));
+    else {
+      for (const r of rows) console.log(`${r.status === 'expired' ? 'EXPIRED' : 'active '}  ${r.file}:${r.line}${r.scope === 'file' ? ' (whole file)' : ''}  ${r.rules.join(' ')}  owner=${r.owner ?? '-'} expires=${r.expires ?? '-'}  ${r.reason || '(no reason)'}`);
+      const k = (p) => rows.filter(p).length;
+      console.log(`${rows.length ? '\n' : ''}${rows.length} waiver${rows.length === 1 ? '' : 's'}: ${k((r) => r.status === 'expired')} expired, ${k((r) => !r.owner)} without owner=, ${k((r) => !r.expires)} without expires=, ${k((r) => !r.reason)} without a reason.`);
+    }
+    return;
+  }
   // --fix: only the rules that run on each file, after the config's levels
   const rulesOn = (t, path) => ruleset.filter((r) => level(r.id, fromConfig(t, path)) !== 'off');
   for (const t of stdin ? ['.'] : targets) try {
@@ -452,9 +506,9 @@ async function main() {
     findings = findings.filter(only);
     let dropped = 0;
     if (known) { const before = findings.length; findings = findings.filter((f) => known(f, prefixOf(t))); dropped = before - findings.length; }
-    let fixed = [];
+    let fixed = [], diffs = showDiff ? [] : undefined;
     if (fix) {
-      fixed = applyFixes(t, files, findings, dryRun, requireReason, (path) => rulesOn(t, path));
+      fixed = applyFixes(t, files, findings, dryRun, requireReason, (path) => rulesOn(t, path), diffs, stdin ? '.' : prefixOf(t));
       if (!dryRun && fixed.length) { ({ files, findings } = scan(t)); findings = findings.filter(only); if (known) { const k = baselineFilter(baseline); findings = findings.filter((f) => k(f, prefixOf(t))); } }
     }
     let ruleStats;
@@ -463,10 +517,11 @@ async function main() {
       ruleStats = { ms: Math.round(performance.now() - started), rules: [...timings].map(([id, v]) => ({ id, ms: +v.ms.toFixed(1), files: v.files, findings: id === '(site checks)' ? findings.filter((f) => SITE_IDS.has(f.id)).length : found.get(id) || 0 })).sort((a, b) => b.ms - a.ms) };
     }
     if (audit) audited.push({ prefix: prefixOf(t), files, findings });
-    all.push({ target: label, prefix: prefixOf(t), files: files.length, findings, ...(fix ? { fixed } : {}), ...(known ? { inBaseline: dropped } : {}), ...(stats ? { stats: ruleStats } : {}) });
+    all.push({ target: label, prefix: prefixOf(t), files: files.length, findings, ...(fix ? { fixed } : {}), ...(diffs ? { diffs } : {}), ...(known ? { inBaseline: dropped } : {}), ...(stats ? { stats: ruleStats } : {}) });
     if (writeBaseline) continue;
     if (format === 'text') {
       if (fixed.length) { print(`\n${t}  --fix${dryRun ? ' --dry-run' : ''}`); for (const n of fixed) print(`  ${n}`); }
+      for (const d of diffs || []) print('\n' + d.diff.trimEnd());
       report(label, files, findings, print, quiet);
       if (dropped && !quiet) print(`  (${dropped} more already in the baseline)`);
     }
@@ -484,9 +539,16 @@ async function main() {
     process.exitCode = 0;
     return;
   }
+  const failing = failOn !== 'none' && all.some((s) => s.findings.some((f) => LEVEL[f.severity] <= LEVEL[failOn]));
+  // --max-warnings: the findings that don't fail the run on their own, counted against a ceiling
+  const warnings = all.reduce((n, s) => n + s.findings.filter((f) => failOn === 'none' || LEVEL[f.severity] > LEVEL[failOn]).length, 0);
+  const tooMany = maxWarnings !== null && warnings > +maxWarnings;
+  const version = () => readJson(new URL('./package.json', import.meta.url)).version;
+  const summary = () => markdown(all, INFO, { version: version(), failOn, failing: failing || tooMany, docs: DOCS });
   if (format === 'json') print(JSON.stringify(all.map(({ prefix, ...s }) => s), null, 1));
+  if (format === 'markdown') print(summary().trimEnd());
   if (format === 'junit') print(junit(all, INFO, failOn).trimEnd());
-  if (format === 'sarif') print(JSON.stringify(sarif(all, INFO, readJson(new URL('./package.json', import.meta.url)).version), null, 1));
+  if (format === 'sarif') print(JSON.stringify(sarif(all, INFO, version()), null, 1));
   // --stats in a report that isn't text or JSON goes to stderr, so the SARIF, JUnit or annotations stay clean
   if (stats && format !== 'json') {
     const say = format === 'text' ? print : (line) => console.error(line);
@@ -500,11 +562,11 @@ async function main() {
     if (seen.length) { print('\nWhat they mean:'); for (const id of Object.keys(RULES_).filter((k) => seen.includes(k))) print(`  ${id}: ${RULES_[id][1]} ${RULES_[id][2]}`); }
   }
   if (audit && format === 'text') for (const line of auditSheet(audited, 8, ruleset)) print(line);
-  const failing = failOn !== 'none' && all.some((s) => s.findings.some((f) => LEVEL[f.severity] <= LEVEL[failOn]));
-  // --max-warnings: the findings that don't fail the run on their own, counted against a ceiling
-  const warnings = all.reduce((n, s) => n + s.findings.filter((f) => failOn === 'none' || LEVEL[f.severity] > LEVEL[failOn]).length, 0);
-  const tooMany = maxWarnings !== null && warnings > +maxWarnings;
   if (tooMany && format === 'text') print(`\n${warnings} findings below the --fail-on level, more than --max-warnings ${maxWarnings} allows.`);
+  // --summary-output: appended, the way GitHub expects $GITHUB_STEP_SUMMARY to be written
+  if (summaryOutput) {
+    try { appendFileSync(summaryOutput, summary() + '\n'); } catch (e) { console.error(`tellsweep: can't write ${summaryOutput} (${e.message})`); process.exitCode = 2; return; }
+  }
   if (output) {
     try { writeFileSync(output, lines.join('\n') + '\n'); } catch (e) { console.error(`tellsweep: can't write ${output} (${e.message})`); process.exitCode = 2; return; }
     const n = all.reduce((a, s) => a + s.findings.length, 0);
