@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.22.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.22.0) - 2026-12-14
+
 Fixes from an outside security review of 0.21.0:
 
 - `--fix` no longer writes through a `.gitignore` that is a symbolic link. A repository could commit `.gitignore` as
