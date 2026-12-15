@@ -33,8 +33,8 @@ function inComment(f, at) {
 export function waivers(files) {
   const out = [];
   for (const f of files) for (const m of f.text.matchAll(WAIVER)) {
-    // in code, only a waiver in a comment counts: one in a string ("tellsweep-ok-file secret-in-code: ..." as a
-    // constant) reads as data to a reviewer and would hide every finding in the file
+    // in code, only a waiver in a comment counts: one inside a string (a constant holding the waiver words)
+    // reads as data to a reviewer, and would hide every finding in the file
     if (CODE.test(f.path) && !inComment(f, m.index)) continue;
     // the reason ends where the comment does
     const tail = m[3].split(/\*\/|-->|#\}|%>|\}\}/)[0];
