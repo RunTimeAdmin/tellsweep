@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.24.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.24.0) - 2026-12-15
+
 Fixes from an outside security review of 0.23.0. Each has a test in test/hardening.test.mjs.
 
 - Ignore patterns (.tellsweepignore, the config's `ignore` and `overrides`, .gitignore for env-not-ignored) are
