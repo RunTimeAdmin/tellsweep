@@ -10,6 +10,29 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+Fixes from an outside security review of 0.23.0. Each has a test in test/hardening.test.mjs.
+
+- Ignore patterns (.tellsweepignore, the config's `ignore` and `overrides`, .gitignore for env-not-ignored) are
+  matched without regular expressions, so a pattern such as a dozen `**/` in a row can't stall a run.
+- `--fix --diff` masks keys on the lines it shows, and signing-key-in-code shows 6 characters of a key, never the
+  whole of one holding the other kind of quote.
+- `--fix` no longer deletes code after the `*/` of a block comment (chat-preamble, chat-signoff), and no longer drops
+  a box-drawing divider a `tellsweep-ok` waiver keeps.
+- A .tellsweeprc.json that is a link is refused (exit 2), the config's `baseline` has to be a file in the config's
+  folder, and `--fix` doesn't write through a file named on the command line that is a link.
+- hidden-instruction-char reads JSON surrogate pairs and counts only real subdivision flags as flags;
+  agent-remote-exec decodes `\u0020`; agent-permission-bypass reads `\x` and `\U` escapes, quoted YAML keys and TOML
+  escapes in `sandbox_mode`.
+- In code, a waiver counts only in a comment, not in a string.
+- `--changed` reads names that aren't ASCII and works under `diff.noprefix`; a ref starting with `-` is refused.
+- `--fix` leaves a file name holding a line break out of .gitignore.
+- Options match whole names (`--format-bogus` is an error), `--` ends them, and names such as `toString` aren't taken
+  for rules, settings or categories.
+- `--format markdown` no longer crashes on a snippet with very many backticks, and keeps a `\|` inside its cell.
+- static-serves-root skips `COPY --from=`; upload-unsafe-name reads names with `$`; secret-in-log reads a template
+  literal across lines; `--write-baseline` to a folder that isn't there exits 2; `--stdin` has the same size cap as
+  a file.
+
 ## [0.23.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.23.0) - 2026-12-14
 
 Ways to review what tellsweep found, and what it changed:

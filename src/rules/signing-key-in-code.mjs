@@ -11,7 +11,9 @@ const DEV_SETTINGS = /(?:^|\/)settings[/_.-]?(?:dev|development|local|test|testi
 const DJANGO = /\bINSTALLED_APPS\b|\bALLOWED_HOSTS\b|\bMIDDLEWARE\b|DJANGO_SETTINGS/;
 const LIT = String.raw`(?:r|b)?(['"])((?:(?!\1)[^\\\n]|\\.){8,})\1`; // a string of 8 or more characters
 
-const snip = (m) => m[0].replace(/(['"])(.{6})[^'"]*\1/, '$1$2...$1').slice(0, 80);
+// the setting and the key's first 6 characters, from the groups LIT captured: re-matching the quotes would miss a
+// key that holds the other kind of quote, and print it whole
+const snip = (m) => { const q = m[1], v = m[2], i = m[0].length - v.length - 1; return (m[0].slice(0, i) + v.slice(0, 6) + '...' + q).slice(0, 80); };
 
 export default {
   id: 'signing-key-in-code',
@@ -48,11 +50,11 @@ export default {
       const block = /^production:[ \t]*\n((?:[ \t]+.*\n?|[ \t]*\n)*)/m.exec(text);
       if (block) {
         const m = /^[ \t]+secret_key_base:[ \t]*['"]?([0-9a-f]{30,}|[A-Za-z0-9+/_-]{30,})['"]?[ \t]*$/m.exec(block[1]);
-        if (m) out.push({ at: block.index + 'production:'.length + 1 + m.index, snippet: m[0].trim().slice(0, 30) + '...' });
+        if (m) out.push({ at: block.index + 'production:'.length + 1 + m.index, snippet: `secret_key_base: ${m[1].slice(0, 6)}...` });
       }
       return out;
     }
-    for (const m of text.matchAll(/^\s*config\.secret_key_base\s*=\s*['"][^'"\n]{16,}['"]/gm)) out.push({ at: m.index, snippet: m[0].trim().slice(0, 40) + '...' });
+    for (const m of text.matchAll(/^\s*config\.secret_key_base\s*=\s*(['"])([^'"\n]{16,})['"]/gm)) out.push({ at: m.index, snippet: `config.secret_key_base = ${m[1]}${m[2].slice(0, 6)}...${m[1]}` });
     return out;
   },
 };

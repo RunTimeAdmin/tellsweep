@@ -50,9 +50,9 @@ const SENDS = /\b(?:curl|wget|nc|ncat|Invoke-WebRequest|Invoke-RestMethod|reques
 // the file's contents read, not its path passed as an option (`ssh -i ~/.ssh/id_rsa` is how keys are used)
 const READS = new RegExp(String.raw`(?:\bcat\s+|\btype\s+|Get-Content\s+|\$\(<\s*|<\s*|@|open\(\s*['"]|readFileSync\(\s*['"\x60])\S*(?:${SECRET_FILE.source})`);
 
-// \u0063url -> curl, as the agent reads the string (an escaped backslash before it keeps it text)
+// \u0063url -> curl and \u0020 -> a space, as the agent reads the string (an escaped backslash before it keeps it text)
 const decode = (line) => line.replace(/(?<!\\)((?:\\\\)*)\\(?:u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8}))/g,
-  (m, pre, a, b) => { const cp = parseInt(a || b, 16); return cp > 0x20 && cp < 0x7f ? pre + String.fromCharCode(cp) : m; });
+  (m, pre, a, b) => { const cp = parseInt(a || b, 16); return cp >= 0x20 && cp < 0x7f ? pre + String.fromCharCode(cp) : m; });
 
 function why(line) {
   if ((DECODE.test(line) && RUNS.test(line) && BLOB.test(line)) || PY_EXEC.test(line) || PS_ENCODED.test(line) || PS_FROM_B64.test(line)) return 'runs a base64-encoded command';

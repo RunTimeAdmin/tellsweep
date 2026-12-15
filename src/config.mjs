@@ -21,15 +21,46 @@
 import { PRESETS } from './presets.mjs';
 
 /* paths in .tellsweepignore's style: # starts a comment; * matches within a folder name, ** across folders, and a
-   trailing / or a plain folder name skips everything under it */
+   trailing / or a plain folder name skips everything under it. Matched without regular expressions: a pattern read
+   from a repository (.tellsweepignore, .tellsweeprc.json, .gitignore) (a dozen "**" segments in a row, or "*a" repeated)
+   would make a backtracking regex take minutes. globMatch() walks the pattern and the path together, so a check
+   costs at most (pattern length x path length) steps. */
+function globTokens(line) {
+  const body = line.replace(/^\.?\//, '').replace(/\/$/, ''), out = [];
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (c === '*' && body[i + 1] === '*') { i++; if (body[i + 1] === '/') i++; if (out.at(-1) !== '**') out.push('**'); }
+    else if (c === '*') { if (out.at(-1) !== '*' && out.at(-1) !== '**') out.push('*'); }
+    else if (c === '?') out.push('?');
+    else out.push({ c });
+  }
+  return out;
+}
+/* whether the tokens match the whole path, or the path up to one of its slashes (a folder and everything under it) */
+export function globMatch(tokens, path) {
+  const n = tokens.length;
+  let on = new Uint8Array(n + 1);
+  const close = (set) => { for (let i = 0; i < n; i++) if (set[i] && (tokens[i] === '*' || tokens[i] === '**')) set[i + 1] = 1; return set; };
+  close((on[0] = 1, on));
+  for (let k = 0; ; k++) {
+    if (on[n] && (k === path.length || path[k] === '/')) return true;
+    if (k === path.length) return false;
+    const ch = path[k], next = new Uint8Array(n + 1);
+    let any = false;
+    for (let i = 0; i < n; i++) {
+      if (!on[i]) continue;
+      const t = tokens[i];
+      if (t === '**' || (t === '*' && ch !== '/')) { next[i] = 1; any = true; }
+      else if ((t === '?' && ch !== '/') || (typeof t === 'object' && t.c === ch)) { next[i + 1] = 1; any = true; }
+    }
+    if (!any) return false;
+    on = close(next);
+  }
+}
 export function ignoreMatcher(text) {
   const lines = Array.isArray(text) ? text : text.split(/\r?\n/);
-  const res = lines.map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => {
-    const body = l.replace(/^\.?\//, '').replace(/\/$/, '').replace(/[.+^${}()|[\]\\]/g, '\\$&')
-      .replace(/\*\*\/?/g, '\0').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]').replace(/\0/g, '.*');
-    return new RegExp(`^${body}(?:/|$)`);
-  });
-  return (rel) => res.some((re) => re.test(rel));
+  const pats = lines.map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map(globTokens).filter((t) => t.length);
+  return (rel) => pats.some((t) => globMatch(t, rel));
 }
 
 const LEVELS = ['P0', 'P1', 'P2', 'off'];
@@ -58,15 +89,16 @@ export function configProblems(c, known) {
   };
   for (const [k, v] of Object.entries(c)) {
     if (k === '$schema' || k === '//') continue;
-    if (!KEYS[k]) { p.push(`"${k}" isn't a setting (${Object.keys(KEYS).join(', ')})`); continue; }
+    if (!Object.hasOwn(KEYS, k)) { p.push(`"${k}" isn't a setting (${Object.keys(KEYS).join(', ')})`); continue; }
     const ok = KEYS[k](v);
     if (ok !== true) p.push(`"${k}" ${ok}`);
   }
   if (c.rules !== undefined) checkRules(c.rules, '"rules"');
   if (Array.isArray(c.overrides)) c.overrides.forEach((o, i) => {
     const where = `"overrides" ${i + 1}`;
-    if (!o || typeof o !== 'object' || !Array.isArray(o.files) || !o.files.every((x) => typeof x === 'string')) p.push(`${where} needs "files": a list of paths`);
-    else checkRules(o.rules, `${where} "rules"`);
+    if (!o || typeof o !== 'object' || !Array.isArray(o.files) || !o.files.every((x) => typeof x === 'string')) { p.push(`${where} needs "files": a list of paths`); return; }
+    for (const k of Object.keys(o)) if (k !== 'files' && k !== 'rules') p.push(`${where}: "${k}" isn't a setting there (files, rules)`);
+    checkRules(o.rules, `${where} "rules"`);
   });
   return p;
 }
@@ -76,8 +108,8 @@ export function configProblems(c, known) {
 export function levelFor(c) {
   const overrides = (c.overrides || []).map((o) => ({ match: ignoreMatcher(o.files), rules: o.rules }));
   return (id, rel) => {
-    let level = c.rules?.[id];
-    for (const o of overrides) if (rel != null && o.match(rel) && o.rules[id]) level = o.rules[id];
+    let level = c.rules && Object.hasOwn(c.rules, id) ? c.rules[id] : undefined;
+    for (const o of overrides) if (rel != null && o.match(rel) && Object.hasOwn(o.rules, id)) level = o.rules[id];
     return level;
   };
 }

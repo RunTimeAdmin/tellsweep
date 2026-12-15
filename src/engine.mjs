@@ -52,7 +52,8 @@ export function catalog(rules = fileRules) {
 }
 export const RULES = catalog();
 // the rules that run when nobody picks: all but the app security ones, which --preset security turns on
-export const OPT_IN_CATEGORIES = ['security'];
+import { OPT_IN_CATEGORIES } from './presets.mjs';
+export { OPT_IN_CATEGORIES };
 export const defaultRules = fileRules.filter((r) => !OPT_IN_CATEGORIES.includes(r.category));
 
 /* everything known about each rule, for --list-rules, SARIF and docs/rules.md:

@@ -24,11 +24,13 @@ export default {
     const wordsOf = (snippet) => snippet.replace(/[─━═▬]+/gu, ' ').replace(/\s+/g, ' ').trim();
     const named = (snippet) => /[\p{L}\p{N}]/u.test(wordsOf(snippet));
     const found = this.check(file).filter((h) => !keep(h.at) && onlyCommentLine(file.text, h.at));
-    // first rewrite the named banners, last to first so earlier offsets hold; no line count changes
+    // one pass over the original offsets, last to first, so each edit leaves the offsets before it as they were: a
+    // named banner is rewritten in place, one with no words is dropped. Finding the empty ones again in the rewritten
+    // text would give offsets that keep() reads against the original, and could drop a banner a waiver keeps
     let text = file.text;
-    for (const h of found.filter((x) => named(x.snippet)).reverse()) text = text.slice(0, h.at) + wordsOf(h.snippet) + text.slice(h.at + h.snippet.length);
-    // then drop the banners with no words, found again in the rewritten text
-    const empty = this.check({ path: file.path, text }).filter((h) => !keep(h.at) && onlyCommentLine(text, h.at) && !named(h.snippet));
-    return { text: dropLines(text, empty.map((h) => h.at)).text, count: found.length };
+    for (const h of [...found].sort((a, b) => b.at - a.at)) {
+      text = named(h.snippet) ? text.slice(0, h.at) + wordsOf(h.snippet) + text.slice(h.at + h.snippet.length) : dropLines(text, [h.at]).text;
+    }
+    return { text, count: found.length };
   },
 };

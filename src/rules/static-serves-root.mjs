@@ -9,7 +9,7 @@ import { NOT_APP, codeOf } from '../security.mjs';
 const ROOT = String.raw`(?:__dirname|process\.cwd\(\)|['"]\.\/?['"]|path\.(?:join|resolve)\(\s*__dirname\s*\)|path\.(?:join|resolve)\(\s*__dirname\s*,\s*['"]\.{1,2}\/?['"]\s*\)|path\.(?:join|resolve)\(\s*['"]\.\/?['"]\s*\)|import\.meta\.dirname)`;
 const JS_STATIC = new RegExp(String.raw`(?:express\.static|serveStatic|koaStatic|koa_static|sirv)\(\s*${ROOT}\s*[,)]`, 'g');
 const PY_STATIC = /StaticFiles\(\s*directory\s*=\s*(?:["']\.\/?["']|os\.getcwd\(\)|BASE_DIR|Path\(__file__\)\.parent)\s*[,)]|static_folder\s*=\s*(?:["']\.\/?["']|os\.getcwd\(\))/g;
-const WEB_ROOT = /^\s*(?:COPY|ADD)\s+(?:--\S+\s+)*\.\/?\s+(\/usr\/share\/nginx\/html|\/var\/www(?:\/html)?|\/usr\/local\/apache2\/htdocs|\/srv\/www|\/usr\/share\/caddy)\/?\s*$/gim;
+const WEB_ROOT = /^\s*(?:COPY|ADD)\s+(?:--(?!from=)\S+\s+)*(?!--from=)\.\/?\s+(\/usr\/share\/nginx\/html|\/var\/www(?:\/html)?|\/usr\/local\/apache2\/htdocs|\/srv\/www|\/usr\/share\/caddy)\/?\s*$/gim;
 
 export default {
   id: 'static-serves-root',
