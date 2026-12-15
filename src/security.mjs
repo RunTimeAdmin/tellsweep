@@ -70,12 +70,13 @@ export function stringsBlanked(text) {
     if (c === '"' || c === "'" || c === '`') {
       const fstr = c !== '`' && /[fF]$/.test(text.slice(Math.max(0, i - 1), i)) && !/\w[fF]$/.test(text.slice(Math.max(0, i - 2), i));
       let j = i + 1, piece = c;
-      while (j < text.length && text[j] !== c && text[j] !== '\n') {
+      // a template literal runs across lines; its line breaks are kept, so offsets and line numbers still match
+      while (j < text.length && text[j] !== c && (c === '`' || text[j] !== '\n')) {
         if (text[j] === '\\') { piece += '  '; j += 2; continue; }
         // an interpolation is code, but the strings inside it are still strings: `${ok ? "an API key" : ""}`
         if (c === '`' && text.startsWith('${', j)) { const b = balanced(text, j + 1); if (b) { piece += '$' + stringsBlanked(b); j += 1 + b.length; continue; } }
         if (fstr && text[j] === '{' && text[j + 1] !== '{') { const b = balanced(text, j); if (b) { piece += stringsBlanked(b); j += b.length; continue; } }
-        piece += ' '; j++;
+        piece += text[j] === '\n' ? '\n' : ' '; j++;
       }
       out += piece + (text[j] ?? ''); i = j + 1; continue;
     }
@@ -123,7 +124,7 @@ export function requestInput(text, { chosenFromServer = false } = {}) {
     for (const part of m[1].split(',')) { const n = /(?:^|:)\s*([A-Za-z_$][\w$]*)\s*(?:=.*)?$/.exec(part.trim()); if (n) names.add(n[1]); }
   }
   const build = () => {
-    const parts = [REQ_SOURCE, String.raw`(?<![\w$.])(?:${[...holders].join('|')})(?:\.\w|\[|\.get\()`];
+    const parts = [REQ_SOURCE, String.raw`(?<![\w$.])(?:${[...holders].map((n) => n.replace(/\$/g, '\\$')).join('|')})(?:\.\w|\[|\.get\()`];
     if (names.size) parts.push(String.raw`(?<![\w$.'"])(?:${[...names].map((n) => n.replace(/\$/g, '\\$')).join('|')})\b(?!\s*:)`);
     return new RegExp(parts.join('|'));
   };

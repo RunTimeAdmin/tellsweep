@@ -84,15 +84,19 @@ function frontMatter(text) {
   let at = lines[0].length + 1;
   for (const line of lines.slice(1)) {
     if (/^---[ \t]*$/.test(line)) return keys;
-    const m = /^([A-Za-z_][\w-]*)[ \t]*:(.*)$/.exec(line);
-    if (m) keys.push({ key: m[1], values: [m[2]], at });
+    // a key can be quoted: "allowed-tools": Bash is the same key to a YAML reader
+    const m = /^(?:(["'])([A-Za-z_][\w-]*)\1|([A-Za-z_][\w-]*))[ \t]*:(.*)$/.exec(line);
+    if (m) keys.push({ key: m[2] ?? m[3], values: [m[4]], at });
     else if (keys.length && (/^[ \t]/.test(line) || /^-[ \t]/.test(line))) keys[keys.length - 1].values.push(line);
     at += line.length + 1;
   }
   return null;
 }
-// "\u0042ash" in a quoted YAML string is Bash
-const unescape = (s) => s.replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+// "\u0042ash", "\x42ash" and "\U00000042ash" in a quoted YAML string (or a TOML one, but \x) are all Bash
+const unescape = (s) => s.replace(/\\(?:u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|U([0-9a-fA-F]{8}))/g, (m, u, x, U) => {
+  const cp = parseInt(u || x || U, 16);
+  return cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
+});
 // tool names from "Read, Bash", "[Read, Bash]" or a YAML list; the parentheses of a scoped entry stay whole
 const toolNames = (values) => unescape(values.map((v) => v.replace(/^[ \t]*-[ \t]*/, '')).join(' '))
   .match(/[\w.*-]+\([^)]*\)|[\w.*-]+/g) || [];
@@ -113,7 +117,10 @@ function markdown(file) {
 
 function codex(file) {
   const out = [];
-  for (const m of file.text.matchAll(/^[ \t]*sandbox_mode[ \t]*=[ \t]*["']danger-full-access["']/gm)) out.push({ at: m.index, snippet: m[0].trim() });
+  // a basic TOML string decodes \u and \U escapes ("\u0064anger-full-access"); a literal one ('...') doesn't
+  for (const m of file.text.matchAll(/^[ \t]*sandbox_mode[ \t]*=[ \t]*(?:"((?:[^"\\\n]|\\.)*)"|'([^'\n]*)')/gm)) {
+    if ((m[1] !== undefined ? unescape(m[1]) : m[2]) === 'danger-full-access') out.push({ at: m.index, snippet: m[0].trim() });
+  }
   return out;
 }
 

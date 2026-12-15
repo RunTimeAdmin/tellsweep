@@ -7,8 +7,8 @@ import { NOT_APP, codeOf } from '../security.mjs';
 
 const UPLOADED = String.raw`[\w$]*(?:file|upload|image|img|photo|avatar|attachment|document|doc|media|picture|video|audio)[\w$]*`;
 const NAME = String.raw`(?:name|filename|originalFilename|original_filename|fileName)`; // not multer's originalname: busboy strips folders from it
-const JS_PATH = new RegExp(String.raw`(?:path\.(?:join|resolve)|join|resolve)\(((?:[^()]|\([^()]*\))*\b${UPLOADED}\.${NAME}\b(?:[^()]|\([^()]*\))*)\)|\`[^\`]*\/\$\{\s*(${UPLOADED}\.${NAME})\s*\}\`(?=\s*[,)])`, 'g');
-const PY_PATH = new RegExp(String.raw`os\.path\.join\(((?:[^()]|\([^()]*\))*\b${UPLOADED}\.filename\b(?:[^()]|\([^()]*\))*)\)|(?:Path\([^()]*\)|[\w.]+)\s*/\s*(${UPLOADED}\.filename)\b|\.save\(\s*(?:f["'][^"']*\{\s*)?(${UPLOADED}\.filename)\b`, 'g');
+const JS_PATH = new RegExp(String.raw`(?:path\.(?:join|resolve)|join|resolve)\(((?:[^()]|\([^()]*\))*(?<![\w$])${UPLOADED}\.${NAME}\b(?:[^()]|\([^()]*\))*)\)|\`[^\`]*\/\$\{\s*(${UPLOADED}\.${NAME})\s*\}\`(?=\s*[,)])`, 'g');
+const PY_PATH = new RegExp(String.raw`os\.path\.join\(((?:[^()]|\([^()]*\))*(?<![\w$])${UPLOADED}\.filename\b(?:[^()]|\([^()]*\))*)\)|(?:Path\([^()]*\)|[\w.]+)\s*/\s*(${UPLOADED}\.filename)\b|\.save\(\s*(?:f["'][^"']*\{\s*)?(${UPLOADED}\.filename)\b`, 'g');
 const CLEANED = /secure_filename|basename|sanitize|slugify|safe_?(?:file)?name|uuid|randomUUID|nanoid|cuid|crypto\.random|token_hex|replace\(\s*\/\[\^/i;
 
 export default {
@@ -36,7 +36,11 @@ export default {
       String.raw`req\.files?\.\w+(?:\[\d\])?|request\.files\[[^\]]+\]`,
     ];
     const base = py ? PY_PATH : JS_PATH;
-    const re = new RegExp(base.source.replaceAll(UPLOADED, `(?:${[...new Set(held)].join('|')})`), 'g');
+    // a name can hold $ ($upload): escaped for the pattern, and put in with a function, since a replacement string
+    // reads $& and $$ as commands. The last entry of held is already a pattern
+    const esc = (n) => n.replace(/[$.*+?^()[\]{}|\\]/g, '\\$&');
+    const names = [...new Set(held.slice(0, -1))].map(esc).concat(held.at(-1));
+    const re = new RegExp(base.source.replaceAll(UPLOADED, () => `(?:${names.join('|')})`), 'g');
     for (const m of text.matchAll(re)) {
       // multer's file.filename is the name its storage chose, not the client's
       if (!py && /multer/.test(text) && /\.filename\b/.test(m[0]) && !/\.(?:name|originalFilename|fileName)\b/.test(m[0])) continue;

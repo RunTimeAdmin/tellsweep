@@ -237,7 +237,8 @@ To keep something on purpose, put a comment holding `tellsweep-ok <rule>: <why>`
 reason) on the finding's line or the line above it, or `tellsweep-ok-file <rule>: <why>` anywhere in a file to pass
 those rules in the whole file (for a document that lists tells on purpose): `/* tellsweep-ok gradient-text: the house neon fade */`
 in CSS, `<!-- tellsweep-ok slop-copy: a real door is unlocked here -->` in HTML. It passes only the rules it names. The
-older `deslop-ok` spelling still works.
+older `deslop-ok` spelling still works. In a code file the waiver has to sit in a comment: one inside a string keeps
+nothing, since a reviewer reads a string as data.
 
 The reason is optional by default. With `--require-reason` (or `require-reason: true` in the Action, or `"requireReason": true` in `.tellsweeprc.json`) a waiver keeps
 a finding only when its reason runs to three words or more, so a reviewer can see why the rule was switched off.

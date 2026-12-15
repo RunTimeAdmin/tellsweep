@@ -5,7 +5,10 @@
 // The app security rules (category 'security') are off with no preset too: they find holes in an app, not signs that
 // AI made it, and an upgrade should not start failing a team's CI on them. --preset security, or naming one in the
 // config, turns them on.
-import { OPT_IN_CATEGORIES } from './engine.mjs';
+// the kinds of rule that run only when asked for (--preset security, tellsweep audit, or a config naming them). Kept
+// here, not in engine.mjs, so this file imports nothing: engine -> rules -> config -> presets -> engine was a cycle,
+// and importing src/rules/index.mjs on its own threw
+export const OPT_IN_CATEGORIES = ['security'];
 
 export const PRESETS = {
   agent: {

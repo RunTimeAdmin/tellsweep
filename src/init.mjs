@@ -48,7 +48,7 @@ export function init(args, { cli, log = console.log, error = console.error } = {
   let dir = '.', preset = null;
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
-    if (a.startsWith('--preset')) preset = a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[++i];
+    if (a === '--preset' || a.startsWith('--preset=')) preset = a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[++i];
     else if (a === '--help' || a === '-h') { log('tellsweep init [folder] [--preset agent|site|launch|security]\n\nWrites .tellsweeprc.json and .github/workflows/tellsweep.yml, keeps any that are already there,\nand runs a first check.'); return 0; }
     else if (/^-./.test(a)) { error(`tellsweep init: unknown option ${a}\nRun tellsweep init --help to see the options.`); return 2; }
     else dir = a;

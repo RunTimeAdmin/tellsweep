@@ -17,13 +17,14 @@
 // The checks live in src/: site.mjs holds the HTML and CSS checks, src/rules/ holds the ones that read one file
 // at a time. CONTRIBUTING.md says how to add one.
 import { readFileSync, readdirSync, statSync, lstatSync, writeFileSync, appendFileSync, existsSync, realpathSync } from 'node:fs';
-import { join, relative, basename, resolve, dirname, sep } from 'node:path';
+import { join, relative, basename, resolve, dirname, sep, isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { RULES, RULE_INFO, CATEGORIES, DOCS, catalog, ruleInfo, lint, lintSite, lintFiles, fixFiles, isSiteFile, isClassFile, fileRules, SITE_RULES } from './src/engine.mjs';
 import { loadLocalRules } from './src/local-rules.mjs';
 import { sarif, junit, markdown, makeBaseline, baselineFilter } from './src/report-formats.mjs';
 import { unifiedDiff } from './src/diff.mjs';
+import { maskSecrets } from './src/rules/secret-in-code.mjs';
 import { waivers, isExpired } from './src/waivers.mjs';
 import { lineOf } from './src/site.mjs';
 import { ignoreMatcher, configProblems, levelFor } from './src/config.mjs';
@@ -65,7 +66,9 @@ const SITE_MAX = 2 << 20, CODE_MAX = 1 << 20;
 
 function targetFiles(target, staged, maxBytes) {
   const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..');
-  const read = (p, rel) => loadText(rel, staged?.(rel) ?? readFileSync(p, 'utf8'));
+  // disk: the path read, kept for --fix to write back to (as bytes for a name that is not UTF-8, which the shown
+  // path can't spell); not enumerable, so it stays out of JSON
+  const read = (p, rel) => Object.defineProperty(loadText(rel, staged?.(rel) ?? readFileSync(p, 'utf8')), 'disk', { value: p });
   if (!isDir) return [read(target, basename(target))];
   const committed = gitFiles(target), list = [];
   list.skipped = []; // pages and stylesheets over the size cap
@@ -214,27 +217,30 @@ const UNTRACK = new Set(fileRules.filter((r) => r.untracks).map((r) => r.id));
 /* --staged (ref null): the lines each file gains in the next commit, from git's index; new files count whole */
 function changedLines(target, ref) {
   const dir = statSync(target).isDirectory() ? target : join(target, '..');
-  const git = (...a) => spawnSync('git', ['-C', dir, ...a], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  // names as typed (core.quotePath=false), and the a/ b/ prefixes fixed whatever diff.noprefix or
+  // diff.mnemonicPrefix say, so the "+++ b/" line always parses
+  const git = (...a) => spawnSync('git', ['-C', dir, '-c', 'core.quotePath=false', ...a], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  const DIFF = ['--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', '-U0', '--no-color', '--no-renames', '--relative'];
   let diff;
   if (ref === null) {
-    diff = git('diff', '--cached', '-U0', '--no-color', '--no-renames', '--relative');
+    diff = git('diff', '--cached', ...DIFF);
     if (diff.status !== 0) return null;
   } else {
-    const base = git('merge-base', ref, 'HEAD');
+    const base = git('merge-base', '--end-of-options', ref, 'HEAD');
     if (base.status !== 0) return null;
-    diff = git('diff', '-U0', '--no-color', '--no-renames', '--relative', base.stdout.trim());
+    diff = git('diff', ...DIFF, base.stdout.trim(), '--');
     if (diff.status !== 0) return null;
   }
   const out = new Map();
   let file = null;
   for (const line of diff.stdout.split('\n')) {
-    if (line.startsWith('+++ ')) { file = line === '+++ /dev/null' ? null : line.slice(6); if (file) out.set(file, new Set()); continue; }
+    if (line.startsWith('+++ ')) { file = line.startsWith('+++ b/') ? line.slice(6).replace(/\t$/, '') : null; if (file) out.set(file, new Set()); continue; }
     const m = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
     if (m && file) for (let i = 0, n = m[2] === undefined ? 1 : +m[2]; i < n; i++) out.get(file).add(+m[1] + i);
   }
   if (ref === null) return out; // an untracked file isn't in the commit
   // new files git doesn't track yet
-  for (const f of git('ls-files', '--others', '--exclude-standard').stdout.split('\n').filter(Boolean)) out.set(f, null);
+  for (const f of git('ls-files', '-z', '--others', '--exclude-standard').stdout.split('\0').filter(Boolean)) out.set(f, null);
   return out;
 }
 
@@ -260,17 +266,22 @@ function indexReader(target, changed) {
 function applyFixes(target, files, findings, dryRun, requireReason, rulesOn, diffs, prefix = '.') {
   const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..'), notes = [];
   const shown = (p) => (prefix && prefix !== '.' ? `${prefix}/${p}` : p);
-  const addDiff = (p, before, after) => { if (!diffs) return; const d = unifiedDiff(shown(p), before, after); if (d.text) diffs.push({ file: shown(p), diff: d.text, truncated: d.truncated }); };
+  const addDiff = (p, before, after) => { if (!diffs) return; const d = unifiedDiff(shown(p), before, after); if (d.text) diffs.push({ file: shown(p), diff: maskSecrets(d.text), truncated: d.truncated }); }; // a key on a context line is masked, as in a finding's snippet
   for (const f of files.flatMap((file) => fixFiles([file], { requireReason, rules: rulesOn(file.path) }))) {
+    const before = files.find((x) => x.path === f.path), disk = before.disk ?? join(root, f.path);
+    // a file named on the command line is read as given, and may be a link; --fix never writes through one
+    if (isLink(disk)) { notes.push(`left ${f.path} alone: it is a link, and --fix doesn't write through links`); continue; }
     notes.push(`${dryRun ? 'would clean' : 'cleaned'} ${f.path} (${f.removed} removed)`);
-    const before = files.find((x) => x.path === f.path);
     addDiff(f.path, before.text, f.text);
-    if (!dryRun) writeFileSync(join(root, f.path), saveText(before, f.text));
+    if (!dryRun) writeFileSync(disk, saveText(before, f.text));
   }
   const tools = [...new Set(findings.filter((x) => UNTRACK.has(x.id)).map((x) => x.untrack || x.file))]; // a folder ends in /
   if (tools.length && isDir) {
     const ignore = join(root, '.gitignore'), linked = isLink(ignore), had = !linked && existsSync(ignore) ? readFileSync(ignore, 'utf8') : '';
-    const add = tools.filter((t) => !had.split(/\r?\n/).includes(t) && !had.split(/\r?\n/).includes('/' + t));
+    // a name with a line break would add lines of its own to .gitignore ("a\n!*"): it is untracked, and left for a person
+    const odd = tools.filter((t) => /[\r\n]/.test(t));
+    if (odd.length) notes.push(`left ${odd.length} file name${odd.length === 1 ? '' : 's'} with a line break out of .gitignore: add ${odd.length === 1 ? 'it' : 'them'} yourself`);
+    const add = tools.filter((t) => !odd.includes(t) && !had.split(/\r?\n/).includes(t) && !had.split(/\r?\n/).includes('/' + t));
     for (const t of tools) {
       const env = findings.some((x) => x.file === t && x.id === 'committed-env-file');
       notes.push(`${dryRun ? 'would untrack' : 'untracked'} ${t} (the file stays on disk${env ? '; rotate any secret in it, git history still has it' : ''})`);
@@ -292,7 +303,7 @@ function applyFixes(target, files, findings, dryRun, requireReason, rulesOn, dif
 export function findConfig(from) {
   for (let dir = resolve(from); ; dir = dirname(dir)) {
     const file = join(dir, '.tellsweeprc.json');
-    if (existsSync(file)) return file;
+    if (existsSync(file) || isLink(file)) return file; // a link is found, then refused, so it can't pass in silence
     if (existsSync(join(dir, '.git')) || dirname(dir) === dir) return null;
   }
 }
@@ -332,33 +343,36 @@ async function main() {
   const ruleDirs = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i], value = () => (a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[++i]);
+    // --name or --name=value, nothing longer: --format-bogus is an unknown option, not --format
+    const is = (name) => a === name || a.startsWith(name + '=');
+    if (a === '--') { targets.push(...args.slice(i + 1)); break; } // what follows is files and folders, even "-x"
     if (a === '--json') format = 'json';
-    else if (a.startsWith('--format')) format = value();
-    else if (a.startsWith('--fail-on')) failOn = value();
+    else if (is('--format')) format = value();
+    else if (is('--fail-on')) failOn = value();
     else if (a === '--fix') fix = true;
     else if (a === '--dry-run') dryRun = true;
     else if (a === '--diff') showDiff = true;
-    else if (a.startsWith('--summary-output')) summaryOutput = value();
+    else if (is('--summary-output')) summaryOutput = value();
     else if (a === '--list-waivers') listWaivers = true;
     else if (a === '--require-reason') requireReason = true;
-    else if (a.startsWith('--changed')) changedRef = value();
+    else if (is('--changed')) changedRef = value();
     else if (a === '--staged') staged = true;
-    else if (a.startsWith('--write-baseline')) writeBaseline = value();
-    else if (a.startsWith('--baseline')) baselineFile = value();
-    else if (a.startsWith('--output')) output = value();
-    else if (a.startsWith('--max-warnings')) maxWarnings = value();
-    else if (a.startsWith('--max-file-size')) maxFileSize = value();
+    else if (is('--write-baseline')) writeBaseline = value();
+    else if (is('--baseline')) baselineFile = value();
+    else if (is('--output')) output = value();
+    else if (is('--max-warnings')) maxWarnings = value();
+    else if (is('--max-file-size')) maxFileSize = value();
     else if (a === '--no-config') noConfig = true;
     else if (a === '--quiet' || a === '-q') quiet = true;
     else if (a === '--stats') stats = true;
-    else if (a.startsWith('--stdin-filename')) stdinName = value();
+    else if (is('--stdin-filename')) stdinName = value();
     else if (a === '--stdin') stdin = true;
-    else if (a.startsWith('--config')) configFile = value();
-    else if (a.startsWith('--rules')) ruleDirs.push(value() ?? '');
+    else if (is('--config')) configFile = value();
+    else if (is('--rules')) ruleDirs.push(value() ?? '');
     else if (a === '--list-rules') listRules = true;
-    else if (a.startsWith('--category')) category = value() ?? '';
-    else if (a.startsWith('--preset')) preset = value() ?? '';
-    else if (a.startsWith('--explain')) explain = value() ?? '';
+    else if (is('--category')) category = value() ?? '';
+    else if (is('--preset')) preset = value() ?? '';
+    else if (is('--explain')) explain = value() ?? '';
     else if (a === '--help' || a === '-h') { console.log(USAGE); process.exit(0); }
     else if (a === '--version' || a === '-v') { console.log(readJson(new URL('./package.json', import.meta.url)).version); process.exit(0); }
     else if (/^-./.test(a)) bad = `unknown option ${a}`;
@@ -378,11 +392,14 @@ async function main() {
   // .tellsweeprc.json: fills in what the command line left out
   let config = {};
   const configPath = noConfig || bad ? null : configFile ?? findConfig(process.cwd());
+  // a .tellsweeprc.json found in the repository is never read through a link: a committed link to a file outside the
+  // checkout could set failOn to none. A file named with --config is the caller's own choice
+  if (configPath && !configFile && isLink(configPath)) { console.error(`tellsweep: ${configPath} is a link, and tellsweep doesn't read settings through links. Replace it with the file, or name the file with --config`); process.exit(2); }
   if (configPath) {
     try { config = readJson(configPath); } catch (e) {
       console.error(`tellsweep: can't read ${configPath} (${e.code === 'ENOENT' ? 'no such file' : e.message})`); process.exit(2);
     }
-    const problems = configProblems(config, (id) => !!RULES_[id]);
+    const problems = configProblems(config, (id) => Object.hasOwn(RULES_, id));
     if (problems.length) { console.error(`tellsweep: ${configPath} has ${problems.length === 1 ? 'a problem' : 'problems'}:\n${problems.map((p) => '  ' + p).join('\n')}`); process.exit(2); }
   }
   const configDir = resolve(configPath ? dirname(configPath) : '.');
@@ -394,9 +411,15 @@ async function main() {
   if (preset !== null && !Object.hasOwn(PRESETS, preset)) bad = `--preset is ${Object.keys(PRESETS).join(' or ')}, not ${preset || 'empty'}`;
   requireReason ??= config.requireReason ?? false;
   if (maxWarnings === null && config.maxWarnings !== undefined) maxWarnings = config.maxWarnings;
-  if (baselineFile === null && config.baseline && !writeBaseline) baselineFile = resolve(configDir, config.baseline);
+  if (baselineFile === null && config.baseline && !writeBaseline) {
+    // the config's baseline stays inside the config's folder, and isn't a link: a repository's settings don't get to
+    // read a file elsewhere on the machine
+    baselineFile = resolve(configDir, config.baseline);
+    const rel = relative(configDir, baselineFile);
+    if (!rel || rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel) || isLink(baselineFile)) bad = `"baseline" in ${configPath} is ${config.baseline}: it has to be a file in ${configDir}, not a link`;
+  }
   if (!['text', 'json', 'github', 'sarif', 'junit', 'markdown'].includes(format)) bad = `--format is text, json, github, sarif, junit or markdown, not ${format}`;
-  if (category !== null && !CATEGORIES[category]) { console.error(`--category is one of ${Object.keys(CATEGORIES).join(', ')}, not ${category}`); process.exit(2); }
+  if (category !== null && !Object.hasOwn(CATEGORIES, category)) { console.error(`--category is one of ${Object.keys(CATEGORIES).join(', ')}, not ${category}`); process.exit(2); }
   if (listRules) {
     const shown = Object.hasOwn(PRESETS, preset ?? '') ? inPreset(preset, INFO) : () => true; // with no preset, list every rule
     const rows = Object.values(INFO).filter((r) => (category === null || r.category === category) && shown(r.id))
@@ -405,7 +428,7 @@ async function main() {
     return;
   }
   if (explain !== null) {
-    const r = INFO[explain];
+    const r = Object.hasOwn(INFO, explain) ? INFO[explain] : null;
     if (!r) { console.error(`no rule called "${explain}". tellsweep --list-rules shows them all.`); process.exitCode = 2; return; }
     const fixes = r.fixable === 'removes' ? '--fix removes it' : r.fixable === 'untracks' ? '--fix untracks the file and adds it to .gitignore' : '--fix leaves it to a person';
     console.log(`${explain} (${r.severity}, ${CATEGORIES[r.category]}${r.category === 'local' ? '' : `, since ${r.since}`})\n\n${r.what}\n\nFix: ${r.fix}\n${fixes}.${r.docs ? `\n\n${r.docs}` : ''}`);
@@ -422,6 +445,7 @@ async function main() {
   if (staged && changedRef) bad = '--staged and --changed each pick the lines to report; use one';
   if (staged && fix) bad = '--fix edits the working copy, not what is staged; run it on its own';
   if (changedRef === undefined || changedRef === '') bad = '--changed needs a branch, tag or commit to compare with';
+  else if (changedRef?.startsWith('-')) bad = `--changed needs a branch, tag or commit, not ${changedRef}`;
   if (stdinName !== null && !stdin) bad = '--stdin-filename goes with --stdin';
   if (stdin && !stdinName) bad = '--stdin needs --stdin-filename <path>: the path decides which rules read the text';
   if (stdin && targets.length) bad = '--stdin reads standard input; leave out the folders and files';
@@ -456,7 +480,14 @@ async function main() {
   const readSite = !preset || PRESETS[preset].categories.includes('site') || (PRESETS[preset].rules || []).some((id) => SITE_IDS.has(id)) || siteNamed;
   const fromConfig = (t, file) => relative(configDir, resolve(statSync(t).isDirectory() ? t : join(t, '..'), file)).split('\\').join('/');
   // --stdin: one file, its text from standard input, as if it sat at the given path under the current folder
-  const piped = stdin ? loadText(stdinName.split('\\').join('/').replace(/^\.\//, ''), readFileSync(0, 'utf8')) : null;
+  let piped = null;
+  if (stdin) {
+    // the same cap as a file on disk: a page or stylesheet over 2 MB, anything else over 1 MB, or --max-file-size
+    const path = stdinName.split('\\').join('/').replace(/^\.\//, ''), raw = readFileSync(0);
+    const cap = maxFileSize !== null ? Math.round(maxFileSize * (1 << 20)) : isSiteFile(path) ? SITE_MAX : CODE_MAX;
+    if (raw.length > cap) { console.error(`tellsweep: standard input is ${(raw.length / (1 << 20)).toFixed(1)} MB, over the ${(cap / (1 << 20)).toFixed(1)} MB cap, so it was not checked. --max-file-size <MB> raises the cap.`); process.exit(2); }
+    piped = loadText(path, raw.toString('utf8'));
+  }
   const filesOf = (t, staged) => {
     const listed = piped ? [piped] : targetFiles(t, staged, maxFileSize === null ? undefined : Math.round(maxFileSize * (1 << 20)));
     // a skipped page is named, on stderr so a JSON or SARIF report stays clean: a file left unchecked shouldn't pass in silence
@@ -533,7 +564,7 @@ async function main() {
   } catch (e) { cannotRead(e); }
   if (writeBaseline) {
     const b = makeBaseline(all);
-    writeFileSync(writeBaseline, JSON.stringify(b, null, 1) + '\n');
+    try { writeFileSync(writeBaseline, JSON.stringify(b, null, 1) + '\n'); } catch (e) { console.error(`tellsweep: can't write ${writeBaseline} (${e.message})`); process.exitCode = 2; return; }
     const n = Object.values(b.findings).reduce((a, c) => a + c, 0), p0 = all.reduce((a, s) => a + s.findings.filter((f) => f.severity === 'P0').length, 0);
     console.log(`wrote ${writeBaseline}: ${n} known finding${n === 1 ? '' : 's'}${p0 ? `. ${p0} P0 finding${p0 === 1 ? ' was' : 's were'} left out: fix ${p0 === 1 ? 'it' : 'them'}, a baseline won't hide ${p0 === 1 ? 'it' : 'them'}` : ''}`);
     process.exitCode = 0;

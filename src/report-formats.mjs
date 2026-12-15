@@ -112,13 +112,18 @@ export function junit(scans, rules, failOn = 'P0') {
 /* Markdown text: escapes what Markdown or HTML would read, for tellsweep's own words (rule ids and texts).
    Anything taken from a scanned file (a snippet, a file name) goes in code() instead. */
 const mdText = (s) => String(s).replace(/[\\`*_[\]|#~]/g, '\\$&').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/* the longest run of backticks in a text, counted in a loop: Math.max(...runs) overflows the stack on a text with
+   a few hundred thousand of them */
+const longestRun = (t) => { let n = 0; for (const m of t.matchAll(/`+/g)) if (m[0].length > n) n = m[0].length; return n; };
 /* a code span that holds any text as typed: a fence longer than its longest run of backticks, and a pipe escaped
    so it can't end a table cell. Markdown, links and HTML inside it stay plain text. */
 const code = (s, inTable = true) => {
   let t = String(s).replace(/[\r\n]+/g, ' ');
   if (!t) return '';
-  if (inTable) t = t.replace(/\|/g, '\\|');
-  const fence = '`'.repeat(Math.max(0, ...(t.match(/`+/g) || []).map((r) => r.length)) + 1);
+  // a pipe is escaped as \|, and the backslashes before it doubled: GitHub reads \\| as an escaped backslash and a
+  // bare pipe, which would end the cell
+  if (inTable) t = t.replace(/(\\*)\|/g, (m, b) => b + b + '\\|');
+  const fence = '`'.repeat(longestRun(t) + 1);
   const pad = t.startsWith('`') || t.endsWith('`') ? ' ' : '';
   return `${fence}${pad}${t}${pad}${fence}`;
 };
@@ -164,7 +169,7 @@ export function markdown(scans, rules, { version, failOn = 'P0', failing = false
   for (const s of scans.filter((x) => x.fixed?.length)) {
     out.push('', `### --fix in ${code(s.target, false)}`, '', ...s.fixed.map((note) => `- ${code(note, false)}`));
     for (const d of s.diffs || []) {
-      const fence = '`'.repeat(Math.max(3, ...(d.diff.match(/`+/g) || []).map((r) => r.length + 1)));
+      const fence = '`'.repeat(Math.max(3, longestRun(d.diff) + 1));
       out.push('', `${fence}diff`, d.diff.trimEnd(), fence);
     }
   }

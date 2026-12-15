@@ -4,7 +4,7 @@
 // "Want me to" line has to start with a capital and stand alone, so a CLI prompt such as "want me to do it for you
 // [Y/n]?" is left alone. The apology for "the confusion" is the model owning up to a mistake mid-chat.
 // tellsweep-ok-file chat-signoff: the pattern names the phrases on purpose
-import { PROSE, CODE, wordsOf, hits, dropLines } from '../text.mjs';
+import { PROSE, CODE, wordsOf, hits, dropLines, onlyCommentLine } from '../text.mjs';
 
 // a sentence that is a sign-off from its first word
 const LEAD = /(?:I hope this helps|Hope this helps|I hope that helps|Let me know if you|Would you like me to|Shall I (?:also|go ahead|continue)|Is there anything else|(?:That['’]s an? )?(?:Great|Excellent|Good) (?:question|point)[!.]|Happy coding[!.]|You['’]re absolutely right\b|I apologi[sz]e for (?:the|any) (?:confusion|oversight|misunderstanding)|(?:My )?apologies for (?:the|any) confusion|Sorry for the confusion|Want me to [^\n?]{1,80}\?)/;
@@ -27,6 +27,8 @@ export default {
     const lines = [];
     for (const h of this.check(file)) {
       if (keep(h.at)) continue;
+      // in code, a line that is only a comment: "* Hope this helps */ init();" ends a block comment and holds code
+      if (CODE.test(file.path) && !onlyCommentLine(file.text, h.at)) continue;
       const a = file.text.lastIndexOf('\n', h.at - 1) + 1, e = file.text.indexOf('\n', h.at), b = e < 0 ? file.text.length : e;
       const body = file.text.slice(a, b).replace(/^\s*(?:\/\/+|#+|\*|--|>)?\s*/, '');
       const sentences = body.split(/(?<=[.!?])\s+/).filter(Boolean);

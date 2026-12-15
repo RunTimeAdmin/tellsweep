@@ -15,16 +15,27 @@
 // keeps nothing and is reported as waiver-expired. A date that can't be read counts as expired, so a typo can't
 // keep a finding forever. Both are left out of the reason, so the three-word check reads only the words.
 
+import { CODE, commentsOf } from './text.mjs';
+
 const WAIVER = /(?:tellsweep|deslop)-ok(-file)?((?:[ \t,]+[a-z0-9]+(?:-[a-z0-9]+)+)+)([^\n]*)/g;
 export const MIN_REASON_WORDS = 3;
 
 const FIELD = /(?:^|[\s;,])(owner|expires)=(\S*)/g;
+
+const spans = new WeakMap();
+function inComment(f, at) {
+  if (!spans.has(f)) spans.set(f, commentsOf(f.path, f.text).map((c) => [c.at, c.at + c.text.length]));
+  return spans.get(f).some(([a, b]) => at >= a && at < b);
+}
 
 /* every waiver in the files: [{ path, at, whole, ids, reason, owner, expires }]; owner and expires are null when
    the waiver doesn't give them */
 export function waivers(files) {
   const out = [];
   for (const f of files) for (const m of f.text.matchAll(WAIVER)) {
+    // in code, only a waiver in a comment counts: one in a string ("tellsweep-ok-file secret-in-code: ..." as a
+    // constant) reads as data to a reviewer and would hide every finding in the file
+    if (CODE.test(f.path) && !inComment(f, m.index)) continue;
     // the reason ends where the comment does
     const tail = m[3].split(/\*\/|-->|#\}|%>|\}\}/)[0];
     const fields = { owner: null, expires: null };

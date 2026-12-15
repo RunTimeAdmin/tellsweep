@@ -55,7 +55,8 @@ const HIDDEN = new RegExp(String.raw`(?:${ONE})+|[\u{e0000}-\u{e007f}]+|[\u{e010
 // (\u001b for a coloured status line) or line separator is how serializers write them, and shows in the diff anyway.
 // An even run of backslashes before the escape makes it text.
 const ESCAPE_HIDDEN = /^[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\u180e\ufeff\u061c\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]$/u;
-const ESCAPED = /(?<!\\)((?:\\\\)*)\\(?:u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8}))/g;
+// a character past U+FFFF is written in JSON as a surrogate pair (\udb40\udc69 is U+E0069, a tag), read as one
+const ESCAPED = /(?<!\\)((?:\\\\)*)\\(?:u([dD][89abAB][0-9a-fA-F]{2})\\u([dD][c-fC-F][0-9a-fA-F]{2})|u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8}))/g;
 const ASCII = /[\x20-\x7e\t\n\r]/;
 const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
 
@@ -68,8 +69,9 @@ function legitimate(text, m) {
   if (/^[\u200e\u200f\u061c]+$/.test(s) && (RTL.test(before) || RTL.test(after))) return true;
   // a soft hyphen inside a word: a hyphenation hint (Silben\u00adtrennung)
   if (s === '\u00ad' && /\p{L}/u.test(before) && /\p{L}/u.test(after)) return true;
-  // the tags of a subdivision flag (🏴 + tags + cancel tag)
-  if (/^[\u{e0020}-\u{e007f}]+$/u.test(s) && text.slice(Math.max(0, m.index - 2), m.index) === '\u{1f3f4}' && s.endsWith('\u{e007f}')) return true;
+  // the tags of a subdivision flag (🏴 + tags + cancel tag): a region code (2 letters) and a subdivision (1 to 4
+  // letters or digits), as in 🏴 g b e n g ⟨cancel⟩. Any other run of tags after a 🏴 is text a reader can't see
+  if (/^[\u{e0061}-\u{e007a}]{2}[\u{e0030}-\u{e0039}\u{e0061}-\u{e007a}]{1,4}\u{e007f}$/u.test(s) && text.slice(Math.max(0, m.index - 2), m.index) === '\u{1f3f4}') return true;
   return false;
 }
 
@@ -87,7 +89,8 @@ export default {
     const out = [];
     if (/\.(?:json|toml)$/i.test(file.path)) {
       for (const m of file.text.matchAll(ESCAPED)) {
-        const cp = parseInt(m[2] || m[3], 16), c = cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
+        const cp = m[2] ? 0x10000 + ((parseInt(m[2], 16) - 0xd800) << 10) + (parseInt(m[3], 16) - 0xdc00) : parseInt(m[4] || m[5], 16);
+        const c = cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
         if (!ESCAPE_HIDDEN.test(c)) continue;
         out.push({ at: m.index + m[1].length, snippet: `${hex(cp)} ${nameOf(cp)} written as an escape: ${m[0].slice(m[1].length)}` });
       }
