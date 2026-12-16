@@ -1,7 +1,8 @@
 # Publishes a release when a version tag (v1.2.3) is pushed: tests, then npm with a provenance statement that ties
 # the package to this workflow run and commit, then a GitHub Release with the CHANGELOG section, the tarball and its
 # SHA-256. A version already on npm (published by hand) is skipped, and so is a Release that already exists, so
-# running it after a manual publish only fills in what is missing.
+# running it after a manual publish only fills in what is missing. With no npm credentials set up, the publish step
+# waits up to 15 minutes for a hand publish instead of failing, then attaches the tarball from npm.
 #
 # npm needs a one-time setup before the publish step works: either a trusted publisher on npmjs.com (package
 # settings > Trusted publishing > GitHub Actions, repository RunTimeAdmin/tellsweep, workflow release.yml), which
@@ -42,9 +43,31 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          if npm view "tellsweep@$VERSION" version >/dev/null 2>&1; then echo "tellsweep $VERSION is already on npm"; exit 0; fi
+          if npm view "tellsweep@$VERSION" version >/dev/null 2>&1; then
+            echo "tellsweep $VERSION is already on npm"; echo "FROM_NPM=1" >> "$GITHUB_ENV"; exit 0
+          fi
           npm install -g npm@latest   # trusted publishing needs npm 11.5.1 or later
-          npm publish "tellsweep-$VERSION.tgz" --provenance --access public
+          if npm publish "tellsweep-$VERSION.tgz" --provenance --access public > publish.log 2>&1; then cat publish.log; exit 0; fi
+          cat publish.log
+          # Anything but missing credentials is a real failure.
+          if ! grep -qE 'ENEEDAUTH|E401' publish.log; then exit 1; fi
+          # No token and no trusted publisher: the release is being published by hand. Wait for it rather than fail.
+          echo "::warning::CI has no npm credentials (no NPM_TOKEN secret, no trusted publisher). Waiting up to 15 minutes for a hand publish of $VERSION."
+          for i in $(seq 1 30); do
+            sleep 30
+            if npm view "tellsweep@$VERSION" version >/dev/null 2>&1; then
+              echo "tellsweep $VERSION is now on npm (published by hand)"; echo "FROM_NPM=1" >> "$GITHUB_ENV"; exit 0
+            fi
+          done
+          echo "::error::tellsweep $VERSION is not on npm. Publish it by hand, or set up trusted publishing (see the top of this file), then re-run this job."
+          exit 1
+      - name: Use the npm tarball for the Release
+        if: env.FROM_NPM == '1'
+        run: |
+          # A tarball published elsewhere can differ byte for byte from the one packed here, so attach the one on npm.
+          rm -f "tellsweep-$VERSION.tgz" "tellsweep-$VERSION.tgz.sha256"
+          npm pack "tellsweep@$VERSION"
+          sha256sum "tellsweep-$VERSION.tgz" > "tellsweep-$VERSION.tgz.sha256"
       - name: GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
