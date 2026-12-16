@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.27.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.27.0) - 2026-12-16
+
 - `tellsweep audit --readiness`: a 12-item operations checklist (R1 to R12) after the audit sheet: unit and e2e tests,
   CI, dependency updates, error tracking, a health check, account deletion, migrations and rollback, indexes on foreign
   keys, a second environment, backups and load testing. Each is a presence check with the file that shows it: found,
