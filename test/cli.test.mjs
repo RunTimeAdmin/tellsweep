@@ -496,6 +496,29 @@ test('tellsweep audit: the security pass, then the 14-item checklist with files 
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('tellsweep audit --compliance: the compliance rules and the six-item sheet; --preset compliance alone', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-compliance-'));
+  try {
+    writeFileSync(join(dir, 'index.html'), '<!doctype html><html lang="en"><head><title>x</title><link href="https://fonts.googleapis.com/css2?family=Inter" rel="stylesheet"></head><body></body></html>\n');
+    writeFileSync(join(dir, 'app.js'), 'export const x = 1;\n');
+    let r = spawnSync(process.execPath, [cli, 'audit', dir], { encoding: 'utf8' });
+    assert.doesNotMatch(r.stdout, /google-fonts-remote|Compliance checklist/); // off without the flag
+    r = spawnSync(process.execPath, [cli, 'audit', '--compliance', dir], { encoding: 'utf8' });
+    assert.match(r.stdout, /google-fonts-remote/);
+    assert.match(r.stdout, /Audit checklist[\s\S]*Compliance checklist[\s\S]*C1\. Google Fonts[^\n]*\[1 finding above\][\s\S]*C6\. DMCA/);
+    assert.doesNotMatch(r.stdout, /no-title|stock-display-font/); // the HTML is read for the compliance rule, not the site checks
+    r = spawnSync(process.execPath, [cli, '--preset', 'compliance', dir], { encoding: 'utf8' });
+    assert.match(r.stdout, /google-fonts-remote/);
+    assert.equal(r.status, 1); // the compliance preset fails on P2
+    assert.doesNotMatch(r.stdout, /Compliance checklist/);
+    r = spawnSync(process.execPath, [cli, '--compliance', dir], { encoding: 'utf8' });
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /--compliance goes with tellsweep audit/);
+    r = spawnSync(process.execPath, [cli, dir], { encoding: 'utf8' });
+    assert.doesNotMatch(r.stdout, /google-fonts-remote/); // off by default
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('tellsweep audit: says which languages a clean item\'s rules never read', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tellsweep-audit-go-'));
   try {

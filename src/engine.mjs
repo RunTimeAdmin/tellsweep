@@ -17,6 +17,7 @@ export const CATEGORIES = {
   agent: 'Agent settings and instruction files',
   code: 'Code',
   security: 'App security (off unless asked for: --preset security)',
+  compliance: 'Compliance (off unless asked for: --preset compliance or tellsweep audit --compliance)',
   prose: 'Prose and Markdown',
   site: 'Sites (HTML and CSS)',
   waivers: 'Waivers',

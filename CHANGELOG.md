@@ -10,6 +10,15 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- `tellsweep audit --compliance`: the audit sheet plus a six-item legal-risk checklist (C1 to C6): Google Fonts loaded
+  from Google (GDPR), session replay recording inputs without consent (California's CIPA), marketing email without an
+  unsubscribe link or postal address (CAN-SPAM), renewal terms not shown next to the checkout button (California's
+  auto-renewal law), age at signup (COPPA) and a DMCA agent for user uploads. Engineering triage, not legal advice;
+  [docs/audit.md](docs/audit.md#compliance-checklist) has what each law turns on.
+- Three new rules in a new `compliance` category, off unless asked for (`--preset compliance`, which fails on P2, or
+  `audit --compliance`): `google-fonts-remote`, `session-replay-unmasked` and `marketing-email-no-unsubscribe`. The
+  renewal terms, COPPA and DMCA items are questions with files to read, since the code can't settle them.
+
 ## [0.25.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.25.0) - 2026-12-16
 
 - Tailwind classes: `transition-all`, `hover-scale` and `decorative-pulse` now read class lists too, not only CSS.

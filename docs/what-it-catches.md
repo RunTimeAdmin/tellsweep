@@ -234,3 +234,14 @@ examples and docs folders are skipped, since they show insecure code on purpose.
 | P2 | `login-no-rate-limit` | A `POST /login`, `/verify-otp`, `/reset-password` route (Express, Next.js, FastAPI, Flask, and Go: gin, echo, fiber, chi, net/http) in a project with no rate limiter or failed-attempt counter anywhere. Routes that hand off to Supabase, Firebase, Clerk, Auth0 and the like pass |
 | P2 | `admin-route-no-auth` | `app.get('/api/admin/users', (req, res) => ...)`, an `app/api/admin/.../route.ts` or a FastAPI `/admin` route in a file with no auth, session, token, role or guard anywhere, and no `middleware.ts` covering `/admin` |
 | P2 | `prompt-injection-system` | `` { role: 'system', content: `You are ${req.body.persona}` } ``, Anthropic's `system:` or a LangChain `SystemMessage` built from request text. A system prompt passed through whole (an LLM proxy) passes |
+
+## Compliance (off unless asked for: `--preset compliance` or `tellsweep audit --compliance`)
+
+Engineering triage for code that often falls under a privacy or consumer-protection law, not legal advice.
+[audit.md](audit.md#compliance-checklist) has the six-item checklist these belong to.
+
+| Severity | Rule | Catches |
+|---|---|---|
+| P2 | `google-fonts-remote` | `<link href="https://fonts.googleapis.com/css2?family=Inter">`, `@import url(https://fonts.googleapis.com/...)`, a preconnect to `fonts.gstatic.com`, `WebFont.load({ google: ... })`. `next/font/google`, `@fontsource/*` and a Content-Security-Policy that only lists the domains pass |
+| P2 | `session-replay-unmasked` | Replay set to record typing: `maskAllInputs: false` (PostHog, Sentry, rrweb), `maskAllText: false`, Datadog `defaultPrivacyLevel: 'allow'`, OpenReplay `defaultInputMode: 0`, Highlight `privacySetting: 'none'`, `LogRocket.init` with no `inputSanitizer: true`, rrweb `record()` with no `maskAllInputs: true`. Tools left on their masked defaults pass |
+| P2 | `marketing-email-no-unsubscribe` | A newsletter, campaign, promo or digest template (`emails/weekly-digest.tsx`, `templates/email/promo.mjml`) with no unsubscribe link or merge tag. Receipts, resets and other transactional mail, and templates that include a shared footer or layout, pass |

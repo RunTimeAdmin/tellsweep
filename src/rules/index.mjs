@@ -71,6 +71,9 @@ import adminRouteNoAuth from './admin-route-no-auth.mjs';
 import staticServesRoot from './static-serves-root.mjs';
 import uploadUnsafeName from './upload-unsafe-name.mjs';
 import promptInjectionSystem from './prompt-injection-system.mjs';
+import googleFontsRemote from './google-fonts-remote.mjs';
+import sessionReplayUnmasked from './session-replay-unmasked.mjs';
+import marketingEmailNoUnsubscribe from './marketing-email-no-unsubscribe.mjs';
 
 export default [
   // left behind by AI tools
@@ -150,4 +153,8 @@ export default [
   staticServesRoot,
   uploadUnsafeName,
   promptInjectionSystem,
+  // compliance: off unless asked for (--preset compliance, or tellsweep audit --compliance)
+  googleFontsRemote,
+  sessionReplayUnmasked,
+  marketingEmailNoUnsubscribe,
 ];

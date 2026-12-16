@@ -31,7 +31,7 @@ import { ignoreMatcher, configProblems, levelFor } from './src/config.mjs';
 import { PRESETS, inPreset } from './src/presets.mjs';
 import { siteRoot } from './src/site-root.mjs';
 import { init } from './src/init.mjs';
-import { auditSheet } from './src/audit.mjs';
+import { auditSheet, COMPLIANCE, COMPLIANCE_TITLE, COMPLIANCE_FOOTER } from './src/audit.mjs';
 
 export { RULES, lint, lintSite, lintFiles, fixFiles, ignoreMatcher };
 
@@ -139,13 +139,15 @@ function report(target, files, findings, print, quiet = false) {
 }
 
 const USAGE = `tellsweep [folder or file]... [options]
-tellsweep init [--preset agent|site|launch|security]
+tellsweep init [--preset agent|site|launch|security|compliance]
 tellsweep audit [folder]... [options]
 
   init writes a .tellsweeprc.json and a GitHub Actions workflow, keeps any that are already there,
   and runs a first check. (A folder called init: tellsweep ./init)
   audit runs --preset security, then prints a 14-item app audit checklist: for each item the rules that
-  cover it, what to check by hand, and the files to read (docs/audit.md).
+  cover it, what to check by hand, and the files to read (docs/audit.md). audit --compliance adds the
+  compliance rules and a 6-item legal-risk checklist (GDPR fonts, session replay, CAN-SPAM, auto-renewal,
+  COPPA, DMCA): engineering triage, not legal advice.
 
   With no folder or file it checks the current folder. Exit code 1 when a finding reaches --fail-on,
   2 when it couldn't check (a mistake in the command or the config, or a folder it can't read),
@@ -173,8 +175,10 @@ tellsweep audit [folder]... [options]
                    index rather than the working copy. For a pre-commit hook
   --preset <name>  run one part of tellsweep: agent (pasted chat, AI tool files, keys, MCP and agent
                    settings, code leftovers), site (the HTML and CSS checks), launch (a website's
-                   pre-launch checklist, docs/launch.md) or security (an app security pass,
-                   docs/security.md). Default: everything but the security rules
+                   pre-launch checklist, docs/launch.md), security (an app security pass,
+                   docs/security.md) or compliance (Google Fonts from Google, session replay that
+                   records inputs, marketing email with no unsubscribe link; docs/audit.md).
+                   Default: everything but the security and compliance rules
   --require-reason a tellsweep-ok waiver keeps a finding only when it says why, in three words or more
                    (tellsweep-ok emoji-log: the emoji are the brand); one that doesn't is a P1 finding
                    of its own (waiver-no-reason). For strict CI.
@@ -339,7 +343,7 @@ async function main() {
   let baselineFile = null, writeBaseline = null, listRules = false, explain = null, output = null, maxWarnings = null;
   let category = null, preset = null, maxFileSize = null;
   let configFile = null, noConfig = false, quiet = false, stats = false, stdin = false, stdinName = null;
-  let summaryOutput = null, showDiff = false, listWaivers = false;
+  let summaryOutput = null, showDiff = false, listWaivers = false, compliance = false;
   const ruleDirs = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i], value = () => (a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[++i]);
@@ -354,6 +358,7 @@ async function main() {
     else if (a === '--diff') showDiff = true;
     else if (is('--summary-output')) summaryOutput = value();
     else if (a === '--list-waivers') listWaivers = true;
+    else if (a === '--compliance') compliance = true;
     else if (a === '--require-reason') requireReason = true;
     else if (is('--changed')) changedRef = value();
     else if (a === '--staged') staged = true;
@@ -380,6 +385,7 @@ async function main() {
   }
   if (configFile === undefined || configFile === '') bad = '--config needs a file name';
   if (configFile && noConfig) bad = '--config and --no-config: pick one';
+  if (compliance && !audit) bad = '--compliance goes with tellsweep audit; for the rules alone use --preset compliance';
   if (ruleDirs.some((d) => !d)) bad = '--rules needs a folder';
   // --rules: the team's own rules, added to the built-in ones for this run
   let ruleset = fileRules, RULES_ = RULES, INFO = RULE_INFO;
@@ -407,7 +413,8 @@ async function main() {
   preset ??= config.preset ?? null;
   // the security preset fails on P1 unless told otherwise: its rules are P1 and P2, so the P0 default would pass a
   // run that reports string-built SQL or an unverified webhook
-  failOn ??= config.failOn ?? (preset === 'security' ? 'P1' : 'P0');
+  // the compliance rules are all P2, so that preset fails on P2
+  failOn ??= config.failOn ?? (preset === 'security' ? 'P1' : preset === 'compliance' ? 'P2' : 'P0');
   if (preset !== null && !Object.hasOwn(PRESETS, preset)) bad = `--preset is ${Object.keys(PRESETS).join(' or ')}, not ${preset || 'empty'}`;
   requireReason ??= config.requireReason ?? false;
   if (maxWarnings === null && config.maxWarnings !== undefined) maxWarnings = config.maxWarnings;
@@ -473,11 +480,13 @@ async function main() {
   const all = [], audited = [];
   // the config's ignore list and rule levels, for paths relative to the config's folder
   // --preset turns off the rules outside it, unless the config names one with a level
-  const ignoredByConfig = config.ignore ? ignoreMatcher(config.ignore) : () => false, named = levelFor(config), on = inPreset(preset, INFO);
+  // tellsweep audit --compliance: the security preset plus the compliance rules
+  const ignoredByConfig = config.ignore ? ignoreMatcher(config.ignore) : () => false, named = levelFor(config), inSet = inPreset(preset, INFO);
+  const on = compliance ? (id) => inSet(id) || INFO[id]?.category === 'compliance' : inSet;
   const level = (id, rel) => named(id, rel) ?? (on(id) ? undefined : 'off');
   // a preset without the site rules skips HTML and CSS files, unless the config turns a site rule back on
   const siteNamed = [config.rules, ...(config.overrides || []).map((o) => o.rules)].some((r) => r && Object.keys(r).some((id) => SITE_IDS.has(id)));
-  const readSite = !preset || PRESETS[preset].categories.includes('site') || (PRESETS[preset].rules || []).some((id) => SITE_IDS.has(id)) || siteNamed;
+  const readSite = !preset || compliance || PRESETS[preset].pages || PRESETS[preset].categories.includes('site') || (PRESETS[preset].rules || []).some((id) => SITE_IDS.has(id)) || siteNamed;
   const fromConfig = (t, file) => relative(configDir, resolve(statSync(t).isDirectory() ? t : join(t, '..'), file)).split('\\').join('/');
   // --stdin: one file, its text from standard input, as if it sat at the given path under the current folder
   let piped = null;
@@ -593,6 +602,7 @@ async function main() {
     if (seen.length) { print('\nWhat they mean:'); for (const id of Object.keys(RULES_).filter((k) => seen.includes(k))) print(`  ${id}: ${RULES_[id][1]} ${RULES_[id][2]}`); }
   }
   if (audit && format === 'text') for (const line of auditSheet(audited, 8, ruleset)) print(line);
+  if (compliance && format === 'text') for (const line of auditSheet(audited, 8, ruleset, { list: COMPLIANCE, title: COMPLIANCE_TITLE, footer: COMPLIANCE_FOOTER })) print(line);
   if (tooMany && format === 'text') print(`\n${warnings} findings below the --fail-on level, more than --max-warnings ${maxWarnings} allows.`);
   // --summary-output: appended, the way GitHub expects $GITHUB_STEP_SUMMARY to be written
   if (summaryOutput) {

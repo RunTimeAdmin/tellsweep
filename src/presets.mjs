@@ -8,7 +8,7 @@
 // the kinds of rule that run only when asked for (--preset security, tellsweep audit, or a config naming them). Kept
 // here, not in engine.mjs, so this file imports nothing: engine -> rules -> config -> presets -> engine was a cycle,
 // and importing src/rules/index.mjs on its own threw
-export const OPT_IN_CATEGORIES = ['security'];
+export const OPT_IN_CATEGORIES = ['security', 'compliance'];
 
 export const PRESETS = {
   agent: {
@@ -41,6 +41,13 @@ export const PRESETS = {
     what: 'an app security pass: keys in the frontend and in git, .env not ignored, string-built SQL, raw HTML, open CORS, cookie flags, weak password hashes, JWTs that never expire, uploads with no limit, open database rules and public buckets, unverified webhooks, stack traces and debug mode, secrets in logs, TLS checks off, missing security headers, framework signing keys in the code, Django\'s ALLOWED_HOSTS = [\'*\'], Spring actuator endpoints, nginx alias paths, prices and roles taken from the request, login routes with no rate limit, admin routes with no auth check, servers that serve the project folder, uploads saved under the client\'s name, request text in system prompts, made-up packages, and MCP servers and agent settings',
     categories: ['secrets', 'security', 'mcp', 'agent'],
     rules: ['phantom-import', 'py-undeclared-import', 'backup-file', 'mixed-content'],
+  },
+  // code that often falls under a privacy or consumer-protection law. tellsweep audit --compliance adds these to the
+  // security pass and prints a second checklist (src/audit.mjs) with the items no rule can judge.
+  compliance: {
+    what: 'a compliance pass: fonts loaded from Google\'s servers (GDPR), session replay set to record what people type (California\'s wiretap law), and marketing email templates with no unsubscribe link (CAN-SPAM). Engineering triage, not legal advice',
+    categories: ['compliance'],
+    pages: true, // google-fonts-remote reads HTML and CSS
   },
 };
 const ALWAYS = ['waivers', 'local'];

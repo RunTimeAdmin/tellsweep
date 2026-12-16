@@ -39,6 +39,10 @@ Useful? A ⭐ on GitHub helps other people find it.
   tokens that never expire, secrets in logs, a framework's signing key in the code. Off unless asked for. [docs/security.md](docs/security.md) maps a
   30-item security checklist item by item, and `tellsweep audit` adds a 14-item app audit sheet (IDOR, price trust,
   coupon reuse, signup roles) with the files to read for what no rule can judge ([docs/audit.md](docs/audit.md)).
+- **Compliance triage:** `tellsweep audit --compliance` adds a six-item legal-risk sheet: Google Fonts loaded from
+  Google (GDPR), session replay that records typing (California's wiretap law), marketing email with no unsubscribe
+  link (CAN-SPAM), renewal terms by the checkout button, age at signup (COPPA) and a DMCA agent for uploads. Three
+  are rules (`--preset compliance`); the rest are questions with files to read. Engineering triage, not legal advice.
 
 That's 40 rules for repos, docs and agent files, 123 for sites (launch checks included), and 31 app security rules
 that run with `--preset security`. [docs/what-it-catches.md](docs/what-it-catches.md) has a line and an example for
@@ -55,6 +59,7 @@ npx tellsweep --fix                # remove debris; copy and design are left alo
 npx tellsweep --preset agent       # only AI leftovers, agent and MCP settings (or --preset site)
 npx tellsweep --preset launch      # a website's pre-launch checklist (docs/launch.md)
 npx tellsweep --preset security    # an app security pass (docs/security.md)
+npx tellsweep audit --compliance   # the audit sheet plus six legal-risk items (docs/audit.md)
 npx tellsweep audit                # that pass plus a 14-item audit checklist (docs/audit.md)
 npx tellsweep --explain emoji-log  # what one rule catches and how to fix it
 ```
