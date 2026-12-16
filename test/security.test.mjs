@@ -88,6 +88,9 @@ test('weak-password-hash', () => {
   hasNot('webapp/users.py', 'import bcrypt\n\ndef _prepare_password_for_bcrypt(password: str) -> bytes:\n    digest = hashlib.sha256(password.encode("utf-8")).digest()\n    return base64.b64encode(digest)\n', 'weak-password-hash');
   hasNot('src/hash.js', "const h = await bcrypt.hash(crypto.createHash('sha256').update(password).digest('base64'), 12);", 'weak-password-hash');
   hasNot('src/pwned.js', "const sha1 = crypto.createHash('sha1').update(password).digest('hex');\nawait fetch(`https://api.pwnedpasswords.com/range/${sha1.slice(0, 5)}`);", 'weak-password-hash');
+  // NodeBB 1.18: the password replaced by its SHA-512, which a worker then hashes with bcrypt
+  hasNot('src/password.js', "const bcrypt = require('bcryptjs');\nexports.hash = async function (rounds, password) {\n\tpassword = crypto.createHash('sha512').update(password).digest('hex');\n\treturn await forkChildAsync({ type: 'hash', rounds, password });\n};\n", 'weak-password-hash');
+  has('src/password.js', "import bcrypt from 'bcryptjs';\nfunction save(user, password) {\n  user.stored = crypto.createHash('sha512').update(password).digest('hex');\n", 'weak-password-hash'); // stored, not handed on
   has('app.py', 'import bcrypt\n\ndef save(user, password):\n    user.pw = hashlib.sha256(password.encode()).hexdigest()\n', 'weak-password-hash'); // bcrypt imported, not used
 });
 
@@ -372,6 +375,7 @@ test('admin-route-no-auth', () => {
   has('server.js', 'app.get("/api/admin/users", async (req, res) => { res.json(await User.find()); });', 'admin-route-no-auth');
   has('app/api/admin/stats/route.ts', 'export async function GET() { return Response.json(await db.order.count()); }', 'admin-route-no-auth');
   has('main.py', '@app.delete("/admin/users/{id}")\ndef delete_user(id: int):\n    db.delete(id)', 'admin-route-no-auth');
+  hasNot('CTFd/admin/teams.py', 'from CTFd.utils.decorators import admins_only\n\n@admin.route("/admin/teams")\n@admins_only\ndef teams_listing():\n    pass\n', 'admin-route-no-auth'); // CTFd 3.4
   hasNot('server.js', 'app.get("/api/admin/users", requireAdmin, async (req, res) => { res.json(await User.find()); });', 'admin-route-no-auth');
   hasNot('app/api/admin/stats/route.ts', 'export async function GET() { const session = await getServerSession(); if (!session) return new Response(null, { status: 401 }); }', 'admin-route-no-auth');
   hasNot('app/api/admin/stats/route.ts', 'export async function GET() { return Response.json(1); }', 'admin-route-no-auth', [{ path: 'middleware.ts', text: 'export const config = { matcher: ["/admin/:path*", "/api/admin/:path*"] };' }]);

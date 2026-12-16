@@ -19,6 +19,7 @@
 // typo never quietly turns a check off.
 
 import { PRESETS } from './presets.mjs';
+import { currentId, formerIds } from './renamed.mjs';
 
 /* paths in .tellsweepignore's style: # starts a comment; * matches within a folder name, ** across folders, and a
    trailing / or a plain folder name skips everything under it. Matched without regular expressions: a pattern read
@@ -83,7 +84,7 @@ export function configProblems(c, known) {
   const checkRules = (rules, where) => {
     if (!rules || typeof rules !== 'object' || Array.isArray(rules)) { p.push(`${where} should map rule names to P0, P1, P2 or "off"`); return; }
     for (const [id, level] of Object.entries(rules)) {
-      if (!known(id)) p.push(`${where} names "${id}", which isn't a rule (tellsweep --list-rules shows them)`);
+      if (!known(currentId(id))) p.push(`${where} names "${id}", which isn't a rule (tellsweep --list-rules shows them)`);
       else if (!LEVELS.includes(level)) p.push(`${where}: "${id}" should be P0, P1, P2 or "off", not ${JSON.stringify(level)}`);
     }
   };
@@ -108,8 +109,10 @@ export function configProblems(c, known) {
 export function levelFor(c) {
   const overrides = (c.overrides || []).map((o) => ({ match: ignoreMatcher(o.files), rules: o.rules }));
   return (id, rel) => {
-    let level = c.rules && Object.hasOwn(c.rules, id) ? c.rules[id] : undefined;
-    for (const o of overrides) if (rel != null && o.match(rel) && Object.hasOwn(o.rules, id)) level = o.rules[id];
+    // a rule written under an old id (src/renamed.mjs) counts as the rule; the id it has now wins if both are there
+    const at = (set) => { if (!set) return undefined; if (Object.hasOwn(set, id)) return set[id]; const old = formerIds(id).find((k) => Object.hasOwn(set, k)); return old === undefined ? undefined : set[old]; };
+    let level = at(c.rules);
+    for (const o of overrides) if (rel != null && o.match(rel)) level = at(o.rules) ?? level;
     return level;
   };
 }

@@ -11,9 +11,13 @@ root `CLAUDE.md` or `AGENTS.md`, `.cursorrules`, `.windsurfrules`, `.github/copi
 `IMPLEMENTATION_SUMMARY.md`, a `.bolt` folder or `lovable-tagger`. Repos over 60 MB were left out. Every head commit
 is from 2024 or later. The human side is the 21 releases from before 2022 in `bench/corpus.json`.
 
-Last run: December 2026, tellsweep 0.21.0 (`bench/ai-sample-results.json` records the version). `prose-ai-phrases`
+Last run: December 2026, tellsweep 0.26.0 with the changes for the next release (`bench/ai-sample-results.json` records the version). `prose-ai-phrases`
 fires in fewer repos than at 0.9.0 (25, down from 35) because "harness" was taken off its list: it was nearly all of
-those hits, and the word is ordinary in test and agent code.
+those hits, and the word is ordinary in test and agent code. Since 0.21.0 the tell count hasn't moved; the Tailwind class rules added in 0.25.0 raised
+`transition-all` (38 to 92 repos), `decorative-pulse` (49 to 64) and `hover-scale` (31 to 49), and `few-weights`
+fell from 40 to 22. The one `bidi-control-in-code` hit is a Go test that puts a right-to-left override in a user
+name on purpose, written as the character rather than as `\u202E`: deliberate, and the rule's fix (write it as an
+escape) still applies.
 
 ## Read these numbers with care
 
@@ -66,6 +70,7 @@ those hits, and the word is ordinary in test and agent code.
 | `ai-self-reference` | P0 | 1 (1%) | 0 |
 | `prompt-echo-comment` | P1 | 1 (1%) | 0 |
 | `agent-remote-exec` | P1 | 1 (1%) | 0 |
+| `bidi-control-in-code` | P1 | 1 (1%) | 0 |
 | `chat-preamble` | P0 | 0 (0%) | 0 |
 | `chatgpt-citation` | P0 | 0 (0%) | 0 |
 | `mcp-inline-secret` | P1 | 0 (0%) | 0 |
@@ -73,6 +78,8 @@ those hits, and the word is ordinary in test and agent code.
 | `mcp-shell-wrapper` | P2 | 0 (0%) | 0 |
 | `mcp-auto-approve` | P2 | 0 (0%) | 0 |
 | `hidden-instruction-char` | P1 | 0 (0%) | 0 |
+| `go-undeclared-import` | P1 | 0 (0%) | 0 |
+| `rust-undeclared-crate` | P2 | 0 (0%) | 0 |
 
 Seven rules found nothing in this sample: `chat-preamble`, `chatgpt-citation`, `mcp-inline-secret`,
 `mcp-unfrozen-launcher`, `mcp-shell-wrapper`, `mcp-auto-approve` and `hidden-instruction-char`. They look for
@@ -96,18 +103,18 @@ problems whoever made the page: missing labels, no `lang`, low contrast. `src/si
 
 | Rule | Level | AI-built (of 148) | Human (of 11) |
 |---|---|---|---|
-| `decorative-pulse` | P2 | 49 (33%) | 0 (0%) |
-| `few-weights` | P2 | 40 (27%) | 5 (45%) |
+| `decorative-pulse` | P2 | 64 (43%) | 0 (0%) |
+| `hover-scale` | P2 | 49 (33%) | 0 (0%) |
 | `glow-shadow` | P2 | 38 (26%) | 0 (0%) |
 | `single-typeface` | P1 | 36 (24%) | 4 (36%) |
 | `purple-gradient` | P1 | 35 (24%) | 0 (0%) |
 | `caps-tracking` | P1 | 32 (22%) | 4 (36%) |
 | `gradient-text` | P1 | 32 (22%) | 0 (0%) |
 | `slop-copy` | P1 | 31 (21%) | 0 (0%) |
-| `hover-scale` | P2 | 31 (21%) | 0 (0%) |
 | `stock-display-font` | P1 | 26 (18%) | 0 (0%) |
 | `long-dash` | P1 | 24 (16%) | 3 (27%) |
 | `emoji-icon` | P1 | 23 (16%) | 0 (0%) |
+| `few-weights` | P2 | 22 (15%) | 5 (45%) |
 | `tight-headline-tracking` | P1 | 21 (14%) | 1 (9%) |
 | `left-accent-card` | P1 | 20 (14%) | 0 (0%) |
 | `status-dot` | P2 | 19 (13%) | 0 (0%) |
@@ -134,8 +141,8 @@ problems whoever made the page: missing labels, no `lang`, low contrast. `src/si
 
 What this shows:
 
-- The strongest signals fire on AI-built sites and never on the human ones: `decorative-pulse` (33%),
-  `glow-shadow` (26%), `purple-gradient` (24%), `slop-copy` (21%), `gradient-text` (22%), `hover-scale` (21%),
+- The strongest signals fire on AI-built sites and never on the human ones: `decorative-pulse` (43%),
+  `glow-shadow` (26%), `purple-gradient` (24%), `slop-copy` (21%), `gradient-text` (22%), `hover-scale` (33%),
   `stock-display-font` (18%), `emoji-icon` (16%), `left-accent-card` (14%), `status-dot` (13%). Reading Tailwind
   classes took `purple-gradient` from 4% to 24% and `gradient-text` from 9% to 22%, and reading JSX took `slop-copy`
   from 7% to 23% at the time and `emoji-icon` from 9% to 16%: most AI-built sites keep their look and copy in components, not in
@@ -157,6 +164,7 @@ What this shows:
 |---|---|---|---|
 | `no-canonical` | P2 | 104 (70%) | 5 (45%) |
 | `sticky-hover` | P2 | 96 (65%) | 8 (73%) |
+| `transition-all` | P2 | 92 (62%) | 3 (27%) |
 | `h1-count` | P2 | 90 (61%) | 5 (45%) |
 | `no-og-image` | P2 | 89 (60%) | 5 (45%) |
 | `robots-sitemap` | P2 | 84 (57%) | 0 (0%) |
@@ -165,7 +173,6 @@ What this shows:
 | `pure-black-white` | P2 | 65 (44%) | 10 (91%) |
 | `vh-height` | P2 | 45 (30%) | 2 (18%) |
 | `low-contrast` | P1 | 39 (26%) | 6 (55%) |
-| `transition-all` | P2 | 38 (26%) | 3 (27%) |
 | `reduced-motion` | P1 | 32 (22%) | 0 (0%) |
 | `no-404-page` | P2 | 31 (21%) | 0 (0%) |
 | `input-no-label` | P1 | 27 (18%) | 6 (55%) |

@@ -7,6 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RULES } from '../src/engine.mjs';
 import { PRESETS } from '../src/presets.mjs';
+import { RENAMED } from '../src/renamed.mjs';
 
 export const SCHEMA_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', '.tellsweeprc.schema.json');
 
@@ -14,7 +15,8 @@ export function schema() {
   const rules = {
     type: 'object',
     description: 'Rule name to level: P0 (must fix), P1 (should fix), P2 (nice to fix), or "off".',
-    propertyNames: { enum: Object.keys(RULES).sort() },
+    // an old id still works (src/renamed.mjs), so it stays valid here
+    propertyNames: { enum: [...Object.keys(RULES), ...Object.keys(RENAMED)].sort() },
     additionalProperties: { enum: ['P0', 'P1', 'P2', 'off'] },
   };
   const paths = { type: 'array', items: { type: 'string' }, description: 'Paths in .tellsweepignore style, relative to the folder this file is in: * within a folder name, ** across folders, a trailing / for a whole folder.' };

@@ -2,6 +2,7 @@
 // can adopt tellsweep and fail only on findings that are new. The baseline idea (fingerprints that ignore line
 // numbers, fail on new) follows Slopscore by jman4162 (commit 8696326, MIT License); the code is new.
 import { createHash } from 'node:crypto';
+import { formerIds } from './renamed.mjs';
 
 const LEVEL = { P0: 'error', P1: 'warning', P2: 'note' };
 
@@ -28,8 +29,11 @@ export function baselineFilter(baseline) {
   const left = { ...(baseline?.findings || {}) };
   return (f, prefix) => {
     if (f.severity === 'P0') return true;
-    const k = fingerprint(f, prefix);
-    if (left[k] > 0) { left[k]--; return false; }
+    // a baseline written before a rule was renamed holds the fingerprint under its old id
+    for (const id of [f.id, ...formerIds(f.id)]) {
+      const k = fingerprint(id === f.id ? f : { ...f, id }, prefix);
+      if (left[k] > 0) { left[k]--; return false; }
+    }
     return true;
   };
 }

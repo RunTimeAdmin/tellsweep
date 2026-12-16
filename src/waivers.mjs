@@ -16,6 +16,7 @@
 // keep a finding forever. Both are left out of the reason, so the three-word check reads only the words.
 
 import { CODE, commentsOf } from './text.mjs';
+import { currentId } from './renamed.mjs';
 
 const WAIVER = /(?:tellsweep|deslop)-ok(-file)?((?:[ \t,]+[a-z0-9]+(?:-[a-z0-9]+)+)+)([^\n]*)/g;
 export const MIN_REASON_WORDS = 3;
@@ -42,7 +43,7 @@ export function waivers(files) {
     for (const [, k, v] of tail.matchAll(FIELD)) fields[k] = v.replace(/[;,.]+$/, '');
     const bare = fields.owner === null && fields.expires === null ? tail : tail.replace(FIELD, ' ').replace(/[\s;,]+$/, '');
     const reason = bare.replace(/^[\s:;,.\u2013\u2014-]+/, '').trim();
-    out.push({ path: f.path, file: f, at: m.index, whole: !!m[1], ids: m[2].split(/[ \t,]+/).filter(Boolean), reason, ...fields });
+    out.push({ path: f.path, file: f, at: m.index, whole: !!m[1], ids: m[2].split(/[ \t,]+/).filter(Boolean).map(currentId), reason, ...fields });
   }
   return out;
 }

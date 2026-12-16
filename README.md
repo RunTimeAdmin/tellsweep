@@ -27,7 +27,8 @@ Useful? A ⭐ on GitHub helps other people find it.
 - **Pasted from a chat:** `Certainly! Here is...`, `I hope this helps!`, ChatGPT citation markers, `As an AI
   language model`.
 - **Code leftovers:** `// ... existing code ...`, `// Simulate API call` delays, `YOUR_API_KEY`, imports of packages
-  nothing declares, comments written to the chat, live-looking keys (masked in the report).
+  nothing declares (JavaScript, TypeScript, Python, Go and Rust), comments written to the chat, live-looking keys
+  (masked in the report), and Trojan Source bidirectional characters in source code.
 - **Prose:** stock phrases, walls of `**Label:**` bullets, emoji headings, em dash clusters.
 - **Sites (HTML and CSS):** the generated look and copy (violet gradients, Tailwind default indigo, "unlock seamless"
   hero copy, lorem ipsum, "10x faster") plus accessibility and search basics.
@@ -47,7 +48,7 @@ Useful? A ⭐ on GitHub helps other people find it.
   tests, e2e, CI, dependency updates, error tracking, a health check, account deletion, migrations, foreign-key
   indexes, staging, backups and load tests. Each comes back found, missing or by hand, with the file that shows it.
 
-That's 40 rules for repos, docs and agent files, 123 for sites (launch checks included), and 31 app security rules
+That's 43 rules for repos, docs and agent files, 123 for sites (launch checks included), and 31 app security rules
 that run with `--preset security`. [docs/what-it-catches.md](docs/what-it-catches.md) has a line and an example for
 each; [docs/rules.md](docs/rules.md) is the full index. It is not an AI detector (no probability scores, only findings
 you can check), and the security preset is a first pass, not an audit. No dependencies, Node 22 or later, and it
@@ -79,14 +80,15 @@ Each finding has a severity:
 Exit code 1 when a finding reaches the `--fail-on` level (P0 unless you say otherwise, P1 with `--preset security`), 2 when it couldn't check
 (a mistake in the command or config, or a folder it can't read), 0 otherwise. Every option, the report formats
 (JSON, SARIF, JUnit, GitHub annotations) and how to adopt it on an old repo with a baseline are in
-[docs/usage.md](docs/usage.md).
+[docs/usage.md](docs/usage.md). What stays stable between releases for CI (the JSON report, rule ids, exit codes) is in
+[docs/stability.md](docs/stability.md).
 
 ### In GitHub Actions
 
 `tellsweep init` writes this for you. By hand:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
   with:
     fetch-depth: 0      # changed-only compares the pull request with its base branch
 - uses: RunTimeAdmin/tellsweep@v0.27.0
@@ -138,22 +140,32 @@ in `.jsx`, `.tsx`, `.vue`, `.svelte` and `.astro` components, and the copy and i
 git checkout it skips what `.gitignore` leaves out. On components only the look and copy rules run, not the
 accessibility and search checks, which need a whole page. Details in [docs/usage.md](docs/usage.md#what-it-reads).
 
+The wording rules (chat leftovers, stock phrases, stub and hedging comments, title-case headings, generic site
+copy) match English only; text in other languages passes them unchecked, it isn't judged. Keys, MCP and agent
+settings, imports, invisible characters, the security rules and the HTML and CSS checks work whatever language the
+text is in.
+
 ## How well it works
 
 - **It catches what it should.** 40 before-and-after samples: every "before" is caught, every "after" comes back
   clean, and `--fix` turns one into the other where it applies.
-- **It doesn't cry wolf.** Over 13,317 files from 21 releases tagged before 2022 (Django, Rails, Laravel, OkHttp,
+- **It doesn't cry wolf.** Over 13,985 files from 21 releases tagged before 2022 (Django, Rails, Laravel, OkHttp,
   Phoenix and more), the repo and prose rules report 94 findings, none P0. 61 are real mistakes a person made, 33
   are false alarms, and all but two of those are P2. CI fails if any rule fires more often, or stops firing.
 - **It fires on AI-built code.** 167 of 200 public repos with an AI-builder marker trip at least one tell rule,
   against 9 of the 21 human releases.
 - **It catches malicious agent skills.** On 200 labeled skills from MalSkills it flags 87 of 100 malicious ones and
-  0 of 100 benign ones. Read the caveats: it was tuned on skills from the same campaigns.
+  0 of 100 benign ones. Read the caveats: it was tuned on skills from the same campaigns, and no held-out set of
+  skill files is public yet.
+- **Its security rules are checked on human apps too.** On 13 human-built web apps from before 2022, the security
+  and compliance rules report 46 findings: 15 real, 29 false alarms, 2 unclear. Most of the noise is `cors-wildcard`
+  on APIs that are public on purpose. CI fails if any of them fires more often.
 
-All four were run with tellsweep 0.21.0 in December 2026; each results file in `bench/` records its version.
+All five were re-run with tellsweep 0.26.0 in December 2026 (the first four give the same numbers as at 0.21.0);
+each results file in `bench/` records its version.
 The tables, the method and the ideas that were tested and left out: [docs/evidence.md](docs/evidence.md),
-[docs/precision.md](docs/precision.md), [docs/ai-sample.md](docs/ai-sample.md) and
-[docs/agent-benchmark.md](docs/agent-benchmark.md), which compares tellsweep with Cisco's skill scanner and Piton.
+[docs/precision.md](docs/precision.md), [docs/ai-sample.md](docs/ai-sample.md),
+[docs/security.md](docs/security.md#false-alarms-on-human-code) and [docs/agent-benchmark.md](docs/agent-benchmark.md), which compares tellsweep with Cisco's skill scanner and Piton.
 
 ## Pair it with
 

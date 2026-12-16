@@ -29,6 +29,7 @@ import { waivers, isExpired } from './src/waivers.mjs';
 import { lineOf } from './src/site.mjs';
 import { ignoreMatcher, configProblems, levelFor } from './src/config.mjs';
 import { PRESETS, inPreset } from './src/presets.mjs';
+import { RENAMED } from './src/renamed.mjs';
 import { siteRoot } from './src/site-root.mjs';
 import { init } from './src/init.mjs';
 import { auditSheet, COMPLIANCE, COMPLIANCE_TITLE, COMPLIANCE_FOOTER } from './src/audit.mjs';
@@ -441,6 +442,7 @@ async function main() {
     return;
   }
   if (explain !== null) {
+    if (Object.hasOwn(RENAMED, explain)) { console.error(`${explain} was renamed ${RENAMED[explain].to} in ${RENAMED[explain].since}; waivers, configs and baselines with the old name still work.`); explain = RENAMED[explain].to; }
     const r = Object.hasOwn(INFO, explain) ? INFO[explain] : null;
     if (!r) { console.error(`no rule called "${explain}". tellsweep --list-rules shows them all.`); process.exitCode = 2; return; }
     const fixes = r.fixable === 'removes' ? '--fix removes it' : r.fixable === 'untracks' ? '--fix untracks the file and adds it to .gitignore' : '--fix leaves it to a person';

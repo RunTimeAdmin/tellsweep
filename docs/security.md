@@ -56,8 +56,8 @@ Of the 30 items, tellsweep checks 6 as far as the files can show, checks 18 in p
 | 22 | Never return stack traces or raw errors to users | Partly: stack traces in responses, Flask and Django debug mode left on, Rails' full error pages in production, Spring Boot's `include-stacktrace=always`. `err.message` passed through is not reported, since many are meant for the user | `stack-trace-response`, `debug-mode-on` |
 | 23 | Strip secrets and PII from your logs | Partly: passwords, tokens and keys passed to a logger by name. Personal data (emails, addresses) is too common in logs to report without a person | `secret-in-log` |
 | 24 | Run npm audit and update vulnerable packages | Not checked: run `npm audit`, [osv-scanner](https://github.com/google/osv-scanner) or turn on Dependabot. tellsweep never goes online | |
-| 25 | Check that the packages your AI suggested actually exist | Partly: imports no manifest declares, often a made-up name. Whether a declared package is real and safe needs the registry: `npm view <name>`, or Socket | `phantom-import`, `py-undeclared-import` |
-| 26 | Guard LLM features against prompt injection, including hidden text | Partly: invisible characters hidden in agent instruction files, skills and MCP configs, and request text pasted into a system prompt. The rest of your app's LLM features need design review and testing (promptfoo's red team, for one) | `hidden-instruction-char`, `prompt-injection-system` |
+| 25 | Check that the packages your AI suggested actually exist | Partly: imports no manifest declares, often a made-up name. Whether a declared package is real and safe needs the registry: `npm view <name>`, or Socket | `phantom-import`, `py-undeclared-import`, `go-undeclared-import`, `rust-undeclared-crate` |
+| 26 | Guard LLM features against prompt injection, including hidden text | Partly: invisible characters hidden in agent instruction files, skills and MCP configs (and Trojan Source controls in any source file), and request text pasted into a system prompt. The rest of your app's LLM features need design review and testing (promptfoo's red team, for one) | `hidden-instruction-char`, `bidi-control-in-code`, `prompt-injection-system` |
 | 27 | Never give your coding agent prod keys or let it run tools without approval | Checked as far as the repo shows: permission prompts turned off, MCP tools approved in advance, keys written into MCP configs. Keys in someone's shell are not visible | `agent-permission-bypass`, `mcp-auto-approve`, `mcp-inline-secret` |
 | 28 | Audit every MCP server and agent skill before you install it | Partly: unpinned and shell-wrapped MCP servers, skills and hooks that fetch and run remote code, hidden text. Reading the server's own code is still yours. [agent-benchmark.md](agent-benchmark.md) has the skill benchmark | `mcp-unpinned-server`, `mcp-unfrozen-launcher`, `mcp-shell-wrapper`, `agent-remote-exec`, `hidden-instruction-char` |
 | 29 | Add security headers (CSP with frame-ancestors, HSTS, nosniff) | Partly: a server or host config that sets none of them. Whether the policy is strict enough needs the live site: [securityheaders.com](https://securityheaders.com) or Mozilla Observatory | `no-security-headers` |
@@ -98,14 +98,53 @@ implemented" and returns true; the sample's other two Stripe handlers call `cons
 
 ## False alarms on human code
 
-On the 21 pre-2022 human releases in [precision.md](precision.md), the new rules report 2 findings, both
-`weak-password-hash` in Django's `hashers.py`: the legacy MD5 and SHA-1 hashers Django keeps on purpose for old
-databases. Libraries implement these patterns; apps should not. The plain run's numbers in precision.md do not move,
-since the security rules are off there.
+Two sets of human code, both from before 2022, and both checked in CI: `node bench/corpus.mjs --check` fails a pull
+request when any security or compliance rule fires more often there than `bench/corpus-results.json` records, or
+when one that fired goes silent. Until 0.28.0 only the tell rules had that gate.
 
-Tuning on the AI sample took out `{_COLUMNS}`-style constants, table and column names pasted into SQL, a list of
-`?` placeholders, React components that set a CORS header on their own fetch, cookie options built by a helper, and
-`token` on its own in logs (AI apps stream text tokens).
+**The 21 releases in [precision.md](precision.md)** (Django, Rails, Laravel, Express and the rest) are libraries and
+frameworks, which hold few of the holes these rules look for. The security rules report 2 findings there, both
+`weak-password-hash` in Django's `hashers.py`: the legacy MD5 and SHA-1 hashers Django keeps on purpose for old
+databases. Libraries implement these patterns; apps should not. `google-fonts-remote` adds 3 in Laravel's error
+pages, which do load fonts from Google.
+
+**13 human-built apps** ([bench/apps.json](../bench/apps.json)) are where the rules can actually be wrong: web apps
+with sign-in, uploads, admin pages and APIs. NodeBB, Ghost, Outline, Kutt, Uptime Kuma and Etherpad on Node;
+CTFd, Redash, Baby Buddy, Paperless-ng and Mealie on Python; Monica and Firefly III on Laravel. 14,640 files, each
+tagged between December 2020 and October 2021. None of them had been used to tune a rule before.
+
+The first run over them reported 69 findings. 23 came from three rule bugs, fixed in 0.28.0 with tests:
+`admin-route-no-auth` didn't know CTFd's `@admins_only` decorator (17), `weak-password-hash` took NodeBB's SHA-512
+pre-hash in front of bcrypt for storage (2), and `upload-no-limit` flagged formidable, which caps a file at 200 MB
+by default (4). Fixing rules on the set they are measured on is the same trap as tuning on the AI sample, so the
+remaining 46 are reported as they stand, read one by one:
+
+| Rule | Findings | Real | False alarm | Can't tell | What they were |
+|---|---|---|---|---|---|
+| `cors-wildcard` | 11 | 0 | 11 | 0 | Public APIs open to every site on purpose (Ghost's Content API, Kutt's and Etherpad's HTTP APIs) and Outline's static files |
+| `unsanitized-html` | 13 | 2 | 9 | 2 | Real: Mealie renders recipe names with `v-html`. False: HTML the app builds from its own strings, translations and server templates. Can't tell: two Firefly III messages whose text comes from elsewhere |
+| `insecure-cookie` | 7 | 2 | 5 | 0 | Real: Outline's `accessToken` cookie readable by scripts. False: a cookie set in the browser (it can't be `httpOnly`), and cookies holding a team list, a sign-in hint and OAuth state |
+| `google-fonts-remote` | 4 | 4 | 0 | 0 | CTFd's and Kutt's themes load fonts from Google |
+| `jwt-no-expiry` | 3 | 3 | 0 | 0 | Outline's and Uptime Kuma's session tokens, and Redash's token for the Uptycs API |
+| `tls-verify-off` | 2 | 2 | 0 | 0 | Outline's database connection, Redash's release script |
+| `sql-string-built` | 2 | 0 | 2 | 0 | Outline migrations building SQL from their own query results, with no request input |
+| `upload-no-limit` | 1 | 1 | 0 | 0 | Ghost's upload middleware, `multer` with no `limits` |
+| `no-security-headers` | 1 | 1 | 0 | 0 | Uptime Kuma 1.0.0 sets no security headers |
+| `secret-in-log` | 1 | 0 | 1 | 0 | NodeBB's setup prints the admin password it just generated, for the person installing it |
+| `debug-mode-on` | 1 | 0 | 1 | 0 | CTFd's `serve.py`, its development server |
+
+46 findings: 15 real, 29 false alarms, 2 that need the rest of the app to judge. Baby Buddy and Paperless-ng have
+none. All are P2 except Outline's two migrations (P1, both false alarms). One in three is real, and the table says
+where the noise is: `cors-wildcard` can't tell an API meant to be public from one opened by accident, and `v-html`
+is often fed the app's own strings. Read a P2 from those two rules as "look at this", not "this is a hole". The
+other P1 security rules (open database rules, unverified webhooks, prices and roles taken from the request, signing
+keys in code) report nothing on these apps after the fixes, so this set can't yet say how often they are wrong.
+
+The tuning on the AI sample took out `{_COLUMNS}`-style constants, table and column names pasted into SQL, a list
+of `?` placeholders, React components that set a CORS header on their own fetch, cookie options built by a helper,
+and `token` on its own in logs (AI apps stream text tokens). Those numbers are on the same sample the rules were
+tuned on; the 13 apps are the check that wasn't. The next batch of apps should be added untouched, as a new
+held-out set, before any rule is changed because of it.
 
 ## Framework and server defaults
 

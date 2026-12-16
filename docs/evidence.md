@@ -86,7 +86,7 @@ Swift, Scala, Elixir, Lua, Dart and C.
 | jq | 1.6 | 72 | 0 | 0 |
 | Bootstrap | 4.6.0 | 270 | 13 | 567 |
 
-Across 13,317 files, the 40 tell rules report 94 findings (tellsweep 0.21.0, December 2026). None is P0. 61 are real problems a person made: 58 real
+Across 13,985 files, the 43 tell rules report 94 findings (tellsweep 0.26.0, December 2026). None is P0. 61 are real problems a person made: 58 real
 home-folder paths (`local-path-leak`, 50 of them in Alamofire's generated docset), two undeclared Python imports and
 one undeclared JavaScript import. 33 are false alarms, all but two at P2: AI-favored words like "seamlessly" in the
 Rails guides, Bootstrap's hand-drawn `Constants` banners, an emoji checkbox list in OkHttp's docs. The two P1 false
@@ -105,7 +105,7 @@ Pull requests that add releases to `bench/corpus.json` are welcome.
 
 Then the other direction: does a tell show up in AI-built code at all? `bench/ai-sample.mjs` runs every rule over
 200 public repos with an AI-builder marker committed (a root `CLAUDE.md` or `AGENTS.md`, `.cursorrules`, Lovable,
-Bolt and the like), pinned to a commit each. 167 of the 200 trip at least one tell rule (tellsweep 0.21.0); 9 of the 21 human releases
+Bolt and the like), pinned to a commit each. 167 of the 200 trip at least one tell rule (tellsweep 0.26.0, the same as at 0.21.0); 9 of the 21 human releases
 do. [docs/ai-sample.md](ai-sample.md) has the rate for every rule on both sides, with the site rules split into
 look and copy signals (`decorative-pulse`, `glow-shadow`, `left-accent-card`: common on AI-built sites, absent from
 the human ones) and accessibility and search checks (common on both, as they should be). It also names the look

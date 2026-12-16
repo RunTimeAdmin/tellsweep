@@ -36,13 +36,17 @@ Every option, CI setup, shared settings, your own rules and waivers. The [README
 Exit code 1 when a finding reaches the `--fail-on` level (or there are more than `--max-warnings`), 2 when it
 couldn't check (a usage mistake, a path that doesn't exist, a bad config file, or a folder it has no permission to
 read), 0 otherwise, so it can gate a deploy or a CI step.
+
+The `--json` report's shape is in [tellsweep-report.schema.json](../tellsweep-report.schema.json), which ships with
+the package. What a release may and may not change (report fields, rule ids and renames, exit codes, fingerprints)
+is in [stability.md](stability.md).
 `--version` prints the version. Files saved on Windows (CRLF line ends, a byte-order mark) read the same as any
 other, and `--fix` keeps them that way. Run the tests with `node --test`.
 
 ## In GitHub Actions
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
   with:
     fetch-depth: 0      # changed-only compares the pull request with its base branch
 - uses: RunTimeAdmin/tellsweep@v0.27.0

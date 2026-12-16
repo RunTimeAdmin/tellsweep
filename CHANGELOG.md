@@ -10,6 +10,27 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- New `bidi-control-in-code` (P1): a right-to-left override, embedding or isolate in a source file, the Trojan Source
+  attack (CVE-2021-42574). Until now only agent instruction, hook and MCP files were read for invisible characters.
+  A line of Hebrew or Arabic whose controls all close on it is left alone. It found one in tellsweep's own tests,
+  now written as an escape.
+- New `go-undeclared-import` (P1) and `rust-undeclared-crate` (P2): imports of modules no `go.mod` requires and
+  crates no `Cargo.toml` declares, the made-up package case for Go and Rust. Both are in `--preset security` too,
+  with `bidi-control-in-code`.
+- The security and compliance rules now have a CI gate: `bench/corpus.mjs --check` runs `tellsweep audit
+  --compliance` over the 21 human releases and 13 human-built web apps from before 2022 (`bench/apps.json`), and
+  fails if any of the 34 rules fires more often or goes silent. The hand count of the 46 app findings (15 real, 29
+  false alarms, 2 unclear) is in [docs/security.md](docs/security.md#false-alarms-on-human-code).
+- Fewer false alarms, from that app set: `admin-route-no-auth` knows `@admins_only` and similar decorators,
+  `weak-password-hash` leaves a fast pre-hash handed on to bcrypt alone, and `upload-no-limit` no longer reports
+  formidable, which caps uploads at 200 MB by default.
+- `tellsweep-report.schema.json` describes the `--json` report, ships in the package, and the tests check every
+  field tellsweep prints against it. [docs/stability.md](docs/stability.md) says what may change between releases:
+  report fields are only added, rule ids are never reused, and a renamed rule keeps its old id working in waivers,
+  configs, baselines and `--explain` for at least three minor releases (`src/renamed.mjs`).
+- The README and docs pin `actions/checkout` at v7.0.1, as tellsweep's own workflows do, and so does the workflow
+  `tellsweep init` writes. The README says which rules read English only.
+
 ## [0.27.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.27.0) - 2026-12-16
 
 - `tellsweep audit --readiness`: a 12-item operations checklist (R1 to R12) after the audit sheet: unit and e2e tests,

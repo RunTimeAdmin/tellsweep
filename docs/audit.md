@@ -71,8 +71,10 @@ approximated as "in the same file", and it stays a lead until a sample shows it 
 How noisy the three rules are: on the 21 pre-2022 human releases in [precision.md](precision.md), `google-fonts-remote`
 fires 3 times, all in Laravel's own error-page layouts, which do load fonts from Google, and the other two report
 nothing. On 80 repositories of [the AI sample](ai-sample.md) it fires 22 times in 18, each a real load from Google's
-servers (a stylesheet `@import`, a link or preconnect, or a script that adds one). Neither sample has a replay tool with
-masking off or a marketing email template, so those two rules are measured only by their tests so far.
+servers (a stylesheet `@import`, a link or preconnect, or a script that adds one). On the 13 human-built apps that CI
+also checks ([security.md](security.md#false-alarms-on-human-code)) it fires 4 times, in CTFd's and Kutt's themes, all
+real loads. None of the samples has a replay tool with masking off or a marketing email template, so those two rules
+are measured only by their tests so far.
 
 ## Readiness checklist
 
