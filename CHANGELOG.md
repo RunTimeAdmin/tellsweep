@@ -10,6 +10,15 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- Tailwind classes: `transition-all`, `hover-scale` and `decorative-pulse` now read class lists too, not only CSS.
+  `transition-all` is the utility of that name (once a file); `hover-scale` is `hover:scale-105`, `hover:scale-[1.02]`
+  or `hover:-translate-y-1` on something that isn't a button (`group-hover:` zooms are left alone); `decorative-pulse`
+  is `animate-pulse`, `animate-ping` or `animate-bounce`, unless the element or the file says skeleton, loading,
+  spinner, progress, pending or `aria-busy`. Gaps found by running tellsweep on the sample pages of
+  [unslop](https://github.com/heydamir/unslop).
+- `few-weights` counts Tailwind's `font-thin` to `font-black` and `font-[650]`. It used to say "weights used: 400" on
+  pages set in `font-bold` and `font-black`.
+
 ## [0.24.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.24.0) - 2026-12-15
 
 Fixes from an outside security review of 0.23.0. Each has a test in test/hardening.test.mjs.

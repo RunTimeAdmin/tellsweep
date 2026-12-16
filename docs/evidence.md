@@ -48,7 +48,7 @@ turn the "before" into exactly the "after". Run `node bench/samples.mjs` for thi
 | `agent-permission-bypass` | `agent-permission-bypass` | yes | no (a person decides) |
 | `hidden-instruction-char` | `hidden-instruction-char` | yes | no (a person decides) |
 | `agent-remote-exec` | `agent-remote-exec` | yes | no (a person decides) |
-| `tailwind-hero` | `purple-gradient`, `gradient-text`, `left-accent-card`, `glow-shadow` | yes | no (a person decides) |
+| `tailwind-hero` | `purple-gradient`, `gradient-text`, `left-accent-card`, `glow-shadow`, `transition-all`, `hover-scale`, `decorative-pulse` | yes | no (a person decides) |
 | `react-copy` | `purple-gradient`, `emoji-icon`, `slop-copy`, `invented-metric`, `unverified-claim`, `filler-copy` | yes | no (a person decides) |
 
 40 of 40 samples pass.

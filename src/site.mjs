@@ -380,7 +380,7 @@ function visibleText(html) {
 }
 
 // root (folder targets only): { robots: text of robots.txt or null, sitemap: whether a sitemap*.xml sits at the root }
-export function lintSite(files, { root, requireReason = false } = {}) {
+export function lintSite(files, { root, requireReason = false, classWeights = [] } = {}) {
   const out = [], rules = [];
   const add = (id, file, at, snippet) => out.push({ severity: SITE_RULES[id][0], id, file: file ? file.path : null, line: file && at != null ? lineOf(file, at) : null, snippet: clip(snippet) });
 
@@ -459,7 +459,7 @@ export function lintSite(files, { root, requireReason = false } = {}) {
     if (!groups.has(key)) groups.set(key, { sel: r.sel, decls: [] });
     groups.get(key).decls.push(...r.decls.map((d) => ({ ...d, file: r.file })));
   }
-  const families = new Map(), weights = new Set([400]); // body text is 400 unless something says otherwise
+  const families = new Map(), weights = new Set([400, ...classWeights]); // body text is 400 unless something says otherwise; Tailwind's font-* utilities count too
   for (const { sel, decls } of groups.values()) {
     const last = (...props) => { for (let i = decls.length - 1; i >= 0; i--) if (props.includes(decls[i].prop)) return decls[i]; return null; };
     const face = sel.startsWith('@font-face');

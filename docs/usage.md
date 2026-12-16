@@ -206,10 +206,13 @@ checked, and neither is CSS that a build generates from classes at run time.
 
 It also reads the Tailwind class lists in `.jsx`, `.tsx`, `.vue`, `.svelte` and `.astro` components and in HTML:
 `class="..."`, `className="..."` or ``className={`...`}``, Vue's `:class`, and the strings passed to `cn()`,
-`clsx()`, `cva()` and `twMerge()`. Variant prefixes (`hover:`, `md:`, `dark:`) are ignored. Five look rules run on a
-class list: `purple-gradient` (`bg-gradient-to-r from-purple-600 to-indigo-600`), `trust-gradient`, `gradient-text`
-(a gradient with `bg-clip-text`), `left-accent-card` (`rounded-lg border-l-4 border-blue-500`) and `glow-shadow`
-(`shadow-indigo-500/50`). `ai-default-indigo` doesn't, because `bg-indigo-600` was Tailwind UI's own default and
+`clsx()`, `cva()` and `twMerge()`. Variant prefixes (`hover:`, `md:`, `dark:`) are ignored, except that `hover-scale`
+looks for `hover:`. Eight look rules run on a class list: `purple-gradient` (`bg-gradient-to-r from-purple-600
+to-indigo-600`), `trust-gradient`, `gradient-text` (a gradient with `bg-clip-text`), `left-accent-card` (`rounded-lg
+border-l-4 border-blue-500`), `glow-shadow` (`shadow-indigo-500/50`), `transition-all` (once a file), `hover-scale`
+(`hover:scale-105` or `hover:-translate-y-1` on something that isn't a button) and `decorative-pulse`
+(`animate-pulse`, `animate-ping` or `animate-bounce`, unless the element or file says skeleton, loading, spinner,
+progress, pending or `aria-busy`). `few-weights` counts the `font-*` weight utilities too. `ai-default-indigo` doesn't, because `bg-indigo-600` was Tailwind UI's own default and
 human-built Tailwind apps use it all the time. A class built at run time (`` `from-${color}-500` ``) isn't seen.
 
 In React components (`.jsx`, `.tsx`) it also reads the words a reader sees: the text between JSX tags (without the
