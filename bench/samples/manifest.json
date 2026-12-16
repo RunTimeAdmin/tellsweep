@@ -263,7 +263,10 @@
       "purple-gradient",
       "gradient-text",
       "left-accent-card",
-      "glow-shadow"
+      "glow-shadow",
+      "transition-all",
+      "hover-scale",
+      "decorative-pulse"
     ],
     "fix": false,
     "note": "The same look rules, written as Tailwind classes in a React component, the way Lovable, Bolt and v0 build pages."

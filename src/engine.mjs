@@ -2,7 +2,7 @@
 import { SITE_RULES, SITE_SINCE, lintSite, lineOf, clip } from './site.mjs';
 import fileRules from './rules/index.mjs';
 import { maskSecrets } from './rules/secret-in-code.mjs';
-import { lintClasses, isClassFile } from './site-classes.mjs';
+import { lintClasses, isClassFile, classWeights } from './site-classes.mjs';
 import { lintJsx, isJsxFile } from './site-jsx.mjs';
 import { readSiteCode } from './site-root.mjs';
 import { keeper as waiverKeeper, waivers, hasReason, isExpired, validDate, MIN_REASON_WORDS } from './waivers.mjs';
@@ -148,10 +148,11 @@ export function lint(files, { root, rules = defaultRules, requireReason = false,
   const start = timings ? performance.now() : 0;
   // a website's code says what its markup alone cannot: a catch-all route, a sign-in form, a privacy link
   if (root?.website) readSiteCode(root, files);
-  const siteFindings = site.length || root ? lintSite(site, { root, requireReason }) : [];
+  const classed = files.filter((f) => isClassFile(f.path) || /\.html?$/i.test(f.path));
+  // font-bold and friends set weights the CSS never names, so few-weights counts them too
+  const siteFindings = site.length || root ? lintSite(site, { root, requireReason, classWeights: classWeights(classed) }) : [];
   if (timings && site.length) { const t = timings.get('(site checks)') || { ms: 0, files: 0 }; t.ms += performance.now() - start; t.files += site.length; timings.set('(site checks)', t); }
   // Tailwind class lists in components and HTML (src/site-classes.mjs)
-  const classed = files.filter((f) => isClassFile(f.path) || /\.html?$/i.test(f.path));
   const startClasses = timings ? performance.now() : 0;
   const classFindings = classed.length ? lintClasses(classed, { requireReason }) : [];
   // the copy and inline styles in React components (src/site-jsx.mjs)
