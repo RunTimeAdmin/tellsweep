@@ -40,6 +40,15 @@ For each item, read the files on its "read" line (and anything they call) and an
 13. Exposed .env or .git: the web server serves only a build or public folder; .git and .env never reach it.
 14. SQL injection: every query is parameterized, including raw ORM queries and dynamic ORDER BY or column names.
 
+## 3b. Legal-risk items (only when asked)
+
+If the person asks about compliance or legal risk, run `npx tellsweep audit --compliance` instead. After the 14 items it
+prints C1 to C6: Google Fonts from Google (GDPR), session replay recording inputs (CIPA), marketing email without an
+unsubscribe link or postal address (CAN-SPAM), renewal terms next to the subscribe button (California auto-renewal
+law), age at signup (COPPA) and a DMCA agent for uploads. Read the listed files the same way, but report what the code
+shows and what it can't (who the site is for, a Copyright Office filing, a dashboard setting), and say that it is
+engineering triage, not legal advice.
+
 ## 4. Report
 
 One section per item, in order. For each hole: file and line, what an attacker does (a request they could send), the

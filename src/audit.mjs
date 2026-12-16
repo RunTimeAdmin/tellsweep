@@ -53,6 +53,44 @@ export const CHECKLIST = [
     ask: 'Do the rules come back clean? Raw queries in an ORM (queryRawUnsafe, .raw(), extra(), text()) and dynamic ORDER BY or column names need a look too.' },
 ];
 
+const FOOTER = ['A clean rule is not a clean app: the items marked "by hand" and the "check" lines need a person, or a coding agent', 'given docs/audit.md, to read the listed files and try it on the running app.'];
+const PAGE = /\.(?:html?|mjml|hbs|handlebars|ejs|njk|liquid|erb|pug|twig)$/i;
+
+// tellsweep audit --compliance: six items from a common list of legal risks in a web app. Three have rules; the
+// other three turn on facts a repository can't show (who the site is for, what the page around a button says, a
+// filing with the Copyright Office), so they are questions with files to read. Engineering triage, not legal advice.
+const SIGNUP = /sign_?up|register|createUser|create_user|auth\.signUp|createAccount|create_account/i;
+const UPLOAD = /multer|formidable|busboy|request\.files|UploadFile|upload|formData\.get\(\s*['"]file|createSignedUploadUrl|\.storage\.from\(/i;
+const SUBSCRIBE = /mode\s*:\s*['"]subscription['"]|mode=['"]subscription['"]|\brecurring\s*:\s*\{|subscriptions\.create|createSubscription|subscription_data|billing_cycle|variant_id[\s\S]{0,200}subscription|PaddleBilling|paddle\.Checkout/i;
+const SUBSCRIBE_BUTTON = />\s*(?:start (?:your )?(?:free )?trial|subscribe(?: now)?|upgrade(?: to \w+)?|go pro|get pro|choose (?:this )?plan|start (?:this )?plan)\s*</i;
+// a price on the page: a subscribe button with none is a newsletter or push-notification signup
+const PRICE = /[$€£]\s?\d|\d\s?(?:USD|EUR|GBP)\b/;
+const RENEWAL = /renew|until (?:you )?cancel|recurring|cancel any ?time|billed (?:monthly|annually|yearly|every)|per (?:month|year)|\/\s*(?:mo|month|yr|year)\b/i;
+// replay and heatmap scripts; case matters, so minified code's H.INIT is not Highlight's H.init(
+const REPLAY = /static\.hotjar\.com|@hotjar\/browser|\bhj\(\s*['"]|@fullstory\/browser|fullstory\.com\/s\/fs\.js|\bLogRocket\.init\(|clarity\.ms\/tag|@microsoft\/clarity|\bposthog\.init\(|replayIntegration\(|new\s+(?:Sentry\.)?Replay\(|sessionReplaySampleRate|@openreplay\/tracker|\bH\.init\(|highlight\.run|cdn\.mouseflow\.com|smartlook\.(?:init|com)|\brrweb\b/;
+export const COMPLIANCE = [
+  { n: 'C1', title: 'Google Fonts loaded from Google (GDPR)', rules: ['google-fonts-remote'],
+    ask: 'Are all fonts served from your own domain? A font from fonts.googleapis.com sends each EU visitor\'s IP address to Google before consent. Check the live page\'s network tab too: a theme or plugin can add one the repo does not show.' },
+  { n: 'C2', title: 'Session replay recording inputs without consent (California CIPA)', rules: ['session-replay-unmasked'],
+    ask: 'Does the replay or heatmap script load only after the visitor agrees, with inputs masked? Most tools mask by default, and their dashboards can turn it off: check the project settings as well as the code.',
+    lead: (f) => REPLAY.test(f.text), pages: true },
+  { n: 'C3', title: 'Marketing email without unsubscribe or postal address (CAN-SPAM)', rules: ['marketing-email-no-unsubscribe'],
+    ask: 'Does every marketing email carry a working unsubscribe link, your postal address and a List-Unsubscribe header, and are opt-outs honored within 10 business days? Receipts and password resets are exempt; newsletters, promos and product updates are not.',
+    lead: (f) => /resend\.emails\.send|resend\.broadcasts|sgMail\.send(?:Multiple)?\b|\.sendMail\(|mg\.messages\.create|mailgun|postmark|sendEmailWithTemplate|SendEmailCommand|SendBulkTemplatedEmail|@sendgrid|mailchimp|brevo|sendinblue|loops\.so|ConvertKit|beehiiv/i.test(f.text) },
+  { n: 'C4', title: 'Renewal terms not shown next to the checkout button (California auto-renewal law)', rules: [],
+    ask: 'Next to each subscribe or start-trial button, does the page say the price, how often it bills, that it renews until cancelled, and how to cancel, before the visitor agrees? Since July 2025 California also wants express consent to those terms and an online way to cancel. Stripe\'s hosted Checkout alone is not enough: the terms belong on your page by the button.',
+    lead: (f) => SUBSCRIBE.test(f.text) || (SUBSCRIBE_BUTTON.test(f.text) && PRICE.test(f.text) && !RENEWAL.test(f.text)), pages: true },
+  { n: 'C5', title: 'Age at signup (COPPA)', rules: [],
+    ask: 'Who is the site for? COPPA applies when it is aimed at children under 13, or you learn a user is under 13; a general-audience site has no duty to ask age. If it applies, get verifiable parental consent before collecting anything. If you do ask, ask neutrally (a birth date, not "Are you 13 or older?") and do not let the visitor go back and change it.',
+    lead: (f) => SIGNUP.test(f.text) && ROUTE.test(f.text) },
+  { n: 'C6', title: 'DMCA agent for user uploads', rules: [],
+    ask: 'If users can upload or post content, is a DMCA agent designated with the US Copyright Office (dmca.copyright.gov, renewed every 3 years) and named on the site with a takedown address, and is there a repeat-infringer policy? The filing happens outside the code; the files below are where uploads come in.',
+    lead: (f) => UPLOAD.test(f.text) && ROUTE.test(f.text),
+    note: (files) => files.some((f) => CODE.test(f.path) && UPLOAD.test(f.text) && ROUTE.test(f.text)) && !files.some((f) => /\bDMCA\b|copyright agent|designated agent/i.test(f.text)) ? 'uploads come in, and no file here mentions DMCA or a copyright agent' : null },
+];
+export const COMPLIANCE_TITLE = 'Compliance checklist (tellsweep audit --compliance; engineering triage, not legal advice; docs/audit.md)';
+export const COMPLIANCE_FOOTER = ['Whether a law applies turns on facts the code does not show: where your visitors are, who the site is for, what you', 'send. A clean item is not a legal opinion; ask a lawyer about anything the sheet raises.'];
+
 // app code by language, to say which languages a checklist item's rules never read. Most security rules know the
 // web stacks (JS and TS, Python, some PHP and Ruby); a Go or Rust app that comes back "rules clean" was mostly not looked at.
 export const LANGUAGES = [
@@ -73,17 +111,18 @@ export function languagesOf(scanned) {
 
 /* the audit sheet for the scanned targets: [{ files, findings }] as the CLI keeps them. rules: the file rules that
    ran, so an item can say which of the scan's languages none of its rules read */
-export function auditSheet(scanned, max = 8, rules = []) {
-  const findings = scanned.flatMap((s) => s.findings), lines = ['', 'Audit checklist (tellsweep audit; docs/audit.md explains each item)'];
+export function auditSheet(scanned, max = 8, rules = [], { list = CHECKLIST, title = 'Audit checklist (tellsweep audit; docs/audit.md explains each item)', footer = FOOTER } = {}) {
+  const findings = scanned.flatMap((s) => s.findings), lines = ['', title];
   const langs = languagesOf(scanned), byId = new Map(rules.map((r) => [r.id, r]));
   const reads = (ids, probe) => ids.some((id) => byId.get(id)?.files?.test(probe) && !byId.get(id).pathOnly);
   const codeRules = rules.filter((r) => r.category === 'security' && r.files && !r.pathOnly);
   const best = Math.max(0, ...langs.map((l) => codeRules.filter((r) => r.files.test(l.probe)).length));
-  for (const l of langs) {
+  // the language note is about the security rules; the compliance sheet that follows would only repeat it
+  if (list === CHECKLIST) for (const l of langs) {
     const n = codeRules.filter((r) => r.files.test(l.probe)).length;
     if (n < best) lines.push(`  ${l.name} (${l.count} file${l.count === 1 ? '' : 's'}): ${n} of the ${codeRules.length} app security rules read it, so a clean item below says little about that code.${SCANNER[l.name] ? ` Run ${SCANNER[l.name]} too.` : ''}`);
   }
-  for (const item of CHECKLIST) {
+  for (const item of list) {
     const hits = findings.filter((f) => item.rules.includes(f.id));
     // a language none of the item's rules read; an item whose rules read no code at all (file names, settings) is left as it is
     const unread = item.rules.length && langs.some((l) => reads(item.rules, l.probe)) ? langs.filter((l) => !reads(item.rules, l.probe)).map((l) => l.name) : [];
@@ -91,10 +130,14 @@ export function auditSheet(scanned, max = 8, rules = []) {
     lines.push('', `${String(item.n).padStart(2)}. ${item.title}  [${status}]`);
     if (item.rules.length) lines.push(`    rules: ${item.rules.join(', ')}`);
     lines.push(`    check: ${item.ask}`);
+    // a note on what the whole scan shows (or lacks) for this item, such as uploads with no DMCA page anywhere
+    const note = item.note?.(scanned.flatMap((s) => s.files.filter((f) => f.text && !NOT_APP.test(f.path))));
+    if (note) lines.push(`    note: ${note}`);
     if (!item.lead) continue;
-    const leads = [...new Set(scanned.flatMap((s) => s.files.filter((f) => f.text && CODE.test(f.path) && !NOT_APP.test(f.path) && item.lead(f)).map((f) => (s.prefix && s.prefix !== '.' ? `${s.prefix}/` : '') + f.path)))];
+    const readable = item.pages ? (p) => CODE.test(p) || PAGE.test(p) : (p) => CODE.test(p);
+    const leads = [...new Set(scanned.flatMap((s) => s.files.filter((f) => f.text && readable(f.path) && !NOT_APP.test(f.path) && item.lead(f)).map((f) => (s.prefix && s.prefix !== '.' ? `${s.prefix}/` : '') + f.path)))];
     if (leads.length) lines.push(`    read: ${leads.slice(0, max).join(', ')}${leads.length > max ? ` and ${leads.length - max} more` : ''}`);
   }
-  lines.push('', 'A clean rule is not a clean app: the items marked "by hand" and the "check" lines need a person, or a coding agent', 'given docs/audit.md, to read the listed files and try it on the running app.');
+  lines.push('', ...footer);
   return lines;
 }

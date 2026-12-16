@@ -1,5 +1,5 @@
 // tellsweep init: set a repository up in one step.
-//   tellsweep init [folder] [--preset agent|site|launch|security]
+//   tellsweep init [folder] [--preset agent|site|launch|security|compliance]
 // Writes .tellsweeprc.json and .github/workflows/tellsweep.yml (the second only in a git checkout), never over a
 // file that is already there, then runs a first check and says what to do next. Exit 0 when it set things up, 2
 // for a usage mistake.
@@ -37,7 +37,7 @@ jobs:
 export function config(preset) {
   return JSON.stringify({
     $schema: 'https://raw.githubusercontent.com/RunTimeAdmin/tellsweep/main/.tellsweeprc.schema.json',
-    failOn: preset === 'security' ? 'P1' : 'P0', // the security rules are P1 and P2: P0 would pass them all
+    failOn: preset === 'security' ? 'P1' : preset === 'compliance' ? 'P2' : 'P0', // the security rules are P1 and P2, the compliance rules P2: P0 would pass them all
     ...(preset && { preset }),
     ignore: [],
   }, null, 2) + '\n';
@@ -49,7 +49,7 @@ export function init(args, { cli, log = console.log, error = console.error } = {
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === '--preset' || a.startsWith('--preset=')) preset = a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[++i];
-    else if (a === '--help' || a === '-h') { log('tellsweep init [folder] [--preset agent|site|launch|security]\n\nWrites .tellsweeprc.json and .github/workflows/tellsweep.yml, keeps any that are already there,\nand runs a first check.'); return 0; }
+    else if (a === '--help' || a === '-h') { log('tellsweep init [folder] [--preset agent|site|launch|security|compliance]\n\nWrites .tellsweeprc.json and .github/workflows/tellsweep.yml, keeps any that are already there,\nand runs a first check.'); return 0; }
     else if (/^-./.test(a)) { error(`tellsweep init: unknown option ${a}\nRun tellsweep init --help to see the options.`); return 2; }
     else dir = a;
   }

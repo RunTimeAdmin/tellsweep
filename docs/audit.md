@@ -48,6 +48,32 @@ find-sec-bugs for Java and Kotlin, or Semgrep, which covers most of them.
 All of these rules are off unless asked for, like the rest of the security category: `tellsweep audit`,
 `--preset security`, or a rule named in `.tellsweeprc.json`. They skip tests, fixtures, examples and docs folders.
 
+## Compliance checklist
+
+`tellsweep audit --compliance` adds three compliance rules to the security pass and prints a second sheet after the
+14 items: six legal risks that keep turning up in web apps. It is engineering triage, not legal advice. Whether a law
+applies turns on facts no repository shows (where the visitors are, who the site is for, what you send), so treat a
+finding as a question for a lawyer, and a clean item as nothing more than clean code. For the three rules alone, in
+CI, use `--preset compliance` (it fails on P2, since all three are P2).
+
+| Item | How it is checked | What the law turns on |
+|---|---|---|
+| C1. Google Fonts loaded from Google (GDPR) | `google-fonts-remote`: a link, `@import`, preconnect or `WebFont.load` to Google's font servers. `next/font/google` and `@fontsource` self-host and pass | Each EU visitor's IP going to Google without consent. The Munich Regional Court awarded a visitor 100 euros for it in January 2022 (3 O 17493/20) |
+| C2. Session replay recording inputs without consent (California CIPA) | `session-replay-unmasked`: masking turned off (`maskAllInputs: false`, Datadog `'allow'`, LogRocket with no `inputSanitizer`). Lead: every file that loads a replay or heatmap script | California wiretap claims (Penal Code 631) against replay that captures typing. Courts are split; masked inputs and consent first are the usual defense |
+| C3. Marketing email without unsubscribe or postal address (CAN-SPAM) | `marketing-email-no-unsubscribe`: a newsletter, campaign, promo or digest template with no unsubscribe link, merge tag or shared footer. Lead: files that send email | Commercial email only; receipts and password resets are exempt. Gmail and Yahoo also require a one-click List-Unsubscribe header from bulk senders |
+| C4. Renewal terms not next to the checkout button (California auto-renewal law) | Lead only: files that create subscriptions (Stripe `mode: 'subscription'`, recurring prices, Lemon Squeezy, Paddle), and pages with a priced subscribe or trial button and no renewal wording | Clear terms in visual proximity to the button: price, how often it bills, that it renews until cancelled, how to cancel. Amendments in force since July 2025 add express consent and online cancellation |
+| C5. Age at signup (COPPA) | Lead only: sign-up routes | Sites aimed at children under 13, or with actual knowledge of one. A general-audience site has no duty to ask age |
+| C6. DMCA agent for user uploads | Lead only: upload routes, and a note when none of the files mentions DMCA or a copyright agent | Safe harbor needs an agent designated with the US Copyright Office (renewed every 3 years) and named on the site. That filing is outside the code |
+
+`subscription-terms-missing` was scoped as a rule but ships as the C4 lead: "next to the button" can only be
+approximated as "in the same file", and it stays a lead until a sample shows it can be a rule without crying wolf.
+
+How noisy the three rules are: on the 21 pre-2022 human releases in [precision.md](precision.md), `google-fonts-remote`
+fires 3 times, all in Laravel's own error-page layouts, which do load fonts from Google, and the other two report
+nothing. On 80 repositories of [the AI sample](ai-sample.md) it fires 22 times in 18, each a real load from Google's
+servers (a stylesheet `@import`, a link or preconnect, or a script that adds one). Neither sample has a replay tool with
+masking off or a marketing email template, so those two rules are measured only by their tests so far.
+
 ## Hand it to a coding agent
 
 The items marked "not checked" are where a coding agent earns its keep, because it can read the handlers the sheet

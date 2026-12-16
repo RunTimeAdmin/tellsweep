@@ -47,9 +47,10 @@
         "agent",
         "site",
         "launch",
-        "security"
+        "security",
+        "compliance"
       ],
-      "description": "agent: what AI tools leave in a repository: pasted chat, tool and backup files, keys, MCP and agent settings, and code leftovers. site: the HTML and CSS checks: the generated-site look and copy, plus accessibility and search basics. launch: a pre-launch check of a website: secrets that ship to the browser, titles, descriptions and share images, favicon, robots.txt and sitemap, alt text, heavy images, a 404 page, broken links, form checks, the viewport, and privacy and terms pages. security: an app security pass: keys in the frontend and in git, .env not ignored, string-built SQL, raw HTML, open CORS, cookie flags, weak password hashes, JWTs that never expire, uploads with no limit, open database rules and public buckets, unverified webhooks, stack traces and debug mode, secrets in logs, TLS checks off, missing security headers, framework signing keys in the code, Django's ALLOWED_HOSTS = ['*'], Spring actuator endpoints, nginx alias paths, prices and roles taken from the request, login routes with no rate limit, admin routes with no auth check, servers that serve the project folder, uploads saved under the client's name, request text in system prompts, made-up packages, and MCP servers and agent settings. Rules outside the preset are off unless \"rules\" or \"overrides\" name them (--preset). With no preset, everything runs but the app security rules."
+      "description": "agent: what AI tools leave in a repository: pasted chat, tool and backup files, keys, MCP and agent settings, and code leftovers. site: the HTML and CSS checks: the generated-site look and copy, plus accessibility and search basics. launch: a pre-launch check of a website: secrets that ship to the browser, titles, descriptions and share images, favicon, robots.txt and sitemap, alt text, heavy images, a 404 page, broken links, form checks, the viewport, and privacy and terms pages. security: an app security pass: keys in the frontend and in git, .env not ignored, string-built SQL, raw HTML, open CORS, cookie flags, weak password hashes, JWTs that never expire, uploads with no limit, open database rules and public buckets, unverified webhooks, stack traces and debug mode, secrets in logs, TLS checks off, missing security headers, framework signing keys in the code, Django's ALLOWED_HOSTS = ['*'], Spring actuator endpoints, nginx alias paths, prices and roles taken from the request, login routes with no rate limit, admin routes with no auth check, servers that serve the project folder, uploads saved under the client's name, request text in system prompts, made-up packages, and MCP servers and agent settings. compliance: a compliance pass: fonts loaded from Google's servers (GDPR), session replay set to record what people type (California's wiretap law), and marketing email templates with no unsubscribe link (CAN-SPAM). Engineering triage, not legal advice. Rules outside the preset are off unless \"rules\" or \"overrides\" name them (--preset). With no preset, everything runs but the app security rules."
     },
     "requireReason": {
       "type": "boolean",
@@ -135,6 +136,7 @@
           "generic-image-name",
           "glass-everywhere",
           "glow-shadow",
+          "google-fonts-remote",
           "gradient-text",
           "h1-count",
           "heading-skip",
@@ -164,6 +166,7 @@
           "login-no-rate-limit",
           "long-dash",
           "low-contrast",
+          "marketing-email-no-unsubscribe",
           "mcp-auto-approve",
           "mcp-inline-secret",
           "mcp-shell-wrapper",
@@ -216,6 +219,7 @@
           "secret-in-log",
           "section-label-comment",
           "section-no-heading",
+          "session-replay-unmasked",
           "signing-key-in-code",
           "single-typeface",
           "slop-copy",
@@ -364,6 +368,7 @@
                 "generic-image-name",
                 "glass-everywhere",
                 "glow-shadow",
+                "google-fonts-remote",
                 "gradient-text",
                 "h1-count",
                 "heading-skip",
@@ -393,6 +398,7 @@
                 "login-no-rate-limit",
                 "long-dash",
                 "low-contrast",
+                "marketing-email-no-unsubscribe",
                 "mcp-auto-approve",
                 "mcp-inline-secret",
                 "mcp-shell-wrapper",
@@ -445,6 +451,7 @@
                 "secret-in-log",
                 "section-label-comment",
                 "section-no-heading",
+                "session-replay-unmasked",
                 "signing-key-in-code",
                 "single-typeface",
                 "slop-copy",
