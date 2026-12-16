@@ -32,6 +32,7 @@ import { PRESETS, inPreset } from './src/presets.mjs';
 import { siteRoot } from './src/site-root.mjs';
 import { init } from './src/init.mjs';
 import { auditSheet, COMPLIANCE, COMPLIANCE_TITLE, COMPLIANCE_FOOTER } from './src/audit.mjs';
+import { readinessSheet, projectOf } from './src/readiness.mjs';
 
 export { RULES, lint, lintSite, lintFiles, fixFiles, ignoreMatcher };
 
@@ -147,7 +148,10 @@ tellsweep audit [folder]... [options]
   audit runs --preset security, then prints a 14-item app audit checklist: for each item the rules that
   cover it, what to check by hand, and the files to read (docs/audit.md). audit --compliance adds the
   compliance rules and a 6-item legal-risk checklist (GDPR fonts, session replay, CAN-SPAM, auto-renewal,
-  COPPA, DMCA): engineering triage, not legal advice.
+  COPPA, DMCA): engineering triage, not legal advice. audit --readiness adds a 12-item operations
+  sheet: tests, e2e, CI, dependency updates, error tracking, a health check, account deletion,
+  migrations, foreign-key indexes, staging, backups and load tests, each found, missing or by hand
+  with the file that shows it.
 
   With no folder or file it checks the current folder. Exit code 1 when a finding reaches --fail-on,
   2 when it couldn't check (a mistake in the command or the config, or a folder it can't read),
@@ -343,7 +347,7 @@ async function main() {
   let baselineFile = null, writeBaseline = null, listRules = false, explain = null, output = null, maxWarnings = null;
   let category = null, preset = null, maxFileSize = null;
   let configFile = null, noConfig = false, quiet = false, stats = false, stdin = false, stdinName = null;
-  let summaryOutput = null, showDiff = false, listWaivers = false, compliance = false;
+  let summaryOutput = null, showDiff = false, listWaivers = false, compliance = false, readiness = false;
   const ruleDirs = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i], value = () => (a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[++i]);
@@ -359,6 +363,7 @@ async function main() {
     else if (is('--summary-output')) summaryOutput = value();
     else if (a === '--list-waivers') listWaivers = true;
     else if (a === '--compliance') compliance = true;
+    else if (a === '--readiness') readiness = true;
     else if (a === '--require-reason') requireReason = true;
     else if (is('--changed')) changedRef = value();
     else if (a === '--staged') staged = true;
@@ -386,6 +391,7 @@ async function main() {
   if (configFile === undefined || configFile === '') bad = '--config needs a file name';
   if (configFile && noConfig) bad = '--config and --no-config: pick one';
   if (compliance && !audit) bad = '--compliance goes with tellsweep audit; for the rules alone use --preset compliance';
+  if (readiness && !audit) bad = '--readiness goes with tellsweep audit';
   if (ruleDirs.some((d) => !d)) bad = '--rules needs a folder';
   // --rules: the team's own rules, added to the built-in ones for this run
   let ruleset = fileRules, RULES_ = RULES, INFO = RULE_INFO;
@@ -556,7 +562,7 @@ async function main() {
       const found = new Map(); for (const f of findings) found.set(f.id, (found.get(f.id) || 0) + 1);
       ruleStats = { ms: Math.round(performance.now() - started), rules: [...timings].map(([id, v]) => ({ id, ms: +v.ms.toFixed(1), files: v.files, findings: id === '(site checks)' ? findings.filter((f) => SITE_IDS.has(f.id)).length : found.get(id) || 0 })).sort((a, b) => b.ms - a.ms) };
     }
-    if (audit) audited.push({ prefix: prefixOf(t), files, findings });
+    if (audit) audited.push({ prefix: prefixOf(t), files, findings, ...(readiness && { project: stdin ? { paths: [piped.path], read: () => '' } : statSync(t).isDirectory() ? projectOf(t) : { paths: [basename(t)], read: () => '' } }) });
     all.push({ target: label, prefix: prefixOf(t), files: files.length, findings, ...(fix ? { fixed } : {}), ...(diffs ? { diffs } : {}), ...(known ? { inBaseline: dropped } : {}), ...(stats ? { stats: ruleStats } : {}) });
     if (writeBaseline) continue;
     if (format === 'text') {
@@ -603,6 +609,7 @@ async function main() {
   }
   if (audit && format === 'text') for (const line of auditSheet(audited, 8, ruleset)) print(line);
   if (compliance && format === 'text') for (const line of auditSheet(audited, 8, ruleset, { list: COMPLIANCE, title: COMPLIANCE_TITLE, footer: COMPLIANCE_FOOTER })) print(line);
+  if (readiness && format === 'text') for (const line of readinessSheet(audited)) print(line);
   if (tooMany && format === 'text') print(`\n${warnings} findings below the --fail-on level, more than --max-warnings ${maxWarnings} allows.`);
   // --summary-output: appended, the way GitHub expects $GITHUB_STEP_SUMMARY to be written
   if (summaryOutput) {
