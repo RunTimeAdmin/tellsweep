@@ -8,10 +8,10 @@ A rule that fires on code nobody generated is a false alarm. To count those, `be
 For how often each rule fires on AI-built code, see [ai-sample.md](ai-sample.md).
 
 This page has the count for each tell rule, what each finding turned out to be, and the false alarms we know about
-and kept. It covers the 40 tell rules (code, docs, repos, agent files). The site rules check HTML and CSS quality and
+and kept. It covers the 43 tell rules (code, docs, repos, agent files). The site rules check HTML and CSS quality and
 are covered in [ai-sample.md](ai-sample.md).
 
-Last run: December 2026, tellsweep 0.21.0, 13,317 files. `bench/corpus-results.json` records the version that
+Last run: December 2026, tellsweep 0.26.0 with the changes for the next release, 13,985 files. `bench/corpus-results.json` records the version that
 wrote it, and `node bench/corpus.mjs --check` says when that is not the version being tested.
 
 ## The corpus
@@ -58,11 +58,21 @@ but the thing it stands for isn't there.
 
 94 findings in all: 61 real, 33 false alarms. None is P0. Two P1 findings are false alarms, both `chat-signoff`.
 
-Thirty rules found nothing at all. For some that means more than for others. The rules that look for files a
+Thirty-three rules found nothing at all. For some that means more than for others. The rules that look for files a
 human project doesn't have (`ai-tool-file`, `ai-report-doc`, `agent-permission-bypass`, the `mcp-*` rules) can only
 score zero here, so the corpus says little about them. Their evidence is the AI-side sampling in the README. The
 rules that read every comment and every doc (`elided-code`, `stub-comment`, `placeholder-value`, `emoji-log`,
-`chat-preamble`, `ai-self-reference`) read all 13,317 files, so their zero means something.
+`chat-preamble`, `ai-self-reference`) read all 13,985 files, so their zero means something.
+
+The three rules added in 0.28.0 are among the zeros. `bidi-control-in-code` reads every source file in the corpus.
+`go-undeclared-import` and `rust-undeclared-crate` have only Cobra and ripgrep here, so they were also run once
+(not in CI) over eleven more Go and Rust projects tagged in 2020 and 2021: Hugo, Caddy, Prometheus, Gin and Consul;
+tokio, serde, Alacritty, bat, actix-web and Cargo. The first run reported 72, all false alarms, and all from four
+causes the rules now handle: Rust code inside string literals (69: Cargo's tests hold whole crates as strings, and
+ripgrep has help text that starts a line with "use"), a package whose code name differs from its Cargo name (`sha-1`
+is `sha1`), a module brought in with `use serde::de::{self, ...}`, and a Go generator's template
+(`import "{{ .PkgName }}/cmd"`). After those fixes all thirteen report nothing. That was tuning on those projects, so the number to
+watch is the next set.
 
 ## False alarms found and fixed
 

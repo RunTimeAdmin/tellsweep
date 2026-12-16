@@ -1,0 +1,15 @@
+[
+  {"name": "nodebb", "url": "https://github.com/NodeBB/NodeBB", "ref": "v1.18.0", "language": "JavaScript (Express)"},
+  {"name": "ghost", "url": "https://github.com/TryGhost/Ghost", "ref": "v4.0.0", "language": "JavaScript (Express)"},
+  {"name": "outline", "url": "https://github.com/outline/outline", "ref": "v0.59.0", "language": "JavaScript (Koa, React)"},
+  {"name": "kutt", "url": "https://github.com/thedevs-network/kutt", "ref": "v2.7.2", "language": "TypeScript (Express, Next.js)"},
+  {"name": "uptime-kuma", "url": "https://github.com/louislam/uptime-kuma", "ref": "1.0.0", "language": "JavaScript (Express, Vue)"},
+  {"name": "etherpad-lite", "url": "https://github.com/ether/etherpad-lite", "ref": "1.8.14", "language": "JavaScript (Express)"},
+  {"name": "ctfd", "url": "https://github.com/CTFd/CTFd", "ref": "3.4.0", "language": "Python (Flask)"},
+  {"name": "redash", "url": "https://github.com/getredash/redash", "ref": "v10.0.0", "language": "Python (Flask), React"},
+  {"name": "babybuddy", "url": "https://github.com/babybuddy/babybuddy", "ref": "v1.9.0", "language": "Python (Django)"},
+  {"name": "paperless-ng", "url": "https://github.com/jonaswinkler/paperless-ng", "ref": "ng-1.5.0", "language": "Python (Django), Angular"},
+  {"name": "mealie", "url": "https://github.com/mealie-recipes/mealie", "ref": "v0.5.2", "language": "Python (FastAPI), Vue"},
+  {"name": "monica", "url": "https://github.com/monicahq/monica", "ref": "v3.0.0", "language": "PHP (Laravel), Vue"},
+  {"name": "firefly-iii", "url": "https://github.com/firefly-iii/firefly-iii", "ref": "5.5.0", "language": "PHP (Laravel)"}
+]

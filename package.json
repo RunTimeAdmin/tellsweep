@@ -50,6 +50,7 @@
     "src/",
     "action.yml",
     ".tellsweeprc.schema.json",
+    "tellsweep-report.schema.json",
     "LICENSE",
     "LICENSES/",
     "README.md",

@@ -39,6 +39,9 @@ import mcpShellWrapper from './mcp-shell-wrapper.mjs';
 import mcpAutoApprove from './mcp-auto-approve.mjs';
 import agentPermissionBypass from './agent-permission-bypass.mjs';
 import hiddenInstructionChar from './hidden-instruction-char.mjs';
+import bidiControlInCode from './bidi-control-in-code.mjs';
+import goUndeclaredImport from './go-undeclared-import.mjs';
+import rustUndeclaredCrate from './rust-undeclared-crate.mjs';
 import agentRemoteExec from './agent-remote-exec.mjs';
 import sqlStringBuilt from './sql-string-built.mjs';
 import unsanitizedHtml from './unsanitized-html.mjs';
@@ -106,7 +109,10 @@ export default [
   elidedCode,
   placeholderValue,
   phantomImport,
+  bidiControlInCode,
   pyUndeclaredImport,
+  goUndeclaredImport,
+  rustUndeclaredCrate,
   stubComment,
   hedgingComment,
   standInComment,

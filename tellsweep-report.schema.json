@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/RunTimeAdmin/tellsweep/main/tellsweep-report.schema.json",
+  "title": "tellsweep --format json report",
+  "description": "What tellsweep --json prints: one entry per folder or file checked. docs/stability.md says what may change between releases: fields are only added, never renamed or removed without a deprecation release, so a script should ignore fields it does not know.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["target", "files", "findings"],
+    "properties": {
+      "target": { "type": "string", "description": "The folder or file as given on the command line (the --stdin-filename path with --stdin)." },
+      "files": { "type": "integer", "minimum": 0, "description": "How many files were read." },
+      "findings": {
+        "type": "array",
+        "description": "Sorted by level (P0 first), then file, then line.",
+        "items": {
+          "type": "object",
+          "required": ["severity", "id", "file", "line", "snippet"],
+          "properties": {
+            "severity": { "enum": ["P0", "P1", "P2"], "description": "The level after .tellsweeprc.json; a rule set to off reports nothing." },
+            "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)+$", "description": "The rule id. Stable: a renamed rule keeps its old id working for at least three minor releases (docs/stability.md)." },
+            "file": { "type": ["string", "null"], "description": "Path relative to the target, with forward slashes. null for a finding about the project as a whole." },
+            "line": { "type": ["integer", "null"], "minimum": 1, "description": "1-based line number, or null for a finding about a whole file or folder." },
+            "snippet": { "type": "string", "description": "What was found, clipped, with keys masked. Wording may change between releases: match on id, file and line." },
+            "untrack": { "type": "string", "description": "Only on findings --fix untracks: the path (a folder ends in /) it would remove from git." }
+          }
+        }
+      },
+      "fixed": { "type": "array", "items": { "type": "string" }, "description": "With --fix: one line per change made (or, with --dry-run, that would be made)." },
+      "diffs": {
+        "type": "array",
+        "description": "With --fix --diff: a unified diff per changed file.",
+        "items": {
+          "type": "object",
+          "required": ["file", "diff", "truncated"],
+          "properties": {
+            "file": { "type": "string" },
+            "diff": { "type": "string" },
+            "truncated": { "type": "boolean", "description": "true when the diff stopped at 200 lines." }
+          }
+        }
+      },
+      "inBaseline": { "type": "integer", "minimum": 0, "description": "With --baseline: findings left out because the baseline knows them." },
+      "stats": {
+        "type": "object",
+        "description": "With --stats: how long the target took, and each rule's time, files read and findings, slowest first.",
+        "required": ["ms", "rules"],
+        "properties": {
+          "ms": { "type": "integer", "minimum": 0 },
+          "rules": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "ms", "files", "findings"],
+              "properties": {
+                "id": { "type": "string" },
+                "ms": { "type": "number", "minimum": 0 },
+                "files": { "type": "integer", "minimum": 0 },
+                "findings": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

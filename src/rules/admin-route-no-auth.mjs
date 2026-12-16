@@ -10,7 +10,7 @@ const JS_ROUTE = /\b(?:app|router|server|api|admin\w*|\w+Router)\.(?:get|post|pu
 const PY_ROUTE = /@\w+\.(?:get|post|put|patch|delete|route|api_route)\(\s*['"]((?:\/api)?(?:\/v\d+)?\/admin\b[^'"]*)['"]/g;
 const FILE_ROUTE = /(?:^|\/)(?:app\/(?:.*\/)?api|pages\/api)\/(?:.*\/)?admin(?:\/|\.[cm]?[jt]sx?$)/i;
 // anything that looks like a check: a guard, a session, a token, a role, a provider's helper
-const CHECK = /auth|session|jwt|token|verify|protect|guard|require|is_?admin|admin_?only|role|current_?user|req\.user|request\.user|getUser|clerk|passport|permission|Depends\(|dependencies\s*=|login_required|_required\b|middleware|cookies\(\)|headers\(\)|api_?key|secret|password|signature|unauthori[sz]ed|forbidden|40[13]/i;
+const CHECK = /auth|session|jwt|token|verify|protect|guard|require|is_?admin|admins?_?only|staff_member_required|superuser|role|current_?user|req\.user|request\.user|getUser|clerk|passport|permission|Depends\(|dependencies\s*=|login_required|_required\b|middleware|cookies\(\)|headers\(\)|api_?key|secret|password|signature|unauthori[sz]ed|forbidden|40[13]/i;
 
 const cache = new WeakMap();
 /* a Next.js middleware file (or proxy.ts) that names /admin or matches every path */

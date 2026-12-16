@@ -1,5 +1,5 @@
 {
- "tellsweep": "0.21.0",
+ "tellsweep": "0.26.0",
  "ai": {
   "repos": 200,
   "missing": 0,
@@ -142,6 +142,10 @@
    "ai": 1,
    "human": 0
   },
+  "bidi-control-in-code": {
+   "ai": 1,
+   "human": 0
+  },
   "chat-preamble": {
    "ai": 0,
    "human": 0
@@ -167,6 +171,14 @@
    "human": 0
   },
   "hidden-instruction-char": {
+   "ai": 0,
+   "human": 0
+  },
+  "go-undeclared-import": {
+   "ai": 0,
+   "human": 0
+  },
+  "rust-undeclared-crate": {
    "ai": 0,
    "human": 0
   }
@@ -254,7 +266,7 @@
   },
   "few-weights": {
    "look": true,
-   "ai": 40,
+   "ai": 22,
    "human": 5
   },
   "filler-words": {
@@ -304,17 +316,17 @@
   },
   "transition-all": {
    "look": false,
-   "ai": 38,
+   "ai": 92,
    "human": 3
   },
   "hover-scale": {
    "look": true,
-   "ai": 31,
+   "ai": 49,
    "human": 0
   },
   "decorative-pulse": {
    "look": true,
-   "ai": 49,
+   "ai": 64,
    "human": 0
   },
   "glow-shadow": {

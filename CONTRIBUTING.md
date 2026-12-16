@@ -71,6 +71,14 @@ Then:
    [docs/rules.md](docs/rules.md) know the new rule, then run `node --test`. The catalog test fails if the rule is malformed, missing from `index.mjs`, `docs/what-it-catches.md` or the
    tests, so it tells you what's left.
 
+### Renaming a rule or a report field
+
+Don't, if you can help it: ids end up in waivers, configs, baselines and code-scanning history. When it has to
+happen, add the old id to `src/renamed.mjs` (it keeps working for at least three minor releases), list it under
+Changed in the CHANGELOG, and never give the old id to another rule. A field in the `--json` report is only added,
+never renamed or removed without a release that keeps both; add it to `tellsweep-report.schema.json` or
+`test/stability.test.mjs` fails. [docs/stability.md](docs/stability.md) has the whole policy.
+
 ### Picking a severity
 
 - **P0**: nobody would ship it on purpose: lorem ipsum, a pasted chat preamble, a stray API key, the default

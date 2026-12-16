@@ -38,9 +38,9 @@ export const PRESETS = {
   // Rate limits, ownership checks, auth on every route, spending caps and key rotation need the running app, a
   // person's review or a provider's dashboard. docs/security.md maps the list item by item.
   security: {
-    what: 'an app security pass: keys in the frontend and in git, .env not ignored, string-built SQL, raw HTML, open CORS, cookie flags, weak password hashes, JWTs that never expire, uploads with no limit, open database rules and public buckets, unverified webhooks, stack traces and debug mode, secrets in logs, TLS checks off, missing security headers, framework signing keys in the code, Django\'s ALLOWED_HOSTS = [\'*\'], Spring actuator endpoints, nginx alias paths, prices and roles taken from the request, login routes with no rate limit, admin routes with no auth check, servers that serve the project folder, uploads saved under the client\'s name, request text in system prompts, made-up packages, and MCP servers and agent settings',
+    what: 'an app security pass: keys in the frontend and in git, .env not ignored, string-built SQL, raw HTML, open CORS, cookie flags, weak password hashes, JWTs that never expire, uploads with no limit, open database rules and public buckets, unverified webhooks, stack traces and debug mode, secrets in logs, TLS checks off, missing security headers, framework signing keys in the code, Django\'s ALLOWED_HOSTS = [\'*\'], Spring actuator endpoints, nginx alias paths, prices and roles taken from the request, login routes with no rate limit, admin routes with no auth check, servers that serve the project folder, uploads saved under the client\'s name, request text in system prompts, made-up packages, Trojan Source characters in code, and MCP servers and agent settings',
     categories: ['secrets', 'security', 'mcp', 'agent'],
-    rules: ['phantom-import', 'py-undeclared-import', 'backup-file', 'mixed-content'],
+    rules: ['phantom-import', 'py-undeclared-import', 'go-undeclared-import', 'rust-undeclared-crate', 'bidi-control-in-code', 'backup-file', 'mixed-content'],
   },
   // code that often falls under a privacy or consumer-protection law. tellsweep audit --compliance adds these to the
   // security pass and prints a second checklist (src/audit.mjs) with the items no rule can judge.

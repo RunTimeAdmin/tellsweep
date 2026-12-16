@@ -1,7 +1,7 @@
 {
- "tellsweep": "0.21.0",
- "files": 13317,
- "tellRules": 40,
+ "tellsweep": "0.26.0",
+ "files": 13985,
+ "tellRules": 43,
  "tells": [
   {
    "severity": "P2",
@@ -736,149 +736,610 @@
   {
    "name": "django",
    "ref": "3.2",
-   "files": 3775,
+   "files": 3777,
    "tells": 4,
-   "site": 380
+   "site": 380,
+   "optIn": 2
   },
   {
    "name": "flask",
    "ref": "2.0.1",
    "files": 216,
    "tells": 0,
-   "site": 2
+   "site": 2,
+   "optIn": 0
   },
   {
    "name": "requests",
    "ref": "v2.26.0",
    "files": 73,
    "tells": 1,
-   "site": 13
+   "site": 13,
+   "optIn": 0
   },
   {
    "name": "express",
    "ref": "4.17.1",
-   "files": 187,
+   "files": 210,
    "tells": 0,
-   "site": 17
+   "site": 17,
+   "optIn": 0
   },
   {
    "name": "vue",
    "ref": "v2.6.14",
    "files": 536,
    "tells": 1,
-   "site": 144
+   "site": 144,
+   "optIn": 0
   },
   {
    "name": "commander.js",
    "ref": "v8.0.0",
    "files": 149,
    "tells": 0,
-   "site": 0
+   "site": 0,
+   "optIn": 0
   },
   {
    "name": "cobra",
    "ref": "v1.2.1",
    "files": 75,
    "tells": 0,
-   "site": 0
+   "site": 0,
+   "optIn": 0
   },
   {
    "name": "ripgrep",
    "ref": "13.0.0",
    "files": 128,
    "tells": 0,
-   "site": 0
+   "site": 0,
+   "optIn": 0
   },
   {
    "name": "laravel",
    "ref": "v8.40.0",
    "files": 1694,
    "tells": 0,
-   "site": 4
+   "site": 4,
+   "optIn": 3
   },
   {
    "name": "rails",
    "ref": "v6.1.4",
-   "files": 3281,
+   "files": 3772,
    "tells": 10,
-   "site": 81
+   "site": 81,
+   "optIn": 0
   },
   {
    "name": "sinatra",
    "ref": "v2.1.0",
-   "files": 188,
+   "files": 218,
    "tells": 1,
-   "site": 0
+   "site": 0,
+   "optIn": 0
   },
   {
    "name": "newtonsoft.json",
    "ref": "13.0.1",
    "files": 960,
    "tells": 0,
-   "site": 0
+   "site": 0,
+   "optIn": 0
   },
   {
    "name": "okhttp",
    "ref": "parent-4.9.1",
    "files": 465,
    "tells": 7,
-   "site": 5
+   "site": 5,
+   "optIn": 0
   },
   {
    "name": "gson",
    "ref": "gson-parent-2.8.9",
    "files": 247,
    "tells": 0,
-   "site": 0
+   "site": 0,
+   "optIn": 0
   },
   {
    "name": "alamofire",
    "ref": "5.4.4",
    "files": 427,
    "tells": 55,
-   "site": 13770
+   "site": 13770,
+   "optIn": 0
   },
   {
    "name": "scopt",
    "ref": "v4.0.1",
    "files": 50,
    "tells": 0,
-   "site": 0
+   "site": 0,
+   "optIn": 0
   },
   {
    "name": "phoenix",
    "ref": "v1.5.9",
-   "files": 301,
+   "files": 302,
    "tells": 2,
-   "site": 9
+   "site": 9,
+   "optIn": 0
   },
   {
    "name": "luarocks",
    "ref": "v3.7.0",
    "files": 170,
    "tells": 0,
-   "site": 0
+   "site": 0,
+   "optIn": 0
   },
   {
    "name": "dart-http",
    "ref": "0.13.3",
    "files": 53,
    "tells": 0,
-   "site": 0
+   "site": 0,
+   "optIn": 0
   },
   {
    "name": "jq",
    "ref": "jq-1.6",
-   "files": 72,
+   "files": 79,
    "tells": 0,
-   "site": 0
+   "site": 0,
+   "optIn": 0
   },
   {
    "name": "bootstrap",
    "ref": "v4.6.0",
-   "files": 270,
+   "files": 384,
    "tells": 13,
-   "site": 567
+   "site": 567,
+   "optIn": 0
+  }
+ ],
+ "optInRules": 34,
+ "optIn": [
+  {
+   "severity": "P1",
+   "id": "weak-password-hash",
+   "file": "django/contrib/auth/hashers.py",
+   "line": 615,
+   "repo": "django"
+  },
+  {
+   "severity": "P1",
+   "id": "weak-password-hash",
+   "file": "django/contrib/auth/hashers.py",
+   "line": 659,
+   "repo": "django"
+  },
+  {
+   "severity": "P2",
+   "id": "google-fonts-remote",
+   "file": "src/Illuminate/Foundation/Exceptions/views/illustrated-layout.blade.php",
+   "line": 10,
+   "repo": "laravel"
+  },
+  {
+   "severity": "P2",
+   "id": "google-fonts-remote",
+   "file": "src/Illuminate/Foundation/Exceptions/views/layout.blade.php",
+   "line": 10,
+   "repo": "laravel"
+  },
+  {
+   "severity": "P2",
+   "id": "google-fonts-remote",
+   "file": "src/Illuminate/Foundation/Exceptions/views/minimal.blade.php",
+   "line": 10,
+   "repo": "laravel"
+  },
+  {
+   "severity": "P2",
+   "id": "secret-in-log",
+   "file": "src/cli/setup.js",
+   "line": 62,
+   "repo": "nodebb"
+  },
+  {
+   "severity": "P2",
+   "id": "cors-wildcard",
+   "file": "core/server/web/api/canary/content/middleware.js",
+   "line": 20,
+   "repo": "ghost"
+  },
+  {
+   "severity": "P2",
+   "id": "cors-wildcard",
+   "file": "core/server/web/api/canary/content/routes.js",
+   "line": 9,
+   "repo": "ghost"
+  },
+  {
+   "severity": "P2",
+   "id": "upload-no-limit",
+   "file": "core/server/web/api/middleware/upload.js",
+   "line": 12,
+   "repo": "ghost"
+  },
+  {
+   "severity": "P2",
+   "id": "cors-wildcard",
+   "file": "core/server/web/api/v2/content/middleware.js",
+   "line": 20,
+   "repo": "ghost"
+  },
+  {
+   "severity": "P2",
+   "id": "cors-wildcard",
+   "file": "core/server/web/api/v2/content/routes.js",
+   "line": 9,
+   "repo": "ghost"
+  },
+  {
+   "severity": "P2",
+   "id": "cors-wildcard",
+   "file": "core/server/web/api/v3/content/middleware.js",
+   "line": 20,
+   "repo": "ghost"
+  },
+  {
+   "severity": "P2",
+   "id": "cors-wildcard",
+   "file": "core/server/web/api/v3/content/routes.js",
+   "line": 9,
+   "repo": "ghost"
+  },
+  {
+   "severity": "P1",
+   "id": "sql-string-built",
+   "file": "server/migrations/20171225143838-set-admins.js",
+   "line": 6,
+   "repo": "outline"
+  },
+  {
+   "severity": "P1",
+   "id": "sql-string-built",
+   "file": "server/migrations/20180115021837-add-drafts.js",
+   "line": 11,
+   "repo": "outline"
+  },
+  {
+   "severity": "P2",
+   "id": "insecure-cookie",
+   "file": "app/stores/AuthStore.js",
+   "line": 253,
+   "repo": "outline"
+  },
+  {
+   "severity": "P2",
+   "id": "jwt-no-expiry",
+   "file": "server/models/User.js",
+   "line": 168,
+   "repo": "outline"
+  },
+  {
+   "severity": "P2",
+   "id": "insecure-cookie",
+   "file": "server/routes/auth/index.js",
+   "line": 39,
+   "repo": "outline"
+  },
+  {
+   "severity": "P2",
+   "id": "cors-wildcard",
+   "file": "server/routes/index.js",
+   "line": 100,
+   "repo": "outline"
+  },
+  {
+   "severity": "P2",
+   "id": "tls-verify-off",
+   "file": "server/sequelize.js",
+   "line": 25,
+   "repo": "outline"
+  },
+  {
+   "severity": "P2",
+   "id": "insecure-cookie",
+   "file": "server/utils/authentication.js",
+   "line": 67,
+   "repo": "outline"
+  },
+  {
+   "severity": "P2",
+   "id": "insecure-cookie",
+   "file": "server/utils/authentication.js",
+   "line": 90,
+   "repo": "outline"
+  },
+  {
+   "severity": "P2",
+   "id": "insecure-cookie",
+   "file": "server/utils/authentication.js",
+   "line": 98,
+   "repo": "outline"
+  },
+  {
+   "severity": "P2",
+   "id": "insecure-cookie",
+   "file": "server/utils/passport.js",
+   "line": 14,
+   "repo": "outline"
+  },
+  {
+   "severity": "P2",
+   "id": "insecure-cookie",
+   "file": "server/utils/passport.js",
+   "line": 37,
+   "repo": "outline"
+  },
+  {
+   "severity": "P2",
+   "id": "google-fonts-remote",
+   "file": "client/pages/_document.tsx",
+   "line": 38,
+   "repo": "kutt"
+  },
+  {
+   "severity": "P2",
+   "id": "cors-wildcard",
+   "file": "server/__v1/index.ts",
+   "line": 17,
+   "repo": "kutt"
+  },
+  {
+   "severity": "P2",
+   "id": "cors-wildcard",
+   "file": "server/routes/links.ts",
+   "line": 23,
+   "repo": "kutt"
+  },
+  {
+   "severity": "P2",
+   "id": "no-security-headers",
+   "file": "server/server.js",
+   "line": null,
+   "repo": "uptime-kuma"
+  },
+  {
+   "severity": "P2",
+   "id": "jwt-no-expiry",
+   "file": "server/server.js",
+   "line": 100,
+   "repo": "uptime-kuma"
+  },
+  {
+   "severity": "P2",
+   "id": "cors-wildcard",
+   "file": "src/node/hooks/express/importexport.js",
+   "line": 45,
+   "repo": "etherpad-lite"
+  },
+  {
+   "severity": "P2",
+   "id": "cors-wildcard",
+   "file": "src/node/hooks/express/openapi.js",
+   "line": 560,
+   "repo": "etherpad-lite"
+  },
+  {
+   "severity": "P2",
+   "id": "unsanitized-html",
+   "file": "CTFd/themes/admin/assets/js/components/comments/CommentBox.vue",
+   "line": 72,
+   "repo": "ctfd"
+  },
+  {
+   "severity": "P2",
+   "id": "unsanitized-html",
+   "file": "CTFd/themes/admin/assets/js/components/flags/FlagCreationForm.vue",
+   "line": 43,
+   "repo": "ctfd"
+  },
+  {
+   "severity": "P2",
+   "id": "unsanitized-html",
+   "file": "CTFd/themes/admin/assets/js/components/flags/FlagEditForm.vue",
+   "line": 25,
+   "repo": "ctfd"
+  },
+  {
+   "severity": "P2",
+   "id": "unsanitized-html",
+   "file": "CTFd/themes/admin/assets/js/components/notifications/Notification.vue",
+   "line": 17,
+   "repo": "ctfd"
+  },
+  {
+   "severity": "P2",
+   "id": "google-fonts-remote",
+   "file": "CTFd/themes/core/assets/css/fonts.scss",
+   "line": 2,
+   "repo": "ctfd"
+  },
+  {
+   "severity": "P2",
+   "id": "google-fonts-remote",
+   "file": "CTFd/themes/core/static/css/fonts.dev.css",
+   "line": 2,
+   "repo": "ctfd"
+  },
+  {
+   "severity": "P2",
+   "id": "google-fonts-remote",
+   "file": "CTFd/themes/core/static/css/fonts.min.css",
+   "line": 1,
+   "repo": "ctfd"
+  },
+  {
+   "severity": "P2",
+   "id": "debug-mode-on",
+   "file": "serve.py",
+   "line": 43,
+   "repo": "ctfd"
+  },
+  {
+   "severity": "P2",
+   "id": "tls-verify-off",
+   "file": "bin/release_manager.py",
+   "line": 65,
+   "repo": "redash"
+  },
+  {
+   "severity": "P2",
+   "id": "jwt-no-expiry",
+   "file": "redash/query_runner/uptycs.py",
+   "line": 40,
+   "repo": "redash"
+  },
+  {
+   "severity": "P2",
+   "id": "unsanitized-html",
+   "file": "frontend/src/components/UI/Dialogs/ConfirmationDialog.vue",
+   "line": 19,
+   "repo": "mealie"
+  },
+  {
+   "severity": "P2",
+   "id": "unsanitized-html",
+   "file": "frontend/src/pages/MealPlan/Planner.vue",
+   "line": 54,
+   "repo": "mealie"
+  },
+  {
+   "severity": "P2",
+   "id": "unsanitized-html",
+   "file": "frontend/src/pages/MealPlan/Planner.vue",
+   "line": 56,
+   "repo": "mealie"
+  },
+  {
+   "severity": "P2",
+   "id": "unsanitized-html",
+   "file": "frontend/src/pages/MealPlan/Planner.vue",
+   "line": 70,
+   "repo": "mealie"
+  },
+  {
+   "severity": "P2",
+   "id": "unsanitized-html",
+   "file": "resources/js/components/settings/ReminderTime.vue",
+   "line": 27,
+   "repo": "monica"
+  },
+  {
+   "severity": "P2",
+   "id": "unsanitized-html",
+   "file": "frontend/src/components/dashboard/MainBillsList.vue",
+   "line": 62,
+   "repo": "firefly-iii"
+  },
+  {
+   "severity": "P2",
+   "id": "unsanitized-html",
+   "file": "frontend/src/components/partials/Alert.vue",
+   "line": 29,
+   "repo": "firefly-iii"
+  },
+  {
+   "severity": "P2",
+   "id": "unsanitized-html",
+   "file": "frontend/src/components/transactions/TransactionAccount.vue",
+   "line": 46,
+   "repo": "firefly-iii"
+  },
+  {
+   "severity": "P2",
+   "id": "unsanitized-html",
+   "file": "resources/assets/js/components/transactions/EditTransaction.vue",
+   "line": 40,
+   "repo": "firefly-iii"
+  }
+ ],
+ "apps": [
+  {
+   "name": "nodebb",
+   "ref": "v1.18.0",
+   "files": 4492,
+   "optIn": 1
+  },
+  {
+   "name": "ghost",
+   "ref": "v4.0.0",
+   "files": 1525,
+   "optIn": 7
+  },
+  {
+   "name": "outline",
+   "ref": "v0.59.0",
+   "files": 936,
+   "optIn": 12
+  },
+  {
+   "name": "kutt",
+   "ref": "v2.7.2",
+   "files": 172,
+   "optIn": 3
+  },
+  {
+   "name": "uptime-kuma",
+   "ref": "1.0.0",
+   "files": 38,
+   "optIn": 2
+  },
+  {
+   "name": "etherpad-lite",
+   "ref": "1.8.14",
+   "files": 487,
+   "optIn": 2
+  },
+  {
+   "name": "ctfd",
+   "ref": "3.4.0",
+   "files": 522,
+   "optIn": 8
+  },
+  {
+   "name": "redash",
+   "ref": "v10.0.0",
+   "files": 1069,
+   "optIn": 2
+  },
+  {
+   "name": "babybuddy",
+   "ref": "v1.9.0",
+   "files": 501,
+   "optIn": 0
+  },
+  {
+   "name": "paperless-ng",
+   "ref": "ng-1.5.0",
+   "files": 488,
+   "optIn": 0
+  },
+  {
+   "name": "mealie",
+   "ref": "v0.5.2",
+   "files": 490,
+   "optIn": 4
+  },
+  {
+   "name": "monica",
+   "ref": "v3.0.0",
+   "files": 1852,
+   "optIn": 1
+  },
+  {
+   "name": "firefly-iii",
+   "ref": "5.5.0",
+   "files": 2068,
+   "optIn": 4
   }
  ]
 }

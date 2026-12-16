@@ -78,7 +78,12 @@ rule this benchmark runs under. Anyone with an account can add the row with the 
 - tellsweep's number is tuned. The first version of `agent-remote-exec` caught 56 of 100 with 0 false alarms. After
   reading misses in the 497-skill development set, it caught 87. The development set and the canonical 100 come from
   the same publishers and campaigns, so the canonical set is not a fully independent test. Expect a lower catch rate
-  on a new campaign.
+  on a new campaign. Re-run with tellsweep 0.26.0 (December 2026), the result is the same: 87 of 100, 0 of 100.
+- A held-out run isn't possible from public files yet. MalSkills' deduplicated list has 67 malicious skills outside
+  the canonical 100, from other sources (54 from MaliciousAgentSkillsBench on skills.rest, 13 collected), which would
+  be a fair test from different campaigns. But MalSkills ships only the ClawHub skills, and MaliciousAgentSkillsBench
+  (protectskills, MIT, USENIX Security 2026) publishes metadata for its 157 confirmed skills with the download links
+  redacted. Until one of them shares the files, quote 87 of 100 as a tuned, same-campaign result.
 - The other scanners were not tuned to this set, and some of their rules target things tellsweep doesn't look at
   (Python behavior, data flow, prompt injection). A set built from a different kind of attack could rank them
   differently.
