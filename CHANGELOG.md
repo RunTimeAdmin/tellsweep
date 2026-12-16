@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.28.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.28.0) - 2026-12-16
+
 - New `bidi-control-in-code` (P1): a right-to-left override, embedding or isolate in a source file, the Trojan Source
   attack (CVE-2021-42574). Until now only agent instruction, hook and MCP files were read for invisible characters.
   A line of Hebrew or Arabic whose controls all close on it is left alone. It found one in tellsweep's own tests,
