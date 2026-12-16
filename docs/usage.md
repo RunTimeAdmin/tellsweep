@@ -14,6 +14,7 @@ Every option, CI setup, shared settings, your own rules and waivers. The [README
 | `--fail-on P0\|P1\|P2\|none` | Exit 1 on a finding at this level or worse. Default `P0`; `P1` with `--preset security` and `tellsweep audit` |
 | `--preset agent\|site\|launch\|security\|compliance` | Run one part of tellsweep. `agent`: pasted chat, AI tool and backup files, keys, MCP and agent settings, code leftovers. `site`: the HTML and CSS checks. `launch`: a website's pre-launch checklist ([launch.md](launch.md)). `security`: an app security pass ([security.md](security.md)). `compliance`: Google Fonts from Google, session replay that records typing, marketing email with no unsubscribe link ([audit.md](audit.md#compliance-checklist); fails on P2). Default: everything but the app security and compliance rules, which only those presets (or naming one in the config) turn on |
 | `--compliance` | With `tellsweep audit` only: add the compliance rules and print the six-item compliance checklist after the audit sheet ([audit.md](audit.md#compliance-checklist)). Engineering triage, not legal advice |
+| `--readiness` | With `tellsweep audit` only: print a 12-item operations checklist (tests, e2e, CI, dependency updates, error tracking, a health check, account deletion, migrations, foreign-key indexes, staging, backups, load tests), each found, missing, by hand or not applicable, with the file that shows it ([audit.md](audit.md#readiness-checklist)). Adds no rules and changes no exit code |
 | `--format text\|json\|github\|sarif\|junit\|markdown` | `github` prints annotations that show on a pull request's lines. `sarif` is for GitHub code scanning and other dashboards. `junit` is the test-report XML that GitLab, Jenkins, Azure Pipelines and CircleCI show: a finding at the `--fail-on` level is a failed test, one below it passes with its text attached. `markdown` is a summary for a person: counts by level, the rules found, the first 20 findings and, with `--baseline`, how many are new. `--json` is short for `--format json` |
 | `--summary-output <file>` | Also add the Markdown summary to a file, whatever `--format` prints. It appends, the way GitHub expects `$GITHUB_STEP_SUMMARY` to be written, so `--format github --summary-output "$GITHUB_STEP_SUMMARY"` gives annotations and a job summary from one run |
 | `--changed <ref>` | Report only lines changed since a branch, tag or commit (from where it forked off), plus uncommitted work and new files. The way to adopt tellsweep on an old repository without a wall of findings |
@@ -48,7 +49,7 @@ other, and `--fix` keeps them that way. Run the tests with `node --test`.
 - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
   with:
     fetch-depth: 0      # changed-only compares the pull request with its base branch
-- uses: RunTimeAdmin/tellsweep@v0.26.0
+- uses: RunTimeAdmin/tellsweep@v0.27.0
   with:
     path: .
     fail-on: P0         # P1 or P2 to be stricter, none to only annotate
@@ -189,7 +190,7 @@ rather than the working copy. With [pre-commit](https://pre-commit.com), add thi
 
 ```yaml
 - repo: https://github.com/RunTimeAdmin/tellsweep
-  rev: v0.26.0           # --staged needs 0.7.0 or later
+  rev: v0.27.0           # --staged needs 0.7.0 or later
   hooks:
     - id: tellsweep
       # args: [--fail-on, P1]   # stricter than the default P0

@@ -1,0 +1,293 @@
+// tellsweep audit --readiness: the operations half of a launch-readiness review. The security and compliance sheets
+// ask whether the code does something dangerous; this one asks whether the things around the code exist at all:
+// tests, a CI workflow, automated dependency updates, an error tracker, a health check, account deletion, database
+// migrations, indexes on foreign keys, a second environment, backups.
+//
+// Each item is a presence check over the whole project, the way no-privacy-page is: the answer is a fact the files
+// show (a playwright.config.ts, a .github/dependabot.yml, Sentry.init), with the file that proves it. "missing" means
+// none of the files this sheet knows was there, not that the app has none: an error tracker set up in the host's
+// dashboard or a backup schedule in Supabase's settings never shows in a repository. Those items say so.
+import { readdirSync, readFileSync, lstatSync } from 'node:fs';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { NOT_APP, codeOf } from './security.mjs';
+
+const CODE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|py|rb|php|go|java|kt|cs|ex|exs|rs|swift|dart|scala)$/i;
+const PAGE = /\.(?:html?|[jt]sx|vue|svelte|astro|erb|ejs|hbs|njk|liquid|twig|blade\.php)$/i;
+const ROUTE = /\.(?:get|post|put|patch|delete|all)\(\s*['"`]\/|@\w+\.(?:get|post|put|patch|delete|route)\(|export\s+(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE)\b|urlpatterns|Route::|@(?:Get|Post|Put|Patch|Delete|Request)Mapping|\bfunc\s+\w+\(\s*w\s+http\.ResponseWriter|HandleFunc\(|\bresources?\s+:\w+/;
+const FRAMEWORK = /(?:^|\/)(?:next|nuxt|astro|svelte|remix|gatsby|vite)\.config\.[cm]?[jt]s$|(?:^|\/)manage\.py$|(?:^|\/)config\/routes\.rb$|(?:^|\/)artisan$/;
+const MANIFEST = /(?:^|\/)(?:package\.json|requirements[^/]*\.txt|pyproject\.toml|Pipfile|Gemfile|go\.mod|composer\.json|Cargo\.toml|mix\.exs|pom\.xml|build\.gradle(?:\.kts)?)$/;
+const SKIP = /(?:^|\/)(?:node_modules|vendor|dist|build|out|\.next|\.nuxt|\.svelte-kit|coverage|\.venv|venv|__pycache__)\//;
+const TEST_FILE = /(?:^|\/)(?:tests?|__tests__|spec|specs)\/[^/]+\.\w+$|[._-](?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)test_[^/]+\.py$|_test\.(?:py|go|rs|exs)$|_spec\.rb$|Tests?\.(?:cs|java|kt)$/;
+const SIGNUP = /\bsign_?[uU]p\(|\bsignUpWith\w+\(|auth\.signUp\b|createUserWithEmailAndPassword|\bregisterUser\s*\(|\bregister_user\s*\(|\bcreateAccount\s*\(|\bcreate_account\s*\(|['"`]\/(?:api\/)?(?:v\d\/)?(?:auth\/|users\/|accounts\/)?(?:signup|sign-up|sign_up|register)['"`/]|<SignUp\b|path\(\s*['"]signup|RegisterController|class\s+Register\w*View\b|UserCreationForm/;
+// case matters: DELETE_USER as a constant's name is not a call
+const DELETE_USER = /\b[dD]elete_?[uU]ser\b|\bdelete_user\b|auth\.admin\.deleteUser|\b[dD]elete_?[aA]ccount\b|\bdelete_account\b|\bdestroy_?[aA]ccount\b|\bremove_?[aA]ccount\b|\bclose_?[aA]ccount\b|\b[aA]ccount_?[dD]eletion\b|\busers\.delete\(|\buser\.delete\(\)|\bUser\.destroy\b|\buser\.destroy\b|\b(?:DELETE|delete)\s+(?:FROM|from)\s+["`]?(?:public\.)?(?:auth\.)?users\b|\b[dD]elete\s+(?:my|your)\s+account\b|\/(?:api\/)?(?:account|me|user|users\/me)\/delete\b/;
+// error trackers: a package in a manifest, or an import or init call in the code (a name alone in a string is not
+// one). PostHog and Plausible are analytics first, so they don't count
+const TRACKER_DEP = /"@sentry\/[\w-]+"|^\s*sentry[-_]sdk\b|gem\s+['"]sentry-|getsentry\/sentry|"@bugsnag\/[\w-]+"|gem\s+['"]bugsnag|"rollbar"|^\s*rollbar\b|gem\s+['"]rollbar|"@honeybadger-io\/[\w-]+"|gem\s+['"]honeybadger|^\s*honeybadger\b|"@datadog\/browser-(?:logs|rum)"|"dd-trace"|^\s*ddtrace\b|"@highlight-run\/[\w-]+"|"newrelic"|^\s*newrelic\b|"@appsignal\/[\w-]+"|"@airbrake\/[\w-]+"|"raygun4?\w*"|"elastic-apm-node"|"@opentelemetry\/sdk-[\w-]+"|^\s*opentelemetry-sdk\b|"logrocket"|"@axiomhq\/[\w-]+"|"@logtail\/[\w-]+"|"trackjs"/im;
+const TRACKER_CODE = /\bSentry\.init\(|\bsentry_sdk\.init\(|\bBugsnag\.start\(|\bnew\s+Rollbar\(|\bRollbar\.init\(|\bHoneybadger\.configure\(|\bdatadogRum\.init\(|\bdatadogLogs\.init\(|\bLogRocket\.init\(|\bnewrelic\.agent\b|require\(\s*['"]newrelic['"]\s*\)|import\s+['"]newrelic['"]|\bnew\s+NodeSDK\(/;
+const HEALTH_ROUTE = /['"`]\/(?:api\/)?(?:health|healthz|healthcheck|health-check|readyz|livez|ready|alive|ping|status)['"`/]|(?:^|\/)(?:health|healthz|healthcheck|ping)\/route\.[jt]s$|def\s+(?:health|healthz|healthcheck)\s*\(|func\s+[Hh]ealth\w*\s*\(/;
+const HEALTH_CONFIG = /^\s*HEALTHCHECK\s|livenessProbe:|readinessProbe:|healthCheckPath|health_check_path|\[\[?(?:http_service\.)?checks\]?\]|\[\[services\.http_checks\]\]|healthcheck:\s*$|"healthcheckPath"|healthcheckPath\s*=/m;
+const SCRIPT = /(?:^|\/)(?:scripts?|tools?|seeds?|seeders|bin|migrations?)\/|(?:^|\/)seed\.[cm]?[jt]s$|\.min\.js$|\.integration\.[cm]?[jt]s$/i;
+const WEB = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|py|rb|php|cs|java|kt|go|ex|exs)$/i;
+const DB = /@prisma\/client|\bprisma\b|drizzle-orm|\bsequelize\b|\btypeorm\b|\bknex\b|\bkysely\b|@supabase\/supabase-js|\bsqlalchemy\b|\bdjango\b|\bactiverecord\b|\brails\b|\bpg\b|\bmysql2?\b|\bpsycopg|\bgorm\b|\bsqlx\b|\bmongoose\b|\bpymongo\b|\bmongodb\b|\bbetter-sqlite3\b|\beloquent\b|laravel\/framework/i;
+const MIGRATIONS = /(?:^|\/)(?:migrations?|migrate|alembic\/versions|db\/migrate|drizzle|supabase\/migrations|prisma\/migrations|database\/migrations)\/[^/]+\.(?:sql|[cm]?[jt]s|py|rb|php|go)$/i;
+const DOWN = /exports\.down\b|export\s+(?:async\s+)?function\s+down\b|async\s+down\s*\(|\bdef\s+down\b|def\s+downgrade\s*\([^)]*\)\s*(?:->\s*None\s*)?:\s*\n\s+(?!pass\b)\S|public\s+function\s+down\s*\(|\.down\.sql$|--\s*\+migrate\s+Down|--\s*\+goose\s+Down/;
+
+const where = (list, n = 3) => list.slice(0, n).join(', ') + (list.length > n ? ` and ${list.length - n} more` : '');
+
+/* every file name under a folder target, dot folders included (that is where CI and Dependabot live), and a reader
+   for the few small files this sheet opens. git's list when it is a checkout, so ignored build output stays out;
+   links are never followed, and a file over 512 KB is not read */
+export function projectOf(dir) {
+  let paths;
+  const r = spawnSync('git', ['-C', dir, 'ls-files', '-co', '--exclude-standard', '-z'], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  if (r.status === 0) paths = r.stdout.split('\0').filter(Boolean);
+  else {
+    paths = [];
+    const walk = (d, rel) => {
+      for (const name of readdirSync(d)) {
+        if (name === '.git' || name === 'node_modules' || paths.length > 100000) continue;
+        const p = join(d, name), st = lstatSync(p), rr = rel ? `${rel}/${name}` : name;
+        if (st.isSymbolicLink()) continue;
+        if (st.isDirectory()) walk(p, rr); else paths.push(rr);
+      }
+    };
+    walk(dir, '');
+  }
+  paths = paths.filter((p) => !SKIP.test(p));
+  const read = (rel) => {
+    try { const p = join(dir, rel), st = lstatSync(p); return st.isSymbolicLink() || !st.isFile() || st.size > 512 * 1024 ? '' : readFileSync(p, 'utf8'); } catch { return ''; }
+  };
+  return { paths, read };
+}
+
+/* code with comments and JavaScript regex literals blanked: a tracker named in a comment is not installed, and a
+   scanner's own patterns (/deleteUser|Sentry\.init/) are not the app calling them */
+const REGEX_LITERAL = /((?:[=(,:!&|?{};[>]|\breturn)\s*)\/(?![/*])(?:\\.|\[(?:\\.|[^\]\n])*\]|[^/\n\\[])+\/[dgimsuvy]*/g;
+const plain = (f) => {
+  let text = codeOf(f.path, f.text);
+  if (/\.[cm]?[jt]sx?$/i.test(f.path)) text = text.replace(REGEX_LITERAL, (m, pre) => pre + ' '.repeat(m.length - pre.length));
+  return { path: f.path, text };
+};
+
+/* what the sheet works from: names, a few files read by name, and the app code the scan already read */
+function facts({ paths, read }, scanned = []) {
+  const app = paths.filter((p) => !NOT_APP.test(p));
+  const code = scanned.filter((f) => f.text && CODE.test(f.path) && !NOT_APP.test(f.path));
+  // code the scan did not read (no security rule asked for it): read here, capped so a big repo stays quick
+  const seen = new Set(code.map((f) => f.path));
+  for (const p of app.filter((p) => CODE.test(p) && !seen.has(p)).slice(0, 3000)) code.push({ path: p, text: read(p) });
+  for (let i = 0; i < code.length; i++) code[i] = plain(code[i]);
+  const manifests = paths.filter((p) => MANIFEST.test(p) && !NOT_APP.test(p)).slice(0, 40).map((p) => ({ path: p, text: read(p) }));
+  const ci = paths.filter((p) => /^\.github\/workflows\/[^/]+\.ya?ml$|(?:^|\/)\.gitlab-ci\.ya?ml$|^\.circleci\/config\.ya?ml$|^azure-pipelines\.ya?ml$|(?:^|\/)Jenkinsfile$|^bitbucket-pipelines\.ya?ml$|^\.buildkite\/[^/]+\.ya?ml$|^\.woodpecker(?:\.ya?ml|\/[^/]+\.ya?ml)$|^\.drone\.ya?ml$|^\.travis\.ya?ml$/.test(p)).map((p) => ({ path: p, text: read(p) }));
+  const routes = code.filter((f) => ROUTE.test(f.text) || /(?:^|\/)(?:app|src\/app)\/.*\/route\.[jt]s$|(?:^|\/)pages\/api\//.test(f.path));
+  const pages = app.filter((p) => PAGE.test(p));
+  const deps = manifests.map((m) => m.text).join('\n');
+  return { paths, app, code, manifests, ci, routes, pages, deps, read,
+    server: routes.length > 0 || paths.some((p) => FRAMEWORK.test(p)),
+    site: pages.length > 0 || paths.some((p) => FRAMEWORK.test(p)) };
+}
+
+/* each item: n, title, check(facts) -> { status: found | missing | n/a | by hand, evidence?, note? }, ask */
+export const READINESS = [
+  { n: 'R1', title: 'Unit and integration tests',
+    ask: 'Do the tests cover the money and auth paths (sign-up, login, checkout, webhooks), and do they run before every deploy?',
+    check(x) {
+      // test code only: not dot folders (agent specs), fixtures, browser tests (R2), scripts, or __init__.py and READMEs
+      const tests = x.paths.filter((p) => TEST_FILE.test(p) && CODE.test(p) && !/(?:^|\/)(?:\.[^/]+|fixtures?|e2e|playwright|cypress|scripts?)\/|(?:^|\/)__init__\.py$/.test(p));
+      const pkgs = x.manifests.filter((m) => /package\.json$/.test(m.path));
+      // npm init's placeholder script fails on purpose, so it is no test script
+      const placeholder = pkgs.find((m) => /"test"\s*:\s*"echo \\"Error: no test specified\\" && exit 1"/.test(m.text));
+      if (tests.length) return { status: 'found', evidence: `${tests.length} test file${tests.length === 1 ? '' : 's'}: ${where(tests)}` };
+      return { status: 'missing', note: placeholder ? `${placeholder.path} still has npm's placeholder test script` : 'no test files found (*.test.*, *_test.*, test_*.py, tests/, spec/)' };
+    } },
+  { n: 'R2', title: 'End-to-end tests',
+    ask: 'Does a browser test walk the main path a user takes (sign up, pay, use the thing) against a running build?',
+    check(x) {
+      if (!x.site) return { status: 'n/a', note: 'no pages or front-end framework here' };
+      const cfg = x.paths.filter((p) => /(?:^|\/)(?:playwright|cypress|wdio|nightwatch)\.conf(?:ig)?\.[cm]?[jt]s$|(?:^|\/)cypress\.json$|(?:^|\/)codecept\.conf\.[jt]s$/.test(p));
+      const dep = /@playwright\/test|"cypress"|"webdriverio"|"@wdio\/|pytest-playwright|capybara/.exec(x.deps);
+      const files = x.paths.filter((p) => /(?:^|\/)(?:e2e|cypress\/e2e|playwright)\/[^/]+\.[cm]?[jt]s$|\.e2e\.[cm]?[jt]s$|\.cy\.[cm]?[jt]s$/.test(p));
+      if (cfg.length || files.length) return { status: 'found', evidence: where([...new Set([...cfg, ...files])]) };
+      if (dep) return { status: 'found', evidence: `${dep[0].replace(/"/g, '')} in a manifest, but no config or test files seen` };
+      return { status: 'missing', note: 'no Playwright, Cypress or WebdriverIO config, and no e2e/ folder' };
+    } },
+  { n: 'R3', title: 'CI pipeline',
+    ask: 'Does CI run the tests and a build on every pull request, and does a failing run block the merge (branch protection)?',
+    check(x) {
+      if (!x.ci.length) return { status: 'missing', note: 'no GitHub Actions, GitLab CI, CircleCI, Azure Pipelines, Jenkinsfile or Bitbucket Pipelines file' };
+      const runs = x.ci.filter((f) => /\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test\b|\bnpx\s+(?:vitest|jest|playwright)|\bvitest\b|\bjest\b|\bpytest\b|python -m (?:pytest|unittest)|\bgo test\b|\bcargo test\b|\bbundle exec (?:rspec|rails test)|\brspec\b|\bphpunit\b|\bdotnet test\b|\bmvn\b[^\n]*\b(?:test|verify)\b|\bgradle\w*\s+(?:test|check|build)\b|\bmix test\b|\bnode --test\b|playwright test|artisan test\b|\bpest\b|\bctest\b|\bxcodebuild\b[^\n]*\btest\b|\bswift test\b|\bflutter test\b|\bdeno test\b|\btox\b|\bnox\b|\bmake test\b|\bjust test\b|codecov|coverallsapp/.test(f.text));
+      return runs.length ? { status: 'found', evidence: `tests run in ${where(runs.map((f) => f.path))}` }
+        : { status: 'found', evidence: where(x.ci.map((f) => f.path)), note: 'none of these files runs a test command this sheet knows (npm test, pytest, go test and the like): check the build steps run the tests' };
+    } },
+  { n: 'R4', title: 'Dependency updates and scanning',
+    ask: 'Are vulnerable packages flagged and updated on a schedule? Open the repository\'s Dependabot alerts too: they can be on with no file here.',
+    check(x) {
+      const cfg = x.paths.filter((p) => /^\.github\/dependabot\.ya?ml$|(?:^|\/)renovate\.json5?$|(?:^|\/)\.renovaterc(?:\.json5?)?$|^\.github\/renovate\.json5?$|^\.gitlab\/renovate\.json5?$/.test(p));
+      const scan = x.ci.filter((f) => /npm audit|pnpm audit|yarn (?:npm )?audit|osv-scanner|snyk|pip-audit|safety check|bundler-audit|bundle[- ]audit|govulncheck|cargo audit|trivy|grype|dependency-review-action|dependency-check|socket(?:dev)?\b/i.test(f.text));
+      const npm = x.manifests.filter((m) => /package\.json$/.test(m.path) && /"(?:dependencies|devDependencies)"\s*:\s*\{\s*"/.test(m.text));
+      const lockless = npm.filter((m) => { const dir = m.path.replace(/package\.json$/, ''); return !['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lockb', 'bun.lock', 'npm-shrinkwrap.json'].some((l) => x.paths.includes(dir + l)) && !x.paths.some((p) => /(?:^|\/)(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?)$/.test(p) && dir.startsWith(p.replace(/[^/]+$/, ''))); }).map((m) => m.path);
+      const note = lockless.length ? `no lockfile for ${where(lockless)}: installs can pull different versions each time` : undefined;
+      if (cfg.length || scan.length) return { status: 'found', evidence: where([...cfg, ...scan.map((f) => `${f.path} (audit step)`)]), note };
+      return { status: 'missing', note: note ? `no Dependabot or Renovate config and no audit step in CI; ${note}` : 'no Dependabot or Renovate config and no audit step in CI' };
+    } },
+  { n: 'R5', title: 'Error tracking',
+    ask: 'When the app throws in production, does someone get told? Check the alert rules in the tracker, not only that it is installed.',
+    check(x) {
+      if (!x.server && !x.site) return { status: 'n/a', note: 'no app here' };
+      const dep = x.manifests.find((f) => TRACKER_DEP.test(f.text)), call = dep ? null : x.code.find((f) => TRACKER_CODE.test(f.text));
+      const hit = dep || call, m = hit && (dep ? TRACKER_DEP : TRACKER_CODE).exec(hit.text)[0].trim().replace(/^gem\s+['"]|["']|\($/g, '');
+      return hit ? { status: 'found', evidence: `${m} in ${hit.path}` }
+        : { status: 'missing', note: 'no Sentry, Bugsnag, Rollbar, Honeybadger, Datadog, New Relic, Highlight or OpenTelemetry SDK. A host\'s built-in logs (Vercel, Netlify, Render) don\'t page anyone by default' };
+    } },
+  { n: 'R6', title: 'Health check for uptime monitoring',
+    ask: 'Is an uptime monitor (UptimeRobot, Better Stack, Checkly, the host\'s own) pointed at the live site, and does someone get the alert? That lives outside the repository.',
+    check(x) {
+      if (!x.server) return { status: 'n/a', note: x.site ? 'a static site: monitor the home page itself' : 'no server here' };
+      const route = x.routes.find((f) => !SCRIPT.test(f.path) && (HEALTH_ROUTE.test(f.text) || HEALTH_ROUTE.test(f.path)));
+      const cfg = x.paths.filter((p) => /(?:^|\/)(?:Dockerfile[^/]*|docker-compose[^/]*\.ya?ml|compose\.ya?ml|fly\.toml|render\.ya?ml|railway\.json|railway\.toml|app\.ya?ml|[^/]*\.k8s\.ya?ml|(?:k8s|kubernetes|helm|deploy|charts)\/[^/]+\.ya?ml)$/.test(p)).slice(0, 30).find((p) => HEALTH_CONFIG.test(x.read(p)));
+      if (route || cfg) return { status: 'found', evidence: where([route?.path, cfg && `${cfg} (health check)`].filter(Boolean)) };
+      return { status: 'missing', note: 'no /health, /healthz or /status route and no health check in a Dockerfile, compose, fly.toml or render.yaml' };
+    } },
+  { n: 'R7', title: 'Account deletion',
+    ask: 'Can a user delete their account and data from inside the app? Apple requires it for apps with sign-up, and GDPR and California give users the right to ask. Does it also delete their rows, files and the auth user, and cancel their subscription?',
+    check(x) {
+      const app = x.code.filter((f) => WEB.test(f.path) && !SCRIPT.test(f.path));
+      const signup = app.filter((f) => SIGNUP.test(f.text));
+      if (!signup.length) return { status: 'n/a', note: 'no sign-up seen' };
+      const del = app.find((f) => DELETE_USER.test(f.text)) || x.paths.filter((p) => PAGE.test(p) && !NOT_APP.test(p)).slice(0, 500).map((p) => ({ path: p, text: x.read(p) })).find((f) => DELETE_USER.test(f.text));
+      return del ? { status: 'found', evidence: del.path }
+        : { status: 'missing', note: `sign-up in ${where(signup.map((f) => f.path), 2)}, and nothing here deletes a user or offers to` };
+    } },
+  { n: 'R8', title: 'Database migrations and rollback',
+    ask: 'Is every schema change a committed migration, applied the same way in staging and production? To roll back, is there a down migration or a tested restore?',
+    check(x) {
+      const migrations = x.paths.filter((p) => MIGRATIONS.test(p));
+      const prisma = x.paths.some((p) => /(?:^|\/)schema\.prisma$/.test(p));
+      const db = DB.test(x.deps) || prisma || x.paths.some((p) => /(?:^|\/)supabase\//.test(p));
+      if (!db && !migrations.length) return { status: 'n/a', note: 'no database client or schema seen' };
+      // MongoDB keeps no schema to migrate; only a SQL client or schema asks for migrations
+      const sqlDb = prisma || x.paths.some((p) => /(?:^|\/)supabase\//.test(p)) || [...x.deps.matchAll(new RegExp(DB.source, 'gi'))].some((m) => !/mongo/i.test(m[0]));
+      if (!sqlDb && !migrations.length) return { status: 'n/a', note: 'MongoDB only: no schema migrations to keep' };
+      if (!migrations.length) return { status: 'missing', note: prisma ? 'schema.prisma with no prisma/migrations: `prisma db push` changes the database with no history to roll back' : 'a database client but no migrations folder: schema changes made by hand leave no history' };
+      const down = migrations.filter((p) => DOWN.test(p) || DOWN.test(x.read(p))).length;
+      const folders = [...new Set(migrations.map((p) => p.replace(/\/[^/]+$/, '')))];
+      return { status: 'found', evidence: `${migrations.length} in ${where(folders, 2)}`,
+        note: down ? `${down} of ${migrations.length} have a down step` : 'forward-only (no down steps): a rollback is a new migration, or a restore from backup' };
+    } },
+  { n: 'R9', title: 'Indexes on foreign keys',
+    ask: 'Postgres does not index a foreign key on its own. Do the columns you filter and join on (user_id, org_id) have an index? Supabase\'s Performance Advisor lists the ones it finds.',
+    check(x) {
+      const sql = x.paths.filter((p) => /\.sql$/i.test(p) && !NOT_APP.test(p) && !/seed/i.test(p)).slice(0, 400).map((p) => ({ path: p, text: x.read(p) }));
+      const prisma = x.paths.filter((p) => /(?:^|\/)schema\.prisma$/.test(p)).map((p) => ({ path: p, text: x.read(p) }));
+      if (!sql.length && !prisma.length) return { status: 'n/a', note: 'no SQL migrations or Prisma schema' };
+      const missing = [...unindexedSql(sql), ...unindexedPrisma(prisma)];
+      if (!missing.length) return { status: 'found', evidence: 'every foreign key seen has an index' };
+      return { status: 'missing', note: `${missing.length} foreign key${missing.length === 1 ? '' : 's'} with no index: ${where(missing, 5)}` };
+    } },
+  { n: 'R10', title: 'A second environment (staging or previews)',
+    ask: 'Is there a place to try a change against a copy of production before users see it, with its own database and test-mode payment keys?',
+    check(x) {
+      const env = x.paths.filter((p) => /(?:^|\/)\.env\.(?:staging|stage|preview|qa|uat)(?:\.example)?$|(?:^|\/)(?:staging|stage|preview)\.(?:ya?ml|toml|json|env)$|(?:^|\/)fly\.staging\.toml$|(?:^|\/)config\/environments\/staging\.rb$|(?:^|\/)settings\/staging\.py$/i.test(p));
+      const ci = x.ci.filter((f) => /environment:\s*['"]?(?:staging|preview|qa|uat)\b|deploy[-_](?:staging|preview)|--env[= ](?:staging|preview)|vercel\s+deploy(?![^\n]*--prod)|netlify deploy(?![^\n]*--prod)/i.test(f.text)).map((f) => f.path);
+      const host = x.paths.filter((p) => /(?:^|\/)(?:vercel\.json|netlify\.toml)$/.test(p));
+      if (env.length || ci.length) return { status: 'found', evidence: where([...env, ...ci]) };
+      if (host.length) return { status: 'found', evidence: `${where(host, 1)} (preview deploys)`, note: 'previews share the production database unless the preview env vars point elsewhere' };
+      return { status: 'by hand', note: 'none named in the files; a host\'s branch deploys don\'t always show here' };
+    } },
+  { n: 'R11', title: 'Backups and disaster recovery',
+    ask: 'Are database backups on (daily at least, point-in-time for anything with money), kept outside the main account, and has anyone restored one? Write down who does what if the database or the host is gone.',
+    check(x) {
+      const db = DB.test(x.deps) || x.paths.some((p) => /(?:^|\/)(?:schema\.prisma|supabase\/)/.test(p));
+      if (!db) return { status: 'n/a', note: 'no database seen' };
+      const runbook = x.paths.find((p) => /(?:^|\/)(?:backup|restore|disaster|runbook|dr)[^/]*\.(?:md|sh|ya?ml)$/i.test(p));
+      return { status: 'by hand', note: runbook ? `${runbook} is a start; the schedule itself lives in the provider's settings` : 'backup schedules live in the database provider\'s settings, not the repository' };
+    } },
+  { n: 'R12', title: 'Load testing',
+    ask: 'Has the busiest path (sign-up, checkout, the AI call) been run at a few times the expected launch traffic, against staging, with the provider\'s rate limits in mind?',
+    check(x) {
+      if (!x.server) return { status: 'n/a', note: 'no server here' };
+      const tool = x.paths.find((p) => /(?:^|\/)(?:k6|load|loadtest|load-tests?|perf|stress)\/[^/]+\.(?:[cm]?[jt]s|ya?ml|py|lua)$|(?:^|\/)locustfile\.py$|(?:^|\/)artillery[^/]*\.ya?ml$/i.test(p))
+        || (/"(?:k6|artillery|autocannon|loadtest)"|\blocust\b/.exec(x.deps) || [])[0];
+      return tool ? { status: 'found', evidence: tool.replace(/"/g, '') } : { status: 'by hand', note: 'no k6, Artillery, Locust or autocannon scripts' };
+    } },
+];
+
+const ident = '["`]?([A-Za-z_][\\w$]*)["`]?';
+const tableName = `(?:["\`]?[A-Za-z_]\\w*["\`]?\\.)?${ident}`;
+
+/* SQL foreign keys (inline REFERENCES or FOREIGN KEY (...)) whose column leads no index, unique constraint or
+   primary key on its table, across all the SQL files together: the index is often in a later migration */
+export function unindexedSql(files) {
+  const fks = [], indexed = new Set();
+  for (const f of files) {
+    const text = f.text.replace(/--[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const m of text.matchAll(new RegExp(`create\\s+(?:unique\\s+)?index\\s+(?:concurrently\\s+)?(?:if\\s+not\\s+exists\\s+)?(?:${ident}\\s+)?on\\s+(?:only\\s+)?${tableName}(?:\\s+using\\s+\\w+)?\\s*\\(\\s*${ident}`, 'gi'))) indexed.add(`${m[2]}.${m[3]}`.toLowerCase());
+    for (const t of text.matchAll(new RegExp(`create\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?${tableName}\\s*\\(([\\s\\S]*?)\\)\\s*;`, 'gi'))) {
+      const table = t[1], body = t[2];
+      for (const line of body.split(/,(?![^(]*\))/)) {
+        const col = new RegExp(`^\\s*${ident}\\s+[^,]*?\\breferences\\b`, 'i').exec(line);
+        if (col && !/^\s*(?:constraint|foreign|primary|unique|check)\b/i.test(line)) {
+          if (/\b(?:primary\s+key|unique)\b/i.test(line)) indexed.add(`${table}.${col[1]}`.toLowerCase()); else fks.push(`${table}.${col[1]}`);
+        }
+        const fk = /foreign\s+key\s*\(\s*["`]?(\w+)["`]?/i.exec(line);
+        if (fk) fks.push(`${table}.${fk[1]}`);
+        const key = /(?:primary\s+key|unique)\s*\(\s*["`]?(\w+)["`]?/i.exec(line);
+        if (key) indexed.add(`${table}.${key[1]}`.toLowerCase());
+      }
+    }
+    for (const a of text.matchAll(new RegExp(`alter\\s+table\\s+(?:only\\s+)?(?:if\\s+exists\\s+)?${tableName}([^;]*);`, 'gi'))) {
+      for (const m of a[2].matchAll(new RegExp(`add\\s+(?:column\\s+)?(?:if\\s+not\\s+exists\\s+)?${ident}\\s+[^,;]*?\\breferences\\b`, 'gi'))) if (!/^constraint$/i.test(m[1])) fks.push(`${a[1]}.${m[1]}`);
+      for (const m of a[2].matchAll(/foreign\s+key\s*\(\s*["`]?(\w+)["`]?/gi)) fks.push(`${a[1]}.${m[1]}`);
+      for (const m of a[2].matchAll(/(?:primary\s+key|unique)\s*\(\s*["`]?(\w+)["`]?/gi)) indexed.add(`${a[1]}.${m[1]}`.toLowerCase());
+    }
+  }
+  return [...new Set(fks)].filter((k) => !indexed.has(k.toLowerCase()));
+}
+
+/* Prisma relation fields (@relation(fields: [userId])) on a model with no @@index, @@unique or @@id that starts
+   with that field and no @unique or @id on it. MySQL with relationMode = "prisma" and Postgres both need one */
+export function unindexedPrisma(files) {
+  const out = [];
+  for (const f of files) {
+    if (/provider\s*=\s*"(?:mongodb|sqlite)"/.test(f.text)) continue;
+    for (const m of f.text.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm)) {
+      const [, model, body] = m;
+      const lead = new Set([...body.matchAll(/@@(?:index|unique|id)\(\s*(?:fields:\s*)?\[\s*(\w+)/g)].map((x) => x[1]));
+      for (const line of body.split('\n')) if (/@(?:unique|id)\b/.test(line)) lead.add(line.trim().split(/\s+/)[0]);
+      for (const r of body.matchAll(/@relation\([^)]*fields:\s*\[\s*(\w+)/g)) if (!lead.has(r[1])) out.push(`${model}.${r[1]}`);
+    }
+  }
+  return out;
+}
+
+export const READINESS_TITLE = 'Readiness checklist (tellsweep audit --readiness; docs/audit.md)';
+export const READINESS_FOOTER = ['"found" means the files show it, not that it works: a test suite can be empty and an alert can go to nobody.', '"missing" means none of the files this sheet knows was there; set up in a dashboard, it would not show.'];
+
+/* the readiness sheet for the scanned targets: [{ prefix, dir, files }] */
+export function readinessSheet(targets) {
+  const lines = ['', READINESS_TITLE];
+  const per = targets.map((t) => ({ prefix: t.prefix, x: facts(t.project, t.files) }));
+  const counts = { found: 0, missing: 0, 'n/a': 0, 'by hand': 0 };
+  const rows = READINESS.map((item) => {
+    const results = per.map(({ prefix, x }) => ({ prefix, ...item.check(x) }));
+    // several targets: the item is found if any target has it, missing if any app target lacks it
+    const status = results.some((r) => r.status === 'missing') ? 'missing' : results.some((r) => r.status === 'found') ? 'found' : results.some((r) => r.status === 'by hand') ? 'by hand' : 'n/a';
+    counts[status]++;
+    return { item, status, results };
+  });
+  lines.push(`  ${counts.found} found, ${counts.missing} missing, ${counts['by hand']} by hand, ${counts['n/a']} not applicable`);
+  for (const { item, status, results } of rows) {
+    lines.push('', `${item.n.padStart(3)}. ${item.title}  [${status}]`);
+    const tag = (r) => (per.length > 1 && r.prefix && r.prefix !== '.' ? `${r.prefix}: ` : '');
+    for (const r of results) {
+      if (r.evidence) lines.push(`    seen: ${tag(r)}${r.evidence}`);
+      if (r.note && r.status !== 'n/a') lines.push(`    note: ${tag(r)}${r.note}`);
+      else if (r.status === 'n/a' && per.length === 1) lines.push(`    note: ${r.note}`);
+    }
+    if (status !== 'n/a') lines.push(`    check: ${item.ask}`);
+  }
+  lines.push('', ...READINESS_FOOTER);
+  return lines;
+}

@@ -49,6 +49,16 @@ law), age at signup (COPPA) and a DMCA agent for uploads. Read the listed files 
 shows and what it can't (who the site is for, a Copyright Office filing, a dashboard setting), and say that it is
 engineering triage, not legal advice.
 
+## 3c. Launch readiness (only when asked)
+
+If the person asks whether the app is ready to launch, add `--readiness` (`npx tellsweep audit --readiness`, with
+`--compliance` too if they want the legal items). After the other sheets it prints R1 to R12: tests, e2e, CI,
+dependency updates, error tracking, a health check, account deletion, migrations, foreign-key indexes, staging,
+backups and load tests, each found, missing, by hand or not applicable, with the file that shows it. Copy that
+evidence into the report rather than working it out again. For "found", check it does the job (the tests cover
+sign-up and payments, the workflow runs them); for "by hand", say what to open (the database provider's backup
+settings, the uptime monitor) instead of guessing.
+
 ## 4. Report
 
 One section per item, in order. For each hole: file and line, what an attacker does (a request they could send), the

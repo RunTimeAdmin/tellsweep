@@ -44,6 +44,9 @@ Useful? A ⭐ on GitHub helps other people find it.
   Google (GDPR), session replay that records typing (California's wiretap law), marketing email with no unsubscribe
   link (CAN-SPAM), renewal terms by the checkout button, age at signup (COPPA) and a DMCA agent for uploads. Three
   are rules (`--preset compliance`); the rest are questions with files to read. Engineering triage, not legal advice.
+- **Operations readiness:** `tellsweep audit --readiness` adds a 12-item sheet of what should exist around the code:
+  tests, e2e, CI, dependency updates, error tracking, a health check, account deletion, migrations, foreign-key
+  indexes, staging, backups and load tests. Each comes back found, missing or by hand, with the file that shows it.
 
 That's 43 rules for repos, docs and agent files, 123 for sites (launch checks included), and 31 app security rules
 that run with `--preset security`. [docs/what-it-catches.md](docs/what-it-catches.md) has a line and an example for
@@ -61,6 +64,7 @@ npx tellsweep --preset agent       # only AI leftovers, agent and MCP settings (
 npx tellsweep --preset launch      # a website's pre-launch checklist (docs/launch.md)
 npx tellsweep --preset security    # an app security pass (docs/security.md)
 npx tellsweep audit --compliance   # the audit sheet plus six legal-risk items (docs/audit.md)
+npx tellsweep audit --readiness    # plus 12 operations items: tests, CI, error tracking, backups
 npx tellsweep audit                # that pass plus a 14-item audit checklist (docs/audit.md)
 npx tellsweep --explain emoji-log  # what one rule catches and how to fix it
 ```
@@ -87,7 +91,7 @@ Exit code 1 when a finding reaches the `--fail-on` level (P0 unless you say othe
 - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
   with:
     fetch-depth: 0      # changed-only compares the pull request with its base branch
-- uses: RunTimeAdmin/tellsweep@v0.26.0
+- uses: RunTimeAdmin/tellsweep@v0.27.0
   with:
     fail-on: P0         # P1 or P2 to be stricter, none to only annotate
     changed-only: true  # on pull requests, only the lines they change
@@ -104,7 +108,7 @@ staged:
 
 ```yaml
 - repo: https://github.com/RunTimeAdmin/tellsweep
-  rev: v0.26.0
+  rev: v0.27.0
   hooks:
     - id: tellsweep
 ```
