@@ -3,7 +3,8 @@
 // Offline and conservative: only top-level imports are read (an import inside a function or a try block is often
 // optional on purpose), a project with no manifest is skipped (in a repository of several projects, a folder with
 // no package.json of its own or above it), and anything that could be local passes. Files under a
-// templates/ folder are skipped: a generator's templates import what the project it creates will install.
+// templates/ folder are skipped: a generator's templates import what the project it creates will install, and so is
+// code inside a template literal.
 import { builtinModules } from 'node:module';
 import { project, NPM_MANIFEST, TS_CONFIG } from '../manifests.mjs';
 
@@ -16,7 +17,39 @@ const VIRTUAL = /^(?:@theme(?:-original|-init)?\/|@site\/|@generated\/|@temp\/|@
 const pkgOf = (spec) => (spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]);
 const NODE = new Set([...builtinModules, ...builtinModules.map((m) => m.split('/')[0]), 'bun', 'electron']);
 
-function jsImports(text) {
+/* the text with the inside of every template literal blanked (newlines kept), so code a file builds as a string,
+   such as a generator writing `import "forge-std/Test.sol";` into a Solidity test, isn't read as its own import.
+   Quotes and comments are followed so a backtick inside them doesn't open a template; an unclosed one blanks to the
+   end, which can only hide imports, never invent them. */
+function blankTemplates(text) {
+  let out = '', i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    if (c === '/' && text[i + 1] === '/') { const e = text.indexOf('\n', i); const end = e < 0 ? text.length : e; out += text.slice(i, end); i = end; continue; }
+    if (c === '/' && text[i + 1] === '*') { const e = text.indexOf('*/', i + 2); const end = e < 0 ? text.length : e + 2; out += text.slice(i, end); i = end; continue; }
+    if (c === "'" || c === '"') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== c && text[j] !== '\n') j += text[j] === '\\' ? 2 : 1;
+      out += text.slice(i, j + 1); i = j + 1; continue;
+    }
+    if (c === '`') {
+      let j = i + 1, depth = 0;
+      while (j < text.length) {
+        if (text[j] === '\\') { j += 2; continue; }
+        if (!depth && text[j] === '`') break;
+        if (text[j] === '$' && text[j + 1] === '{') { depth++; j += 2; continue; }
+        if (depth && text[j] === '}') depth--;
+        j++;
+      }
+      out += '`' + text.slice(i + 1, j).replace(/[^\n]/g, ' ') + (j < text.length ? '`' : ''); i = j + 1; continue;
+    }
+    out += c; i++;
+  }
+  return out;
+}
+
+function jsImports(raw) {
+  const text = blankTemplates(raw);
   const out = [];
   const add = (m, spec) => out.push({ at: m.index, spec, snippet: m[0].replace(/\s+/g, ' ').slice(0, 90) });
   for (const m of text.matchAll(/^(?:import|export)\b[^;'"`]*?\bfrom\s*(['"])([^'"\n]+)\1/gm)) add(m, m[2]);

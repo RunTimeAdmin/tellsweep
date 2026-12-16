@@ -70,6 +70,7 @@
         "enum": [
           "accesskey",
           "admin-route-no-auth",
+          "agent-backdoor",
           "agent-permission-bypass",
           "agent-remote-exec",
           "ai-default-indigo",
@@ -177,6 +178,7 @@
           "md-emoji-heading",
           "meta-refresh",
           "mixed-content",
+          "mojibake-text",
           "nested-cards",
           "nested-interactive",
           "new-tab-unannounced",
@@ -305,6 +307,7 @@
               "enum": [
                 "accesskey",
                 "admin-route-no-auth",
+                "agent-backdoor",
                 "agent-permission-bypass",
                 "agent-remote-exec",
                 "ai-default-indigo",
@@ -412,6 +415,7 @@
                 "md-emoji-heading",
                 "meta-refresh",
                 "mixed-content",
+                "mojibake-text",
                 "nested-cards",
                 "nested-interactive",
                 "new-tab-unannounced",

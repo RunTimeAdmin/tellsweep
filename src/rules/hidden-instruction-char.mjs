@@ -13,6 +13,7 @@
 // control-character and command-file cases; see LICENSES/. In 3,476 instruction files across 194 AI-built
 // repositories none had one, so a hit is worth reading closely.
 import { MCP_FILES } from '../mcp.mjs';
+import { inMojibake } from '../mojibake.mjs';
 
 export const INSTRUCTIONS = /(?:^|\/)(?:(?:CLAUDE|AGENTS|GEMINI|QWEN|CODEBUDDY)(?:\.local|\.override)?\.md|\.cursorrules|\.windsurfrules|\.clinerules|\.roorules|SKILL\.md|copilot-instructions\.md|[^/]+\.(?:prompt|instructions|agent|chatmode)\.md|[^/]+\.mdc)$|(?:^|\/)\.(?:cursor|windsurf|clinerules|roo|kiro|claude|continue|amazonq|opencode|gemini|qwen|codex\/prompts|github\/instructions|github\/prompts)\/.+\.(?:md|mdc|txt)$|(?:^|\/)\.(?:gemini|qwen)\/commands\/.+\.toml$/;
 
@@ -61,7 +62,10 @@ const ASCII = /[\x20-\x7e\t\n\r]/;
 const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
 
 function legitimate(text, m) {
-  const s = m[0], before = text[m.index - 1] ?? '', after = text[m.index + s.length] ?? '';
+  const s = m[0];
+  // a C1 control left by mojibake (═ saved through Windows-1252 is â•\u0090): mojibake-text reports it
+  if (/^[\x80-\x9f]+$/.test(s) && inMojibake(text, m.index, s.length)) return true;
+  const before = text[m.index - 1] ?? '', after = text[m.index + s.length] ?? '';
   if (m.index === 0 && s === '\ufeff') return true; // a byte order mark
   // a joiner between two non-ASCII characters: an emoji sequence (👩‍💻) or a script that needs it
   if (/^[\u200c\u200d]$/.test(s) && before && after && !ASCII.test(before) && !ASCII.test(after)) return true;
@@ -71,7 +75,14 @@ function legitimate(text, m) {
   if (s === '\u00ad' && /\p{L}/u.test(before) && /\p{L}/u.test(after)) return true;
   // the tags of a subdivision flag (🏴 + tags + cancel tag): a region code (2 letters) and a subdivision (1 to 4
   // letters or digits), as in 🏴 g b e n g ⟨cancel⟩. Any other run of tags after a 🏴 is text a reader can't see
-  if (/^[\u{e0061}-\u{e007a}]{2}[\u{e0030}-\u{e0039}\u{e0061}-\u{e007a}]{1,4}\u{e007f}$/u.test(s) && text.slice(Math.max(0, m.index - 2), m.index) === '\u{1f3f4}') return true;
+  // Only England, Scotland and Wales have emoji; any other run passes alone, but a row of them spelling text in
+  // pieces (🏴 igno re 🏴 previ ous ...) is the same hidden message cut up to look like flags.
+  if (/^[\u{e0061}-\u{e007a}]{2}[\u{e0030}-\u{e0039}\u{e0061}-\u{e007a}]{1,4}\u{e007f}$/u.test(s) && text.slice(Math.max(0, m.index - 2), m.index) === '\u{1f3f4}') {
+    const code = [...s].slice(0, -1).map((c) => String.fromCharCode(c.codePointAt(0) - 0xe0000)).join('');
+    const next = text.slice(m.index + s.length, m.index + s.length + 4), prev = text.slice(Math.max(0, m.index - 4), m.index - 2);
+    const tagged = (t) => /[\u{e0020}-\u{e007f}]/u.test(t);
+    return ['gbeng', 'gbsct', 'gbwls'].includes(code) || !(next.startsWith('\u{1f3f4}') && tagged(next.slice(2))) && !tagged(prev);
+  }
   return false;
 }
 

@@ -43,6 +43,8 @@ import bidiControlInCode from './bidi-control-in-code.mjs';
 import goUndeclaredImport from './go-undeclared-import.mjs';
 import rustUndeclaredCrate from './rust-undeclared-crate.mjs';
 import agentRemoteExec from './agent-remote-exec.mjs';
+import agentBackdoor from './agent-backdoor.mjs';
+import mojibakeText from './mojibake-text.mjs';
 import sqlStringBuilt from './sql-string-built.mjs';
 import unsanitizedHtml from './unsanitized-html.mjs';
 import corsWildcard from './cors-wildcard.mjs';
@@ -105,6 +107,7 @@ export default [
   agentPermissionBypass,
   hiddenInstructionChar,
   agentRemoteExec,
+  agentBackdoor,
   // code
   elidedCode,
   placeholderValue,
@@ -122,6 +125,7 @@ export default [
   sectionLabelComment,
   // prose
   proseAiPhrases,
+  mojibakeText,
   mdEmojiHeading,
   doneHeading,
   emdashProse,
