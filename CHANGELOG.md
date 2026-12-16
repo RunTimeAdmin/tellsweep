@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.26.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.26.0) - 2026-12-16
+
 - `tellsweep audit --compliance`: the audit sheet plus a six-item legal-risk checklist (C1 to C6): Google Fonts loaded
   from Google (GDPR), session replay recording inputs without consent (California's CIPA), marketing email without an
   unsubscribe link or postal address (CAN-SPAM), renewal terms not shown next to the checkout button (California's
