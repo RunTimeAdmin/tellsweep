@@ -10,6 +10,9 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- The release workflow no longer fails when CI has no npm credentials and the version is published by hand: it
+  waits up to 15 minutes for the hand publish, then attaches the tarball from npm to the GitHub Release.
+
 ## [0.29.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.29.0) - 2026-12-16
 
 ## [0.28.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.28.0) - 2026-12-16
