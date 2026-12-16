@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.25.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.25.0) - 2026-12-16
+
 - Tailwind classes: `transition-all`, `hover-scale` and `decorative-pulse` now read class lists too, not only CSS.
   `transition-all` is the utility of that name (once a file); `hover-scale` is `hover:scale-105`, `hover:scale-[1.02]`
   or `hover:-translate-y-1` on something that isn't a button (`group-hover:` zooms are left alone); `decorative-pulse`
