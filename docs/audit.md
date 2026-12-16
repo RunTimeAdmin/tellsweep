@@ -74,6 +74,40 @@ nothing. On 80 repositories of [the AI sample](ai-sample.md) it fires 22 times i
 servers (a stylesheet `@import`, a link or preconnect, or a script that adds one). Neither sample has a replay tool with
 masking off or a marketing email template, so those two rules are measured only by their tests so far.
 
+## Readiness checklist
+
+`tellsweep audit --readiness` prints a third sheet: the operations half of a launch review. The security and
+compliance sheets ask whether the code does something dangerous; this one asks whether the things around the code
+exist at all. Each item is a presence check over the whole project, with the file that shows it, and comes back
+`found`, `missing`, `by hand` (the answer lives in a dashboard, not the repository) or `n/a` (a library has no
+account deletion to check). It reads dot folders the scan skips, since `.github/workflows` and `.github/dependabot.yml`
+are where CI and dependency updates live. It adds no rules and changes no exit code.
+
+| Item | Found when the files show | Missing means |
+|---|---|---|
+| R1. Unit and integration tests | Test files: `*.test.*`, `*_test.*`, `test_*.py`, `*_spec.rb`, `tests/` | No test code at all; a `package.json` still holding npm's placeholder test script is named |
+| R2. End-to-end tests | A Playwright, Cypress or WebdriverIO config, an `e2e/` folder, `*.cy.*` files | A site with pages and no browser tests. `n/a` without pages |
+| R3. CI pipeline | GitHub Actions, GitLab CI, CircleCI, Azure Pipelines, Jenkins, Bitbucket and others; whether a workflow runs a test command | No CI file. A workflow that only deploys is `found` with a note |
+| R4. Dependency updates and scanning | Dependabot or Renovate config, or an audit step in CI (`npm audit`, osv-scanner, Snyk, pip-audit, Trivy and the like) | Neither. A `package.json` with no lockfile beside it is named either way |
+| R5. Error tracking | An error tracker in a manifest (`@sentry/node`, `sentry-sdk`, Bugsnag, Rollbar, Honeybadger, Datadog, New Relic, OpenTelemetry) or its init call | An app with none. A name in a comment or a string does not count |
+| R6. Health check | A `/health`, `/healthz` or `/status` route, or a health check in a Dockerfile, compose file, Kubernetes manifest, `fly.toml` or `render.yaml` | A server with neither. `n/a` for a static site |
+| R7. Account deletion | A delete-account route or call (`auth.admin.deleteUser`, `deleteAccount`, `DELETE FROM users`, a "Delete my account" button) | Sign-up and nothing that deletes a user. Apple requires in-app deletion for apps with sign-up |
+| R8. Database migrations and rollback | A migrations folder (Supabase, Prisma, Knex, Alembic, Rails, Laravel, Drizzle); how many have a down step | A SQL database client or `schema.prisma` with no migrations. MongoDB alone is `n/a` |
+| R9. Indexes on foreign keys | Every foreign key in the SQL migrations and Prisma schema has an index, unique or primary key that starts with it | The keys without one, listed. Postgres does not index a foreign key on its own |
+| R10. A second environment | `.env.staging`, a staging or preview deploy in CI, `vercel.json` or `netlify.toml` (preview deploys) | Never `missing`: a host's branch deploys often leave no file, so it is `by hand` |
+| R11. Backups and disaster recovery | Never `found`: backup schedules live in the database provider's settings | Always `by hand` when there is a database |
+| R12. Load testing | k6, Artillery, Locust or autocannon scripts | `by hand` |
+
+"found" means the files show it, not that it works: a test suite can be empty and an alert can go to nobody.
+
+On the first 60 repositories of [the AI sample](ai-sample.md) (the account deletion, error tracking and index results checked by hand, the rest spot-checked): 34 have no test files, 38
+no CI, 50 no dependency updates or audit step, 40 of 44 apps no error tracker, 11 of 15 apps with sign-up no way to
+delete an account, 12 of 20 with a SQL database no migrations (4 of them Prisma with `db push`), and 11 of the 12 with
+SQL migrations or a Prisma schema have foreign keys with no index (from 2 to 73). Tuning took out a service worker's
+`register()` and a Blender add-on's taken as sign-ups, `connectedUsers.delete()` taken as account deletion, agent
+spec folders and `__init__.py` taken as tests, `/health` in scripts, and trackers named only in a lockfile, a comment
+or a scanner's own patterns.
+
 ## Hand it to a coding agent
 
 The items marked "not checked" are where a coding agent earns its keep, because it can read the handlers the sheet

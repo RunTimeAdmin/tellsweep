@@ -519,6 +519,25 @@ test('tellsweep audit --compliance: the compliance rules and the six-item sheet;
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('tellsweep audit --readiness: the operations sheet, reading dot folders the scan skips', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-readiness-'));
+  try {
+    mkdirSync(join(dir, '.github', 'workflows'), { recursive: true });
+    writeFileSync(join(dir, '.github', 'workflows', 'ci.yml'), 'jobs:\n  t:\n    steps:\n      - run: npm test\n');
+    writeFileSync(join(dir, 'package.json'), '{ "dependencies": { "express": "^4" } }\n');
+    writeFileSync(join(dir, 'server.js'), "app.get('/health', (req, res) => res.send('ok'));\n");
+    let r = spawnSync(process.execPath, [cli, 'audit', dir], { encoding: 'utf8' });
+    assert.doesNotMatch(r.stdout, /Readiness checklist/); // off without the flag
+    r = spawnSync(process.execPath, [cli, 'audit', '--readiness', dir], { encoding: 'utf8' });
+    assert.match(r.stdout, /Audit checklist[\s\S]*Readiness checklist[\s\S]*R3\. CI pipeline  \[found\]\n\s+seen: tests run in \.github\/workflows\/ci\.yml/);
+    assert.match(r.stdout, /R6\. Health check[^\n]*\[found\]\n\s+seen: server\.js/);
+    assert.match(r.stdout, /R1\. Unit and integration tests  \[missing\]/);
+    r = spawnSync(process.execPath, [cli, '--readiness', dir], { encoding: 'utf8' });
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /--readiness goes with tellsweep audit/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('tellsweep audit: says which languages a clean item\'s rules never read', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tellsweep-audit-go-'));
   try {
