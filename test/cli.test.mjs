@@ -563,3 +563,16 @@ test('one finding repeated across many files is printed twice, then counted', { 
   const json = JSON.parse(run(dir, '--preset', 'agent', '--fail-on', 'none', '--format', 'json').stdout);
   assert.equal(json[0].findings.filter((f) => f.id === 'agent-permission-bypass').length, 7);
 });
+
+test('code copied in from elsewhere (vendor/, third_party/) is not read', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-vendor-'));
+  try {
+    for (const p of ['vendor/wgpu-hal/src/gles.rs', 'third_party/zlib/notes.md', 'src/lib/vendor/x.md', 'notes.md']) {
+      mkdirSync(dirname(join(dir, p)), { recursive: true });
+      writeFileSync(join(dir, p), 'Hope this helps!\n');
+    }
+    writeFileSync(join(dir, 'vendor.md'), 'Hope this helps!\n'); // a file named vendor is still read
+    const r = spawnSync(process.execPath, [cli, dir, '--json'], { encoding: 'utf8' });
+    assert.deepEqual(JSON.parse(r.stdout)[0].findings.map((f) => f.file).sort(), ['notes.md', 'vendor.md']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

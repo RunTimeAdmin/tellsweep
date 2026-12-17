@@ -7,6 +7,8 @@ const EXT = '(?:[cm]?[jt]sx?|py|go|rs|rb|php|java|vue|svelte|css|scss|html?|json
 // usually a script that makes backups (redis-backup.js, jetpack-backup.php).
 const BACKUP = new RegExp(String.raw`(?:^|\/)[^/]+(?:\.(?:bak|backup|orig)(?:\.[\w-]+)?|\.backup\.${EXT}|[._-]bak\.${EXT})$`, 'i');
 const FIXTURE = /(?:^|\/)(?:tests?|__tests__|spec|fixtures?|testdata|golden)\//i;
+// cargo package keeps the manifest as written in Cargo.toml.orig, next to the one it rewrites, in every published crate
+const CARGO_ORIG = /(?:^|\/)Cargo\.toml\.orig$/;
 
 export default {
   id: 'backup-file',
@@ -19,5 +21,5 @@ export default {
   files: BACKUP,
   dotfiles: true,
   pathOnly: true,
-  check: (file) => FIXTURE.test(file.path) ? [] : [{ at: null, snippet: file.path }],
+  check: (file) => FIXTURE.test(file.path) || CARGO_ORIG.test(file.path) ? [] : [{ at: null, snippet: file.path }],
 };
