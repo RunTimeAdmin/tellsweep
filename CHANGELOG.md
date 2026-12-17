@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.30.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.30.0) - 2026-12-17
+
 - New `ascii-banner-comment` (P2): four or more section banners of dashes or equals signs in one file
   (`// ---- Helpers ----`, `# === CONFIG ===`). In 42 of 200 AI-built repos and 1 of 34 pre-2022 human ones; a few
   banners stay fine. From the decorative-separator entry of antislop's code-comment skill (MIT).
