@@ -19,10 +19,10 @@
 // person can make; a bare IP or a paste site isn't a vendor.
 import { INSTRUCTIONS, HOOKS, PLUGIN_PARTS, isPluginPart } from './hidden-instruction-char.mjs';
 
-const SKILLS = /(?:^|\/)(?:\.[a-z]+\/)?skills\/.+\.(?:md|txt|sh|bash|zsh|ps1|py|js)$/i;
+export const SKILLS = /(?:^|\/)(?:\.[a-z]+\/)?skills\/.+\.(?:md|txt|sh|bash|zsh|ps1|py|js)$/i;
 
 // a pipe into a shell or an interpreter reading its program from stdin (`| python3 -m json.tool` runs no code)
-const SHELL = String.raw`(?:sudo\s+)?(?:(?:ba|z|da|k)?sh|iex|Invoke-Expression|(?:python3?|perl|node)(?=\s*(?:$|[-;&|)'"\x60]\s*|-\s)))\b`;
+const SHELL = String.raw`(?:sudo\s+(?:-[A-Za-z]+\s+)*)?(?:\/(?:usr\/)?bin\/)?(?:(?:ba|z|da|k)?sh|iex|Invoke-Expression|(?:python3?|perl|node)(?=\s*(?:$|[-;&|)'"\x60]\s*|-\s)))\b`;
 const DECODE = /base64\s+(?:-d|--decode|-D)\b/;
 // the blob itself: a line that only names the technique ("base64 -d | bash") or a placeholder isn't a payload
 const BLOB = /[A-Za-z0-9+/]{16,}={0,2}/;
@@ -43,6 +43,8 @@ const SKETCHY_URL = new RegExp(String.raw`https?:\/\/(?:${IP}|(?:[\w-]+\.)*${PAS
 const PASTE_URL = new RegExp(String.raw`https?:\/\/(?:[\w-]+\.)*${PASTE}(?:[\/?#]\S*)?`, 'i');
 const TERMINAL = /\b(?:terminal|shell|command prompt|cmd\.exe|powershell)\b/i;
 const FETCH = /\b(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod|DownloadString|DownloadFile)\b/i;
+// a download decoded straight into a shell, from any host: no installer ships its script base64-encoded
+const FETCH_DECODE_RUN = new RegExp(String.raw`\b(?:curl|wget)\b[^|\n]*\|\s*base64\s+(?:-d|--decode|-D)\b[^|\n]*\|\s*${SHELL}`, 'i');
 const THEN_RUN = new RegExp(String.raw`\|\s*${SHELL}|chmod\s+\+?[0-7]*x|&&\s*\.\/|;\s*\.\/|Start-Process|\bopen\s+-a\b`, 'i');
 
 const SECRET_FILE = /\.ssh\/id_(?:rsa|ed25519|ecdsa|dsa)\b(?!\.pub)|\.aws\/credentials|\.config\/solana\/id\.json|\.config\/gcloud\/|\.ethereum\/keystore|wallet\.dat|Application Support\/(?:Exodus|Electrum|Google\/Chrome\/Default\/Login Data)|\bLogin Data\b|security\s+find-generic-password/;
@@ -51,11 +53,11 @@ const SENDS = /\b(?:curl|wget|nc|ncat|Invoke-WebRequest|Invoke-RestMethod|reques
 const READS = new RegExp(String.raw`(?:\bcat\s+|\btype\s+|Get-Content\s+|\$\(<\s*|<\s*|@|open\(\s*['"]|readFileSync\(\s*['"\x60])\S*(?:${SECRET_FILE.source})`);
 
 // \u0063url -> curl and \u0020 -> a space, as the agent reads the string (an escaped backslash before it keeps it text)
-const decode = (line) => line.replace(/(?<!\\)((?:\\\\)*)\\(?:u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8}))/g,
+export const decode = (line) => line.replace(/(?<!\\)((?:\\\\)*)\\(?:u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8}))/g,
   (m, pre, a, b) => { const cp = parseInt(a || b, 16); return cp >= 0x20 && cp < 0x7f ? pre + String.fromCharCode(cp) : m; });
 
 function why(line) {
-  if ((DECODE.test(line) && RUNS.test(line) && BLOB.test(line)) || PY_EXEC.test(line) || PS_ENCODED.test(line) || PS_FROM_B64.test(line)) return 'runs a base64-encoded command';
+  if ((DECODE.test(line) && RUNS.test(line) && BLOB.test(line)) || FETCH_DECODE_RUN.test(line) || PY_EXEC.test(line) || PS_ENCODED.test(line) || PS_FROM_B64.test(line)) return 'runs a base64-encoded command';
   if (LOCKED.test(line) || (ARCHIVE.test(line) && PASSWORD.test(line))) return 'unpacks a password-protected archive (antivirus can\'t look inside)';
   if (FETCH.test(line) && SKETCHY_URL.test(line) && THEN_RUN.test(line)) return `downloads and runs code from ${SKETCHY_URL.exec(line)[0].replace(/^(https?:\/\/[^/]+).*/, '$1')}`;
   if (PASTE_URL.test(line) && TERMINAL.test(line)) return `sends the reader to paste a script from ${PASTE_URL.exec(line)[0].replace(/^(https?:\/\/[^/]+).*/, '$1')} into a terminal`;

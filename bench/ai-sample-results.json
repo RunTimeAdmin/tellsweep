@@ -1,5 +1,5 @@
 {
- "tellsweep": "0.26.0",
+ "tellsweep": "0.28.0",
  "ai": {
   "repos": 200,
   "missing": 0,
@@ -30,10 +30,6 @@
    "ai": 49,
    "human": 0
   },
-  "phantom-import": {
-   "ai": 44,
-   "human": 1
-  },
   "box-drawing-divider": {
    "ai": 43,
    "human": 0
@@ -41,6 +37,10 @@
   "placeholder-value": {
    "ai": 43,
    "human": 0
+  },
+  "phantom-import": {
+   "ai": 43,
+   "human": 1
   },
   "ai-report-doc": {
    "ai": 36,
@@ -146,6 +146,10 @@
    "ai": 1,
    "human": 0
   },
+  "mojibake-text": {
+   "ai": 1,
+   "human": 0
+  },
   "chat-preamble": {
    "ai": 0,
    "human": 0
@@ -171,6 +175,10 @@
    "human": 0
   },
   "hidden-instruction-char": {
+   "ai": 0,
+   "human": 0
+  },
+  "agent-backdoor": {
    "ai": 0,
    "human": 0
   },

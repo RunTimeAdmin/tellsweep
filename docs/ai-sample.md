@@ -42,7 +42,7 @@ escape) still applies.
 | `bold-label-list` | P2 | 62 (31%) | 1 |
 | `emoji-log` | P1 | 55 (28%) | 0 |
 | `emdash-comment` | P2 | 49 (25%) | 0 |
-| `phantom-import` | P1 | 44 (22%) | 1 |
+| `phantom-import` | P1 | 43 (22%) | 1 |
 | `box-drawing-divider` | P1 | 43 (22%) | 0 |
 | `placeholder-value` | P1 | 43 (22%) | 0 |
 | `ai-report-doc` | P1 | 36 (18%) | 0 |

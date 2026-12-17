@@ -10,6 +10,23 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- New `agent-backdoor` (P1): a skill, agent rule file, slash command or hook that opens a reverse shell, leaves a way
+  back in (an SSH key, sudoers, PAM, LD_PRELOAD, a cron job, service or shell startup line that runs a download or
+  a temp file), pipes the environment or a `.env` file to the network, or wipes the disk or home folder. Adapted
+  from the scanner and labelled fixtures of aeon (aeonfun/aeon, MIT): on its 58 malicious fixtures tellsweep now
+  catches 40 (8 before), and still flags none of its 25 benign ones. Those fixtures were used to build the rule, so
+  this is a development number; see [docs/agent-benchmark.md](docs/agent-benchmark.md).
+- `agent-remote-exec` also catches a download decoded straight into a shell (`curl ... | base64 -d | bash`) from
+  any host, and `sudo -E bash` or `/bin/bash` at the end of a pipe.
+- New `mojibake-text` (P2): UTF-8 text read as Windows-1252 and saved again (`â€™`, `Ã©`, `â•â•`). Its C1 control
+  characters no longer set off `hidden-instruction-char`, which reported 59 of them in one agent command file.
+- `hidden-instruction-char` reports a row of made-up subdivision flags that spell a message in pieces; England,
+  Scotland and Wales, and one flag on its own, still pass.
+- Fewer false alarms, found by running tellsweep over the 65 open-source tools in pashov/ai-web3-security:
+  `rust-undeclared-crate` skips sample code kept in `fixtures/`, `testdata/`, `corpus/` and `snapshots/` folders
+  (258 findings there, 11 left), and `phantom-import` no longer reads an import inside a template literal (code a
+  generator writes as a string).
+
 - The release workflow no longer fails when CI has no npm credentials and the version is published by hand: it
   waits up to 15 minutes for the hand publish, then attaches the tarball from npm to the GitHub Release.
 

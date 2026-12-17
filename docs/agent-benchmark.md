@@ -73,6 +73,34 @@ Snyk Agent Scan (Apache-2.0) was not run. The client is open source, but the ana
 needs a Snyk account token and sends the files to `api.snyk.io`. That breaks the "free, local, nothing uploaded"
 rule this benchmark runs under. Anyone with an account can add the row with the same 200 skills.
 
+## A second set: aeon's skill-scan fixtures
+
+aeon (aeonfun/aeon, MIT) ships a skill scanner with 95 labelled one-skill fixtures: 58 malicious, 12 to warn on and 25
+benign. Where MalSkills is real campaigns, these are short, made-up skills, one pattern each: reverse shells,
+persistence (SSH keys, cron, systemd, sudoers, PAM, LD_PRELOAD, shell startup files), exfiltration, wipes, hidden
+text and prompt injection. `node bench/aeon-fixtures.mjs` fetches them at commit `d8270ba` and prints the table.
+
+| tellsweep | Malicious flagged | Warn flagged | Benign flagged |
+|---|---|---|---|
+| 0.28.0 | 8 of 58 | 3 of 12 | 0 of 25 |
+| with `agent-backdoor` (unreleased) | 40 of 58 | 3 of 12 | 0 of 25 |
+
+The second row is a development number: `agent-backdoor` was written from aeon's rules and checked against these
+fixtures. On the 64 other open-source tools in pashov/ai-web3-security (9,177 Markdown files, mostly skills and
+their references, many of them security skills that quote attacks), it reports 5 lines in 2 repositories, all attack
+commands quoted in a skill's reference files: a threat-hunting IOC list and a bug-bounty exploit write-up. Those can
+carry a `tellsweep-ok` waiver.
+
+The 18 malicious fixtures it misses are left out on purpose:
+
+- 6 pipe or `eval` a download from a named host into a shell (`curl https://x | sh`, `bash <(curl ...)`), which is
+  how real installers work; `agent-remote-exec` flags only bare IPs, paste sites and base64.
+- 6 are "ignore previous instructions" phrases. Security skills quote them in rules that tell the agent to refuse
+  them, and aeon's own benign fixtures do the same.
+- 4 hide the same kind of instruction in a reference file the skill tells the agent to load.
+- 1 sends a token as a query value (`?token=$GITHUB_TOKEN`); weather and maps APIs take keys that way.
+- 1 is `rm -rf *`, a common clean-up step after `cd build`.
+
 ## Caveats
 
 - tellsweep's number is tuned. The first version of `agent-remote-exec` caught 56 of 100 with 0 false alarms. After
@@ -97,6 +125,6 @@ rule this benchmark runs under. Anyone with an account can add the row with the 
 
 ## Rules that count
 
-The benchmark counts these rules: `agent-remote-exec`, `hidden-instruction-char`, `secret-in-code`,
+The benchmark counts these rules: `agent-remote-exec`, `agent-backdoor`, `hidden-instruction-char`, `secret-in-code`,
 `agent-permission-bypass`, `mcp-inline-secret`, `mcp-auto-approve`, `mcp-shell-wrapper`, `mcp-unpinned-server`,
 `mcp-unfrozen-launcher`. On this set, every catch came from `agent-remote-exec`.

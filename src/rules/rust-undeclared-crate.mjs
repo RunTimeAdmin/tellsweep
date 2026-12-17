@@ -5,7 +5,10 @@
 // What's left has to be a dependency, a dev- or build-dependency, a target-specific one, or a workspace dependency,
 // by its key (a renamed dependency is used under its key, with - read as _). P2: macros and build scripts can bring
 // names in that a file can't see. A .rs file with no Cargo.toml above it is not read, and neither is cargo's target/
-// folder (build scripts write code there that uses their own crates).
+// folder (build scripts write code there that uses their own crates), nor sample code kept as data in a fixtures,
+// testdata, corpus or snapshots folder: an analyser's test inputs and a fuzzer's corpus are .rs files that no crate
+// builds, even inside a workspace.
+const SAMPLES = /(?:^|\/)(?:fixtures?|__fixtures__|testdata|test-data|corpus|corpora|snapshots)\//i;
 const RS = /\.rs$/i;
 const CARGO = /(?:^|\/)Cargo\.toml$/;
 const BUILTIN = new Set(['std', 'core', 'alloc', 'proc_macro', 'test', 'crate', 'self', 'super']);
@@ -109,7 +112,7 @@ export default {
   fix: 'Check the crate is real and the one you meant (crates.io shows who publishes it), then add it with cargo add; otherwise remove the line.',
   files: new RegExp(`${RS.source}|${CARGO.source}`, 'i'),
   check(file, ctx = { files: [file] }) {
-    if (!RS.test(file.path) || /(?:^|\/)target\//.test(file.path)) return []; // cargo's build output, committed by mistake
+    if (!RS.test(file.path) || /(?:^|\/)target\//.test(file.path) || SAMPLES.test(file.path)) return []; // cargo's build output, committed by mistake
     const { list, local, members } = crates(ctx);
     const crate = list.filter((c) => !c.dir || file.path.startsWith(c.dir + '/')).sort((a, b) => b.dir.length - a.dir.length)[0];
     if (!crate) return [];
