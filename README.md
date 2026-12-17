@@ -48,7 +48,7 @@ Useful? A ⭐ on GitHub helps other people find it.
   tests, e2e, CI, dependency updates, error tracking, a health check, account deletion, migrations, foreign-key
   indexes, staging, backups and load tests. Each comes back found, missing or by hand, with the file that shows it.
 
-That's 46 rules for repos, docs and agent files, 123 for sites (launch checks included), and 31 app security rules
+That's 47 rules for repos, docs and agent files, 123 for sites (launch checks included), and 31 app security rules
 that run with `--preset security`. [docs/what-it-catches.md](docs/what-it-catches.md) has a line and an example for
 each; [docs/rules.md](docs/rules.md) is the full index. It is not an AI detector (no probability scores, only findings
 you can check), and the security preset is a first pass, not an audit. No dependencies, Node 22 or later, and it

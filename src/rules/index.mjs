@@ -17,6 +17,7 @@ import pyUndeclaredImport from './py-undeclared-import.mjs';
 import committedEnvFile from './committed-env-file.mjs';
 import promptEchoComment from './prompt-echo-comment.mjs';
 import boxDrawingDivider from './box-drawing-divider.mjs';
+import asciiBannerComment from './ascii-banner-comment.mjs';
 import emojiLog from './emoji-log.mjs';
 import localPathLeak from './local-path-leak.mjs';
 import hedgingComment from './hedging-comment.mjs';
@@ -93,6 +94,7 @@ export default [
   publicEnvSecret,
   promptEchoComment,
   boxDrawingDivider,
+  asciiBannerComment,
   emojiLog,
   localPathLeak,
   backupFile,

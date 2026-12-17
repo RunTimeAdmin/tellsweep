@@ -66,6 +66,10 @@ const isLink = (p) => { try { return lstatSync(p).isSymbolicLink(); } catch { re
    taken to be generated and skipped quietly. --max-file-size <MB> sets both. */
 const SITE_MAX = 2 << 20, CODE_MAX = 1 << 20;
 
+/* a folder of someone else's code, copied in (cargo vendor, Go modules, Composer, a jQuery plugin): what it holds
+   was not written in this project, so it is not read. .tellsweepignore can't bring it back; check it upstream. */
+const VENDORED = /^(?:vendor|vendored|third[_-]party)$/i;
+
 function targetFiles(target, staged, maxBytes) {
   const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..');
   // disk: the path read, kept for --fix to write back to (as bytes for a name that is not UTF-8, which the shown
@@ -92,7 +96,7 @@ function targetFiles(target, staged, maxBytes) {
       // a link is never followed: it can point outside the folder (or loop back into it), and a link inside the
       // folder points at a file the walk reads anyway
       if (st.isSymbolicLink()) continue;
-      if (st.isDirectory()) { walk(p, dot, rel); continue; }
+      if (st.isDirectory()) { if (!VENDORED.test(name)) walk(p, dot, rel); continue; }
       if (!dot) list.tree.push({ path: rel, size: st.size, tracked: !committed || committed.has(rel) });
       if (!dot && isSiteFile(rel)) {
         if (st.size > (maxBytes ?? SITE_MAX)) list.skipped.push({ path: rel, size: st.size });

@@ -10,6 +10,16 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- New `ascii-banner-comment` (P2): four or more section banners of dashes or equals signs in one file
+  (`// ---- Helpers ----`, `# === CONFIG ===`). In 42 of 200 AI-built repos and 1 of 34 pre-2022 human ones; a few
+  banners stay fine. From the decorative-separator entry of antislop's code-comment skill (MIT).
+- `prose-ai-phrases` adds "genuinely", "deep dive", "the landscape", "lean into", "actually matters", "Why does this
+  matter?" and "experts say": none in the human corpus, 2 to 20 AI-built repos each (stop-slop and antislop, MIT).
+- Folders of copied-in code (`vendor/`, `vendored/`, `third_party/`) are no longer read. A vendored Rust crate
+  in craft-anything gave 66 of its 87 findings.
+- `rust-undeclared-crate` reads `extern crate x as y;`: `y` no longer counts as an undeclared crate.
+- `backup-file` leaves `Cargo.toml.orig` alone: `cargo package` writes it into every published crate.
+
 ## [0.29.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.29.0) - 2026-12-17
 
 - New `agent-backdoor` (P1): a skill, agent rule file, slash command or hook that opens a reverse shell, leaves a way
