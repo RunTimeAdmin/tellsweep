@@ -22,7 +22,32 @@ const VALUE = [
 const CONFIG = /\.(?:json|ya?ml|toml|ini|cfg|conf|env|properties)$|(?:^|\/)\.env$/i;
 const EXAMPLE_PATH = /(?:^|\/)(?:examples?|samples?|templates?|tests?|__tests__|spec|fixtures?|mocks?|docs?)\/|\.(?:example|sample|template|dist|tpl)(?:\.|$)|[._-](?:test|spec|example|sample)\.[\w]+$/i;
 // quoted strings in code; `key = value` and `key: value` lines in config
-const STRING = /(["'`])((?:(?!\1)[^\\\n]|\\.){3,200})\1/g;
+// (up to 2,000 characters, so that a long message holding a quoted "<your id>" is read as one string)
+const STRING = /(["'`])((?:(?!\1)[^\\\n]|\\.){3,2000})\1/g;
+const LITERAL = /^\s*(["'`])(?:(?!\1)[^\\\n]|\\.)*\1/;
+// A placeholder in a list of three or more strings, next to another placeholder, is a deny list: the values a secret
+// scanner or a redactor treats as not real ('YOUR_PASSWORD', 'CHANGEME', 'CHANGE_ME'). gstack's had 6. One
+// placeholder among ordinary arguments (connect("YOUR_API_KEY", "us-east-1", "prod")) is still reported.
+const unquote = (lit) => lit.trim().slice(1, -1).trim();
+function inDenyList(text, at, length) {
+  const items = [];
+  for (let i = at + length; items.length < 40;) { // forwards
+    const m = /^\s*,\s*/.exec(text.slice(i, i + 400)); if (!m) break;
+    const lit = LITERAL.exec(text.slice(i + m[0].length, i + m[0].length + 2100)); if (!lit) break;
+    items.push(unquote(lit[0])); i += m[0].length + lit[0].length;
+  }
+  for (let i = at; items.length < 80;) { // backwards: the text before ends in a string and a comma
+    const m = /(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1\s*,\s*$/.exec(text.slice(Math.max(0, i - 2100), i)); if (!m) break;
+    items.push(m[2].trim()); i -= m[0].length;
+  }
+  return items.length >= 2 && items.some((v) => VALUE.some((re) => re.test(v)));
+}
+// a quoted value in a comment that is a sentence, not a line of code ("docs are full of "Bearer <token>"")
+function inProseComment(text, at) {
+  const a = text.lastIndexOf('\n', at - 1) + 1;
+  const m = /^\s*(?:\/\/+|#+|\*)\s*/.exec(text.slice(a, at));
+  return Boolean(m) && !/[=:]/.test(text.slice(a + m[0].length, at));
+}
 const SETTING = /^[ \t]*(?:export[ \t]+)?["']?[\w.-]+["']?[ \t]*[:=][ \t]*["']?([^"'#\n]{3,200}?)["']?,?[ \t]*(?:#.*)?$/gm;
 
 // A line inside a doc comment (OkHttp's KDoc: " * | `http://username:password@host/` |") shows a value's shape. A
@@ -41,7 +66,7 @@ export default {
     const out = [], config = CONFIG.test(file.path);
     for (const m of file.text.matchAll(config ? SETTING : STRING)) {
       const value = (config ? m[1] : m[2]).trim();
-      if (!config && inDocComment(file.text, m.index)) continue;
+      if (!config && (inDocComment(file.text, m.index) || inDenyList(file.text, m.index, m[0].length) || inProseComment(file.text, m.index))) continue;
       if (VALUE.some((re) => re.test(value))) out.push({ at: m.index, snippet: m[0].trim() });
     }
     return out;

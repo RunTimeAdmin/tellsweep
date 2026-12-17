@@ -545,6 +545,11 @@ test('secret-in-code', () => {
   has('id_rsa.txt', '-----BEGIN ' + 'OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmU=\n', 'secret-in-code');
   hasNot('README.md', 'Set AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE as in the AWS docs.', 'secret-in-code');
   hasNot('config.js', 'const key = "sk-proj-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";', 'secret-in-code');
+  // keys typed by hand for a redaction test (garrytan/gstack test/redact-engine.test.ts)
+  hasNot('test/redact.test.ts', 'const k = "key = AKIA1234567890ABCDEF";', 'secret-in-code');
+  hasNot('test/redact.test.ts', 'const k = "sk-proj-Ab12_Cd34-Ef56Gh78Ij90Kl12Mn34Op56Qr78St90Uv";', 'secret-in-code');
+  hasNot('test/redact.test.ts', 'const k = "sk-admin-AAAA_BBBB-CCCC_DDDD-EEEE_FFFF-GGGG_HHHH1234";', 'secret-in-code');
+  has('app.ts', `const k = "AKIA${'Q7XJ2MRT4WZK9PLB'}";`, 'secret-in-code'); // built here so tellsweep's own run stays clean
   hasNot('config.js', 'const key = process.env.ANTHROPIC_API_KEY;', 'secret-in-code');
   // sample private keys: test fixtures, Markdown docs, doc comments (OkHttp 4.9)
   const pem = '-----BEGIN ' + 'RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0t\n';
@@ -571,6 +576,27 @@ test('placeholder-value', () => {
   hasNot('src/api.js', 'const label = "Your API key";', 'placeholder-value');
   hasNot('src/api.js', 'const key = process.env.API_KEY ?? "";', 'placeholder-value');
   hasNot('src/HttpUrl.kt', '   * | `"http://username:password@host/"` | `"username"` |\n', 'placeholder-value'); // a doc comment (OkHttp)
+});
+
+test('false positives found in garrytan/gstack', () => {
+  // a style guide's own list of words to avoid, and words in quotes, are named rather than used
+  hasNot('docs/craft.md', '- No buzzwords: elevate, seamless, effortless, supercharge, streamline, revolutionize, unlock, empower, unleash.\n', 'prose-ai-phrases');
+  hasNot('docs/copy.md', 'Avoid "seamless", "supercharge" and "unleash": words that describe nothing.\n', 'prose-ai-phrases');
+  has('README.md', 'Our seamless platform will supercharge your team and unleash growth.\n', 'prose-ai-phrases');
+  has('README.md', 'We help you elevate, supercharge and unleash your workflow.\n', 'prose-ai-phrases'); // three in a sentence
+  hasNot('model-overlays/gpt.md', '**No preamble.** Skip "Great question!", "Let me help with that", and restating the request.\n', 'chat-signoff');
+  has('notes.md', 'Great question! The answer is below.\n', 'chat-signoff');
+  // a secret scanner's deny list of placeholder values
+  hasNot('bin/secret-scan.py', "words = {'PASSWORD', 'PASS', 'YOUR_PASSWORD', 'DB_PASSWORD',\n  'CHANGEME', 'CHANGE_ME'}\n", 'placeholder-value');
+  hasNot('lib/redact.ts', 'const W = [\n  "PASS",\n  "YOUR_PASSWORD",\n  "CHANGEME",\n];\n', 'placeholder-value');
+  has('src/db.ts', 'connect("YOUR_API_KEY", "us-east-1", "prod");\n', 'placeholder-value'); // one placeholder among arguments
+  hasNot('lib/redact.ts', '// docs and examples are full of "Bearer <token>", so\nconst x = 1;\n', 'placeholder-value');
+  hasNot('lib/codes.ts', "fix: 'read it from get({ id: \"<your own jam id>\" }) and pass it',\n", 'placeholder-value');
+  // a lint fixture imports what it needs to fail on
+  const pkg = [{ path: 'package.json', text: JSON.stringify({ name: 'app', dependencies: { react: '1' }, overrides: { 'adm-zip': '^0.6.1' } }) }];
+  hasNot('test/fixtures/design-lint/tailwind-fail/Hero.tsx', 'import Link from "next/link";\n', 'phantom-import', pkg);
+  const pinned = lintFiles([{ path: 'test/zip.test.ts', text: 'import AdmZip from "adm-zip";\n' }, ...pkg]).find((f) => f.id === 'phantom-import');
+  assert.match(pinned.snippet, /only pinned in overrides/);
 });
 
 test('phantom-import', () => {

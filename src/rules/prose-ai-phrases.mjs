@@ -11,7 +11,7 @@
 // The last run of HUMANIZER comes from stop-slop's phrase lists (MIT: "here's why", "the truth is,", "Full stop.",
 // "this matters because") and SlopMonster's vocabulary (MIT: "supercharge", "next-level", "synergy", "bespoke"),
 // checked the same way; "more than just" and "it turns out" were left out because human docs use them.
-import { PROSE, proseOf, hits } from '../text.mjs';
+import { PROSE, proseOf, hits, quoted, dropWordLists } from '../text.mjs';
 import { SLOP } from '../site.mjs';
 
 const CLICHE = /\bin today['’]?s (?:fast-paced|digital|ever-changing|rapidly evolving|modern) (?:world|landscape|age|era|environment)\b|\bin the (?:ever-evolving|ever-changing|rapidly evolving|fast-paced|dynamic) (?:world|landscape|realm|field) of\b|\blet['’]?s dive (?:in|into|deeper)\b|\bdive deep(?:er)? into\b|\b(?:it['’]?s|it is) (?:important|crucial|worth) to (?:note|remember|mention)\b|\b(?:a |the )?rich tapestry\b|\b(?:stands as |serves as )?a testament to\b|\bnavigat(?:e|es|ing) the (?:complexities|intricacies)\b|\bin the realm of\b|\bplays? an? (?:crucial|pivotal|vital|key) role\b|\bwhether you['’]?re a (?:seasoned|beginner|novice)\b|\bembark on (?:a|your) journey\b|\bit['’]?s worth noting\b|\blet['’]?s break (?:this|it) down\b|\bhere['’]?s the (?:kicker|thing:)|\bimagine a world where\b|\blet that sink in\b|\bmake no mistake\b|\bthis (?:document|guide|readme|article|post) (?:provides|offers|gives you) an? (?:comprehensive|complete|detailed|in-depth) (?:overview|guide|look)\b|\b(?:isn['’]t|is not|aren['’]t|are not)[ \t]+(?:about[ \t]+|just[ \t]+)?[^.!?;\n]{1,50}(?:[.;]|[ \t]\u2014)[ \t]+(?:it['’]s|it is|they['’]re|they are)[ \t]+[^.!?\n]{1,50}|\bhere['’]s the thing\b|\b(?:here['’]s )?what nobody tells you\b|\blet me be clear\b|\bthe (?:uncomfortable|hard) truth(?: is)?\b|\bwhat most people (?:get wrong|miss)\b|\bthe part (?:everyone|most people) (?:misses|skips)\b|\bwhat if i told you\b|\bplot twist:|\bthink about it:|\bthe best part:|\bthe kicker:|\bexperts agree\b|\bindustry reports suggest\b|\bwidely regarded as\b|\b(?:this|that) distinction matters\b|\bthat last part matters\b|,[ \t]+(?:highlighting|underscoring|showcasing|cementing|solidifying)[ \t]+(?:the|its|their|our)[ \t]+(?:[a-z]+['’]s[ \t]+)?(?:importance|significance|commitment|role|value|potential|power|position|dedication)\b/gi;
@@ -41,6 +41,8 @@ export default {
     const found = [...hits(prose, CLICHE), ...hits(prose, HUMANIZER), ...hits(prose, NO_AI_SLOP), ...hits(prose, new RegExp(SLOP.source, 'gi'))]
       .sort((a, b) => a.at - b.at || b.snippet.length - a.snippet.length)
       .filter((h) => h.at >= end && (end = h.at + h.snippet.length));
-    return found.length >= MIN ? found : [];
+    // a word in quotes, or one item in a list of words to avoid, is named rather than used
+    const used = dropWordLists(prose[0].text, found).filter((h) => !quoted(prose[0].text, h.at, h.snippet.length));
+    return used.length >= MIN ? used : [];
   },
 };

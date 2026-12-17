@@ -25,7 +25,7 @@ export const norm = (n) => n.toLowerCase().replace(/[-.]+/g, '_');
 const cache = new WeakMap();
 export function project(ctx) {
   if (cache.has(ctx)) return cache.get(ctx);
-  const npm = new Set(), py = new Set(), local = new Set(), ambient = new Set(), aliases = [], npmDirs = new Set();
+  const npm = new Set(), npmPinned = new Set(), py = new Set(), local = new Set(), ambient = new Set(), aliases = [], npmDirs = new Set();
   let hasNpm = false, hasPy = false;
   for (const f of ctx.files) {
     for (const part of f.path.split('/')) local.add(part.replace(/\.[^.]+$/, ''));
@@ -43,6 +43,9 @@ export function project(ctx) {
         if (j.name) npm.add(j.name);
         for (const k of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) for (const d of Object.keys(j[k] || {})) npm.add(d);
         for (const d of Object.keys(j.imports || {})) aliases.push(d.replace(/\*.*$/, ''));
+        // overrides (npm), resolutions (Yarn) and pnpm.overrides pin a version of something else's dependency: a
+        // name there is installed, but only because another package needs it
+        for (const o of [j.overrides, j.resolutions, j.pnpm && j.pnpm.overrides]) for (const d of Object.keys(o || {})) npmPinned.add(d.replace(/^(@?[^@/]+(?:\/[^@/]+)?).*$/, '$1'));
       } catch { /* a broken package.json is another tool's problem */ }
     } else if (TS_CONFIG.test(f.path)) {
       for (const m of f.text.matchAll(/"([^"\n]+?)\*?"\s*:\s*\[/g)) aliases.push(m[1].replace(/\*.*$/, ''));
@@ -60,7 +63,7 @@ export function project(ctx) {
       }
     }
   }
-  const out = { npm, py, local, ambient, aliases, hasNpm, hasPy, npmDirs };
+  const out = { npm, npmPinned, py, local, ambient, aliases, hasNpm, hasPy, npmDirs };
   cache.set(ctx, out);
   return out;
 }

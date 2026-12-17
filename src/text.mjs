@@ -79,6 +79,40 @@ export function hits(pieces, pattern) {
   return out;
 }
 
+/* whether a hit is inside double quotes on its line ("Great question!", “seamless”): a word in quotes is being
+   named, not used, as in a style guide's list of words to avoid. gstack's prose-lint (MIT) skips quoted words for
+   the same reason. Single quotes are left out, since an apostrophe looks the same. */
+export function quoted(text, at, length) {
+  const a = text.lastIndexOf('\n', at - 1) + 1, e = text.indexOf('\n', at), b = e < 0 ? text.length : e;
+  for (const m of text.slice(a, b).matchAll(/"[^"\n]{1,120}"|“[^”\n]{1,120}”/g)) {
+    if (a + m.index < at && at + length <= a + m.index + m[0].length) return true;
+  }
+  return false;
+}
+
+/* hits that are items in a list of words, not words in a sentence: three or more on one line with only short
+   items between them, after a colon ("No buzzwords: elevate, seamless, effortless, supercharge"), or five or more
+   of them with no colon. Ad copy can say "elevate, supercharge and unleash your workflow", so three in a sentence
+   still count. Returns the hits to keep. */
+export function dropWordLists(text, found) {
+  const item = /^[\s"“”*_`]*(?:(?:,|;|\/|\bor\b|\band\b)[\s"“”*_`]*(?:[\w'’-]+[\s"“”*_`]*){0,3})*(?:,|;|\/|\bor\b|\band\b)[\s"“”*_`]*$/i;
+  const drop = new Set();
+  let run = [];
+  const lineStart = (at) => text.lastIndexOf('\n', at - 1) + 1;
+  const close = () => {
+    if (run.length >= 5 || (run.length >= 3 && text.slice(lineStart(run[0].at), run[0].at).includes(':'))) run.forEach((h) => drop.add(h));
+    run = [];
+  };
+  for (const h of found) {
+    const prev = run[run.length - 1];
+    const between = prev ? text.slice(prev.at + prev.snippet.length, h.at) : null;
+    if (prev && !between.includes('\n') && item.test(between)) run.push(h);
+    else { close(); run = [h]; }
+  }
+  close();
+  return found.filter((h) => !drop.has(h));
+}
+
 /* --fix helpers. Each returns { text, count }. */
 
 /* cut the given spans ([start, end] offsets) out of a text */
