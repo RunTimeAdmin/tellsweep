@@ -296,5 +296,12 @@
     ],
     "fix": false,
     "note": "The copy and inline-style rules on a React component: words between JSX tags and style={{ ... }} objects."
+  },
+  "swallowed-promise": {
+    "expect": [
+      "swallowed-promise"
+    ],
+    "fix": false,
+    "note": "No auto-fix: decide what each failure should do."
   }
 }

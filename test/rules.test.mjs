@@ -599,6 +599,20 @@ test('false positives found in garrytan/gstack', () => {
   assert.match(pinned.snippet, /only pinned in overrides/);
 });
 
+test('swallowed-promise', () => {
+  const four = (catchIt) => Array.from({ length: 4 }, (_, i) => `load${i}().catch(${catchIt});`).join('\n') + '\n';
+  has('src/lib/refresh.ts', four('() => {}'), 'swallowed-promise');
+  has('src/lib/refresh.ts', four('() => null'), 'swallowed-promise');
+  has('src/lib/refresh.ts', four('(_e) => undefined'), 'swallowed-promise');
+  has('src/lib/refresh.ts', four('e => void 0'), 'swallowed-promise');
+  hasNot('src/lib/refresh.ts', 'a().catch(() => {});\nb().catch(() => {});\nc().catch(() => {});\n', 'swallowed-promise'); // three is a habit, not yet a tell
+  hasNot('src/lib/refresh.ts', four('(e) => log(e)'), 'swallowed-promise'); // handled
+  hasNot('src/lib/refresh.ts', four('(e) => { console.error(e); }'), 'swallowed-promise');
+  hasNot('src/lib/refresh.ts', 'try { a(); } catch {}\ntry { b(); } catch {}\ntry { c(); } catch {}\ntry { d(); } catch {}\n', 'swallowed-promise'); // plain empty catch: humans write more of these
+  hasNot('tests/e2e/flow.spec.ts', four('() => {}'), 'swallowed-promise'); // browser tests wait on things that may not happen
+  hasNot('public/js/upload.js', 'var a=1;' + four('()=>{}').replace(/\n/g, '') + 'x'.repeat(6000), 'swallowed-promise'); // a minified bundle
+});
+
 test('phantom-import', () => {
   const pkg = [{ path: 'package.json', text: JSON.stringify({ name: 'app', dependencies: { react: '1', '@scope/ui': '1' }, devDependencies: { vitest: '1' } }) }];
   const tsconfig = [{ path: 'tsconfig.json', text: '{ "compilerOptions": { "paths": { "@app/*": ["src/*"] } } }' }];

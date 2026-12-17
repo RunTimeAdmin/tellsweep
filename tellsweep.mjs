@@ -134,11 +134,18 @@ function report(target, files, findings, print, quiet = false) {
   const shown = new Map();
   // one fact in many files (gstack's 67 skills each say "allowed-tools: Bash") is printed twice, then counted
   const same = new Map();
-  for (const f of findings) if (f.file) { const k = f.id + '|' + f.snippet; if (!same.has(k)) same.set(k, new Set()); same.get(k).add(f.file); }
+  // only a fact said once a file: a rule that quotes a short pattern (.catch(() => null)) several times a file
+  // keeps every file listed
+  const perFile = new Map();
+  for (const f of findings) if (f.file) {
+    const k = f.id + '|' + f.snippet, n = (perFile.get(k + '|' + f.file) || 0) + 1; perFile.set(k + '|' + f.file, n);
+    if (!same.has(k)) same.set(k, new Set());
+    if (n === 1) same.get(k).add(f.file); else same.get(k).repeated = true;
+  }
   const grouped = new Map();
   for (const f of findings) {
     const g = f.file && same.get(f.id + '|' + f.snippet);
-    if (g && g.size >= SAME_FILES) {
+    if (g && !g.repeated && g.size >= SAME_FILES) {
       const k = f.id + '|' + f.snippet, n = (grouped.get(k) || 0) + 1; grouped.set(k, n);
       if (n > 2) continue;
       print(`  ${f.severity}  ${f.id.padEnd(24)} ${f.file}${f.line ? ':' + f.line : ''}  ${f.snippet}`);

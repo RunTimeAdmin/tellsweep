@@ -24,6 +24,7 @@ import backupFile from './backup-file.mjs';
 import aiReportDoc from './ai-report-doc.mjs';
 import standInComment from './stand-in-comment.mjs';
 import fakeLatency from './fake-latency.mjs';
+import swallowedPromise from './swallowed-promise.mjs';
 import changeLabelComment from './change-label-comment.mjs';
 import emdashComment from './emdash-comment.mjs';
 import sectionLabelComment from './section-label-comment.mjs';
@@ -120,6 +121,7 @@ export default [
   hedgingComment,
   standInComment,
   fakeLatency,
+  swallowedPromise,
   changeLabelComment,
   emdashComment,
   sectionLabelComment,
