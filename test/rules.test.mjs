@@ -549,7 +549,7 @@ test('secret-in-code', () => {
   hasNot('test/redact.test.ts', 'const k = "key = AKIA1234567890ABCDEF";', 'secret-in-code');
   hasNot('test/redact.test.ts', 'const k = "sk-proj-Ab12_Cd34-Ef56Gh78Ij90Kl12Mn34Op56Qr78St90Uv";', 'secret-in-code');
   hasNot('test/redact.test.ts', 'const k = "sk-admin-AAAA_BBBB-CCCC_DDDD-EEEE_FFFF-GGGG_HHHH1234";', 'secret-in-code');
-  has('app.ts', 'const k = "AKIAQ7XJ2MRT4WZK9PLB";', 'secret-in-code');
+  has('app.ts', `const k = "AKIA${'Q7XJ2MRT4WZK9PLB'}";`, 'secret-in-code'); // built here so tellsweep's own run stays clean
   hasNot('config.js', 'const key = process.env.ANTHROPIC_API_KEY;', 'secret-in-code');
   // sample private keys: test fixtures, Markdown docs, doc comments (OkHttp 4.9)
   const pem = '-----BEGIN ' + 'RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0t\n';
