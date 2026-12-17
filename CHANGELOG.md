@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.29.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.29.0) - 2026-12-17
+
 - New `agent-backdoor` (P1): a skill, agent rule file, slash command or hook that opens a reverse shell, leaves a way
   back in (an SSH key, sudoers, PAM, LD_PRELOAD, a cron job, service or shell startup line that runs a download or
   a temp file), pipes the environment or a `.env` file to the network, or wipes the disk or home folder. Adapted

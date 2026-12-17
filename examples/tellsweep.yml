@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - uses: RunTimeAdmin/tellsweep@v0.28.0
+      - uses: RunTimeAdmin/tellsweep@v0.29.0
         with:
           path: .
           fail-on: P0             # P1 or P2 to be stricter, none to only annotate
