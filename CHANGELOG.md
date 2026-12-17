@@ -27,6 +27,11 @@ release's (scripts/sync-version.mjs).
   (258 findings there, 11 left), and `phantom-import` no longer reads an import inside a template literal (code a
   generator writes as a string).
 
+- New `swallowed-promise` (P2): four or more promise errors thrown away in one JavaScript or TypeScript file
+  (`.catch(() => {})`, `.catch(() => null)`). In the AI sample there are 0.23 a thousand lines against 0.016 in the
+  human releases; the rule flags 9 of the 151 AI repos with JavaScript and none of the 23 human ones. Tests and
+  minified bundles are left out. A plain empty `catch {}` is not reported: human code has more of those than AI code
+  (0.13 against 0.09 a thousand lines), so it is no tell.
 - Fewer false alarms, found by running tellsweep over garrytan/gstack (5,365 files; `--preset security` went from
   83 findings to 68, and the 13 P0s are gone):
   - `secret-in-code` skips keys typed by hand for a test: a run of characters in order (`AKIA1234567890ABCDEF`,
@@ -39,9 +44,9 @@ release's (scripts/sync-version.mjs).
     value in a comment that is a sentence, and a placeholder inside a longer message.
   - `phantom-import` skips files under `fixtures/` and `testdata/`, and says when a package is only pinned in
     `overrides` or `resolutions` rather than "not in any package.json".
-- The text report prints a finding that repeats across five or more files twice, then "and the same ... in N more
-  files" (JSON, SARIF and the other formats still list every one). When a fifth or more of the findings sit in
-  `fixtures/` folders, it says so once and names the `ignore` setting.
+- The text report prints a finding said once a file that repeats across five or more files twice, then "and the same
+  ... in N more files" (JSON, SARIF and the other formats still list every one). When a fifth or more of the
+  findings sit in `fixtures/` folders, it says so once and names the `ignore` setting.
 
 - The release workflow no longer fails when CI has no npm credentials and the version is published by hand: it
   waits up to 15 minutes for the hand publish, then attaches the tarball from npm to the GitHub Release.
