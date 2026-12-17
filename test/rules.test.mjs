@@ -586,6 +586,10 @@ test('false positives found in garrytan/gstack', () => {
   has('README.md', 'We help you elevate, supercharge and unleash your workflow.\n', 'prose-ai-phrases'); // three in a sentence
   hasNot('model-overlays/gpt.md', '**No preamble.** Skip "Great question!", "Let me help with that", and restating the request.\n', 'chat-signoff');
   has('notes.md', 'Great question! The answer is below.\n', 'chat-signoff');
+  // a quoted line for the agent to say, wrapped onto the next line (V8's clangd-setup skill in Node.js)
+  hasNot('.claude/skills/setup/SKILL.md', '2. If not available:\n   - Ask the user: "Would you like me to install and configure `clangd-mcp` for\n     this workspace?"\n', 'chat-signoff');
+  // a blank line ends the paragraph, so a quote cannot reach across it
+  has('notes.md', 'He said "fine.\n\nWould you like me to add tests?\n\nOr not." and left.\n', 'chat-signoff');
   // a secret scanner's deny list of placeholder values
   hasNot('bin/secret-scan.py', "words = {'PASSWORD', 'PASS', 'YOUR_PASSWORD', 'DB_PASSWORD',\n  'CHANGEME', 'CHANGE_ME'}\n", 'placeholder-value');
   hasNot('lib/redact.ts', 'const W = [\n  "PASS",\n  "YOUR_PASSWORD",\n  "CHANGEME",\n];\n', 'placeholder-value');
