@@ -551,3 +551,15 @@ test('tellsweep audit: says which languages a clean item\'s rules never read', (
     assert.doesNotMatch(r.stdout, /JavaScript\/TypeScript \(/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('one finding repeated across many files is printed twice, then counted', { skip: !hasGit }, () => {
+  const files = {};
+  for (let i = 0; i < 7; i++) files[`skill${i}/SKILL.md`] = `---\nname: s${i}\nallowed-tools: Bash\n---\n# Skill ${i}\n`;
+  const dir = repo(files);
+  const r = run(dir, '--preset', 'agent', '--fail-on', 'none');
+  assert.equal((r.stdout.match(/agent-permission-bypass +skill\d\/SKILL\.md/g) || []).length, 2, r.stdout);
+  assert.match(r.stdout, /and the same agent-permission-bypass in 5 more files/);
+  assert.match(r.stdout, /7 findings/); // the count and the JSON report still have all of them
+  const json = JSON.parse(run(dir, '--preset', 'agent', '--fail-on', 'none', '--format', 'json').stdout);
+  assert.equal(json[0].findings.filter((f) => f.id === 'agent-permission-bypass').length, 7);
+});

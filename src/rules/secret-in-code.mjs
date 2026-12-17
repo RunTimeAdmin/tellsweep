@@ -20,6 +20,25 @@ const FORMATS = [
 // documentation examples and obvious stand-ins: AWS's own example key, runs of one character, the word "example",
 // a test's sb_secret_fixture_not_a_real_key
 const FAKE = /EXAMPLE|example|(?:your|YOUR)[_-]|(.)\1{7,}|0123456789|abcdefgh|not_?a_?real|[_-](?:fake|dummy|fixture|test)[_-]/i;
+// A key typed by hand for a test walks the keyboard: AKIA1234567890ABCDEF, sk-proj-Ab12_Cd34-Ef56Gh78..., or blocks of
+// one character (sk-admin-AAAA_BBBB-CCCC_DDDD). A real key is random, and these runs are rare in one: of 100,000
+// random keys of each shape, none of the AWS, GitHub or Hugging Face keys were skipped, and 3 of the 120-character
+// OpenAI ones were. gstack's redaction tests had 13 of
+// these, each reported as a P0 (garrytan/gstack test/redact-engine.test.ts, 2026-12).
+const ascending = (s, n) => {
+  let run = 1;
+  for (let i = 1; i < s.length; i++) {
+    run = s.charCodeAt(i) === s.charCodeAt(i - 1) + 1 ? run + 1 : 1;
+    if (run >= n) return true;
+  }
+  return false;
+};
+const handTyped = (key) => {
+  const body = key.replace(/^(?:AKIA|ASIA|sk-(?:proj|svcacct|admin|ant-(?:api|admin)\d{2})-|gh[pousr]_|github_pat_|[rs]k_live_|xox[abposr]-|hf_|sb_secret_)/, '');
+  const lower = body.toLowerCase();
+  return ascending(lower, 6) || ascending(lower.replace(/[^a-z]/g, ''), 8) || ascending(body.replace(/\D/g, ''), 7)
+    || /(?:([A-Za-z0-9])\1{3}[_-]){2}/.test(body);
+};
 
 // A private key in a test fixture, in Markdown, or in a doc comment is almost always a sample made for the purpose
 // (OkHttp's tests and KDoc carry a dozen). API keys get no such pass: a vendor key is live wherever it sits.
@@ -56,7 +75,7 @@ export default {
   check(file) {
     const out = [];
     for (const [kind, re] of FORMATS) for (const m of file.text.matchAll(re)) {
-      if (FAKE.test(m[0])) continue;
+      if (FAKE.test(m[0]) || (kind !== 'private key' && kind !== 'Supabase service_role key' && handTyped(m[0]))) continue;
       if (kind === 'Supabase service_role key' && !serviceRole(m[0])) continue;
       if (kind === 'private key' && (sampleKey(file, m.index) || !KEY_BODY.test(file.text.slice(m.index + m[0].length, m.index + m[0].length + 200)))) continue;
       out.push({ at: m.index, snippet: `${kind}: ${mask(m[0])}` });

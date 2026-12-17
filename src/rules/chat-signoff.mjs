@@ -4,7 +4,7 @@
 // "Want me to" line has to start with a capital and stand alone, so a CLI prompt such as "want me to do it for you
 // [Y/n]?" is left alone. The apology for "the confusion" is the model owning up to a mistake mid-chat.
 // tellsweep-ok-file chat-signoff: the pattern names the phrases on purpose
-import { PROSE, CODE, wordsOf, hits, dropLines, onlyCommentLine } from '../text.mjs';
+import { PROSE, CODE, wordsOf, hits, dropLines, onlyCommentLine, quoted } from '../text.mjs';
 
 // a sentence that is a sign-off from its first word
 const LEAD = /(?:I hope this helps|Hope this helps|I hope that helps|Let me know if you|Would you like me to|Shall I (?:also|go ahead|continue)|Is there anything else|(?:That['’]s an? )?(?:Great|Excellent|Good) (?:question|point)[!.]|Happy coding[!.]|You['’]re absolutely right\b|I apologi[sz]e for (?:the|any) (?:confusion|oversight|misunderstanding)|(?:My )?apologies for (?:the|any) confusion|Sorry for the confusion|Want me to [^\n?]{1,80}\?)/;
@@ -20,7 +20,8 @@ export default {
   what: 'A chatbot\'s sign-off or flattery left in the text ("I hope this helps", "Would you like me to...", "Great question!").',
   fix: 'Delete it.',
   files: new RegExp(`${PROSE.source}|${CODE.source}`, 'i'),
-  check: (file) => { const w = wordsOf(file); return [...hits(w, SIGNOFF), ...hits(w, OFFER)].sort((a, b) => a.at - b.at); },
+  // a sign-off in double quotes is being named ('Skip "Great question!"'), as in a prompt that forbids it
+  check: (file) => { const w = wordsOf(file); return [...hits(w, SIGNOFF), ...hits(w, OFFER)].filter((h) => !quoted(file.text, h.at, 1)).sort((a, b) => a.at - b.at); },
   // debris: a line that holds nothing but sign-off sentences goes. A sign-off inside a real sentence or paragraph
   // is only reported, since cutting it could take something a person wrote.
   remove(file, keep) {

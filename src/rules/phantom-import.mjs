@@ -4,11 +4,14 @@
 // optional on purpose), a project with no manifest is skipped (in a repository of several projects, a folder with
 // no package.json of its own or above it), and anything that could be local passes. Files under a
 // templates/ folder are skipped: a generator's templates import what the project it creates will install, and so is
-// code inside a template literal.
+// code inside a template literal. So are files under fixtures/.
 import { builtinModules } from 'node:module';
 import { project, NPM_MANIFEST, TS_CONFIG } from '../manifests.mjs';
 
 const JS = /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/i;
+// a fixture is input for a test, such as a component written to fail a lint (gstack's design-lint fixtures import
+// next/link and class-variance-authority, which gstack never installs); it imports what the test needs it to
+const SAMPLES = /(?:^|\/)(?:fixtures?|__fixtures__|testdata|test-data)\//i;
 
 // Docusaurus (@theme/, @site/, @generated/), VuePress (@temp/), Qwik City (@qwik-city-plan) and k6 (k6/http) provide
 // these at build or run time; they are never in a package.json.
@@ -73,7 +76,9 @@ function jsPhantom(file, p) {
     if (NODE.has(pkg) || NODE.has(s) || p.npm.has(pkg) || p.npm.has(`@types/${pkg.replace(/^@/, '').replace('/', '__')}`)) continue;
     if (p.ambient.has(s) || p.ambient.has(pkg)) continue; // declared by hand in a .d.ts: the host provides it
     if (!pkg.startsWith('@') && p.local.has(pkg)) continue; // a folder or file of the project, reached through baseUrl
-    out.push({ at: imp.at, snippet: `${imp.snippet}  (${pkg} is not in any package.json)` });
+    // a name only pinned in overrides is installed today, but through another package: declare it to keep it
+    const why = p.npmPinned && p.npmPinned.has(pkg) ? 'is only pinned in overrides, not declared as a dependency' : 'is not in any package.json';
+    out.push({ at: imp.at, snippet: `${imp.snippet}  (${pkg} ${why})` });
   }
   return out;
 }
@@ -87,6 +92,6 @@ export default {
   fix: 'Check the package is real and is the one you meant, then declare it; otherwise remove the import. Never install an unfamiliar name without checking who publishes it.',
   files: new RegExp(`${JS.source}|${NPM_MANIFEST.source}|${TS_CONFIG.source}`, 'i'),
   check(file, ctx) {
-    return JS.test(file.path) && !/(?:^|\/)templates\//.test(file.path) ? jsPhantom(file, project(ctx)) : [];
+    return JS.test(file.path) && !/(?:^|\/)templates\//.test(file.path) && !SAMPLES.test(file.path) ? jsPhantom(file, project(ctx)) : [];
   },
 };

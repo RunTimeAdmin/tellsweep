@@ -123,13 +123,28 @@ function rootOf(target, files) {
   return robots ? { website: false, robots: read(robots), robotsPath: robots } : undefined;
 }
 
+const SAME_FILES = 5;
+const FIXTURES = /(?:^|\/)(?:fixtures?|__fixtures__)\//i;
+
 /* quiet: the findings only, without the header and count lines */
 function report(target, files, findings, print, quiet = false) {
   const nHtml = files.filter((f) => /\.html?$/i.test(f.path)).length, nCss = files.filter((f) => isSiteFile(f.path)).length - nHtml;
   const nOther = files.length - nHtml - nCss;
   if (!quiet) print(`\n${target}  (${nHtml} HTML, ${nCss} CSS${nOther ? `, ${nOther} other` : ''})`);
   const shown = new Map();
+  // one fact in many files (gstack's 67 skills each say "allowed-tools: Bash") is printed twice, then counted
+  const same = new Map();
+  for (const f of findings) if (f.file) { const k = f.id + '|' + f.snippet; if (!same.has(k)) same.set(k, new Set()); same.get(k).add(f.file); }
+  const grouped = new Map();
   for (const f of findings) {
+    const g = f.file && same.get(f.id + '|' + f.snippet);
+    if (g && g.size >= SAME_FILES) {
+      const k = f.id + '|' + f.snippet, n = (grouped.get(k) || 0) + 1; grouped.set(k, n);
+      if (n > 2) continue;
+      print(`  ${f.severity}  ${f.id.padEnd(24)} ${f.file}${f.line ? ':' + f.line : ''}  ${f.snippet}`);
+      if (n === 2) print(`      and the same ${f.id} in ${g.size - 2} more files`);
+      continue;
+    }
     const key = f.file + '|' + f.id, n = (shown.get(key) || 0) + 1; shown.set(key, n);
     if (n > 3) continue;
     const where = f.file ? `${f.file}${f.line ? ':' + f.line : ''}` : '(whole site)';
@@ -137,6 +152,9 @@ function report(target, files, findings, print, quiet = false) {
     if (n === 3) { const rest = findings.filter((g) => g.file + '|' + g.id === key).length - 3; if (rest > 0) print(`      and ${rest} more ${f.id} in ${f.file}`); }
   }
   const count = (s) => findings.filter((f) => f.severity === s).length;
+  // test fixtures are often sloppy on purpose (a page written to fail a lint): say so once, when they are most of it
+  const inFixtures = findings.filter((f) => f.file && FIXTURES.test(f.file)).length;
+  if (!quiet && inFixtures >= 50 && inFixtures * 5 >= findings.length) print(`  ${inFixtures} of these are in fixtures/ folders. If those are made to fail on purpose, skip them: "ignore": ["**/fixtures/"] in .tellsweeprc.json`);
   if (!quiet) print(findings.length ? `  ${findings.length} finding${findings.length === 1 ? '' : 's'}: ${count('P0')} must fix (P0), ${count('P1')} should fix (P1), ${count('P2')} nice to fix (P2)` : '  clean');
 }
 
