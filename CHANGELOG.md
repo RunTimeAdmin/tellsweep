@@ -16,6 +16,17 @@ release's (scripts/sync-version.mjs).
 - New `scroll-cue` (P2): an element whose whole text is "Scroll to explore", "Scroll down" and the like. In 3 of 200
   AI-built repos and none of the same human sets. A "scroll down to the settings" sentence in docs is left alone. From
   genjutsu's `tell-scroll-cue` (MIT).
+- `emoji-log` reads Swift: `print("❌ Failed to sync: \(error)")`, `logger.warning("⚠️ ...")`. In an AI-built sample
+  of 123 Swift apps it fired in 19 (1,176 lines); in 30 human Swift projects (22 tagged in 2021, 8 in early 2024)
+  it fired in one, RxSwift's two `⚠️` developer warnings.
+- Xcode's test layout counts as tests: a `FooTests/` or `FooUITests/` target folder (and .NET's `Foo.Tests/`), and
+  `FooTests.swift` or `FooSpec.swift`. `emoji-log`, `placeholder-value`, `local-path-leak`, `section-label-comment`,
+  `hedging-comment` and `change-label-comment` skip them, as they already skip `tests/`. On the human Swift set this
+  drops 12 of 27 Swift findings, all in test targets (`"http://user:password@example.com"` in URL-parsing tests,
+  simulator paths in WordPress-iOS tests).
+- The site checks leave out HTML and CSS under a test or fixture folder (`tests/`, `Tests/`, `fixtures/`,
+  `testdata/`, `FooTests/`): a canned page a test compares against is not the project's website. SwiftLint's
+  `CannedHTMLReporterOutput.html` gave all 8 of its findings. Pointing tellsweep at the folder itself still checks it.
 
 ## [0.30.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.30.0) - 2026-12-17
 
