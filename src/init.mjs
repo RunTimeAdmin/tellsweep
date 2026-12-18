@@ -28,6 +28,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+      # a tag, since a release can't name its own commit; to pin one like the steps above, run
+      # git ls-remote https://github.com/RunTimeAdmin/tellsweep refs/tags/v${v} and put the SHA in place of v${v}
       - uses: RunTimeAdmin/tellsweep@v${v}
         with:
           changed-only: true      # on pull requests, only the lines they change

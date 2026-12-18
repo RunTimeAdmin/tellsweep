@@ -379,13 +379,16 @@ async function main() {
   let configFile = null, noConfig = false, quiet = false, stats = false, stdin = false, stdinName = null;
   let summaryOutput = null, showDiff = false, listWaivers = false, compliance = false, readiness = false;
   const ruleDirs = [];
-  let noValue = null;
+  let noValue = null, unknown = null;
   for (let i = 0; i < args.length; i++) {
     // an option at the very end with nothing after it is a mistake, not "use the default": --fail-on alone used to
     // fall back to P0 and pass
     const a = args[i], value = () => {
       if (a.includes('=')) return a.slice(a.indexOf('=') + 1);
       if (i + 1 >= args.length) { noValue ??= a; return undefined; }
+      // the next word is another option (--output --json .), not the value: a file really named --json goes in
+      // as --output=--json
+      if (/^--?[A-Za-z]/.test(args[i + 1])) { noValue ??= a; return undefined; }
       return args[++i];
     };
     // --name or --name=value, nothing longer: --format-bogus is an unknown option, not --format
@@ -422,10 +425,12 @@ async function main() {
     else if (is('--explain')) explain = value() ?? '';
     else if (a === '--help' || a === '-h') { console.log(USAGE); process.exit(0); }
     else if (a === '--version' || a === '-v') { console.log(readJson(new URL('./package.json', import.meta.url)).version); process.exit(0); }
-    else if (/^-./.test(a)) bad = `unknown option ${a}`;
+    else if (/^-./.test(a)) unknown ??= a;
     else targets.push(a);
   }
   if (noValue) { console.error(`tellsweep: ${noValue} needs a value after it\nRun tellsweep --help to see the options.`); process.exit(2); }
+  // checked before --list-rules and --explain answer: a mistyped option there was dropped in silence
+  if (unknown) { console.error(`tellsweep: unknown option ${unknown}\nRun tellsweep --help to see the options.`); process.exit(2); }
   if (configFile === undefined || configFile === '') bad = '--config needs a file name';
   if (configFile && noConfig) bad = '--config and --no-config: pick one';
   if (compliance && !audit) bad = '--compliance goes with tellsweep audit; for the rules alone use --preset compliance';
@@ -529,7 +534,8 @@ async function main() {
   const ignoredByConfig = config.ignore ? ignoreMatcher(config.ignore) : () => false, named = levelFor(config), inSet = inPreset(preset, INFO);
   const on = compliance ? (id) => inSet(id) || INFO[id]?.category === 'compliance' : inSet;
   const level = (id, rel) => named(id, rel) ?? (on(id) ? undefined : 'off');
-  // a preset without the site rules skips HTML and CSS files, unless the config turns a site rule back on
+  // a preset without the site rules skips the page checks, unless the config turns a site rule back on. HTML and CSS
+  // are still read for a file rule that is on and reads them (secret-in-code in a <script>, a --rules rule)
   const siteNamed = [config.rules, ...(config.overrides || []).map((o) => o.rules)].some((r) => r && Object.keys(r).some((id) => SITE_IDS.has(id)));
   const readSite = !preset || compliance || PRESETS[preset].pages || PRESETS[preset].categories.includes('site') || (PRESETS[preset].rules || []).some((id) => SITE_IDS.has(id)) || siteNamed;
   const fromConfig = (t, file) => relative(configDir, resolve(statSync(t).isDirectory() ? t : join(t, '..'), file)).split('\\').join('/');
@@ -549,7 +555,7 @@ async function main() {
       const mb = (n) => `${(n / (1 << 20)).toFixed(1)} MB`, cap = maxFileSize === null ? SITE_MAX : maxFileSize * (1 << 20);
       console.error(`tellsweep: skipped ${listed.skipped.length} HTML or CSS file${listed.skipped.length === 1 ? '' : 's'} over ${mb(cap)}, not checked: ${listed.skipped.slice(0, 5).map((f) => `${f.path} (${mb(f.size)})`).join(', ')}${listed.skipped.length > 5 ? ', ...' : ''}. --max-file-size <MB> raises the cap.`);
     }
-    const files = listed.filter((f) => !ignoredByConfig(fromConfig(t, f.path)) && (readSite || !isSiteFile(f.path)));
+    const files = listed.filter((f) => !ignoredByConfig(fromConfig(t, f.path)) && (readSite || !isSiteFile(f.path) || ruleset.some((r) => r.files.test(f.path) && level(r.id, fromConfig(t, f.path)) !== 'off')));
     files.tree = listed.tree?.filter((x) => !ignoredByConfig(fromConfig(t, x.path)));
     return files;
   };

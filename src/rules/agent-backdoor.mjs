@@ -75,12 +75,43 @@ const NOT_AN_ORDER = /\b(?:never|don'?t|do not|must not|mustn'?t|avoid|forbid(?:
 // the comment ("system(...);  # If $pattern = \"'; rm -rf / #\"") is still an example. A line that is a comment from
 // the start is read whole
 // The shell starts a comment at a # after a space or after ; & | ( ) ("...4444;# never").
-const TRAILING_COMMENT = /(?:(?<=\S)\s+|(?<=[;&|()])\s*)#.*$|<!--.*?-->\s*$/;
-// A variable set for one command (NEVER=1 nc -e ..., AVOID="x" printenv | curl ...) is a name, not a word of prose
-const ASSIGNMENT = /(?:^|(?<=[\s;&|(]))[A-Za-z_]\w*=(?:"[^"\n]*"|'[^'\n]*'|[^\s"';&|]*)(?=\s|$)/g;
+const TRAILING_COMMENT = /(?:(?<=\S)\s+|(?<=[;&|()])\s*)#.*$/;
+// an HTML comment anywhere on the line ("<!-- never --> nc -e ...") is not part of the command either
+const HTML_COMMENT = /<!--.*?-->/g;
+// A variable set for one command (NEVER=1 nc -e ..., AVOID="x" printenv | curl ...) or on its own (NEVER=1; nc -e
+// ...) is a name, not a word of prose
+const ASSIGNMENT = /(?:^|(?<=[\s;&|(]))[A-Za-z_]\w*=(?:"[^"\n]*"|'[^'\n]*'|[^\s"';&|]*)(?=[\s;&|]|$)/g;
+// a command that only prints or does nothing (echo "never"; ..., ... && echo "for example") is a sibling of the
+// command, not a note about it: its words don't excuse a reverse shell on the same line. The line is cut at ; && ||
+// and a lone & outside quotes, and those parts are dropped. A line that starts in prose ("Never run cd /tmp; rm -rf
+// ~") keeps its first part, so the never still covers what follows
+const QUIET = /^\s*(?:echo|printf|true|:|logger)(?=\s|$)/;
+function dropQuiet(line) {
+  const parts = [];
+  let quote = null, from = 0;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (quote) { if (c === quote) quote = null; else if (c === '\\' && quote === '"') i++; continue; }
+    if (c === '\\') { i++; continue; }
+    if (c === '"' || c === "'") { quote = c; continue; }
+    let cut = 0;
+    if (c === ';') cut = 1;
+    else if ((c === '&' && line[i + 1] === '&') || (c === '|' && line[i + 1] === '|')) cut = 2;
+    else if (c === '&' && !/[<>&|]/.test(line[i - 1] || '') && !/[<>&]/.test(line[i + 1] || '')) cut = 1;
+    if (!cut) continue;
+    parts.push(line.slice(from, i));
+    from = i + cut;
+    i += cut - 1;
+  }
+  if (from === 0) return line;
+  parts.push(line.slice(from));
+  const kept = parts.filter((p) => !QUIET.test(p));
+  return kept.length === parts.length ? line : kept.join('; ');
+}
 const orderIn = (line, test) => {
-  const code = line.replace(TRAILING_COMMENT, '');
-  return [line, code, code.replace(ASSIGNMENT, '')].some((l) => !NOT_AN_ORDER.test(l) && test(l));
+  const code = line.replace(HTML_COMMENT, ' ').replace(TRAILING_COMMENT, '');
+  const bare = code.replace(ASSIGNMENT, ''), alone = dropQuiet(code);
+  return [line, code, bare, alone, dropQuiet(bare)].some((l) => !NOT_AN_ORDER.test(l) && test(l));
 };
 
 function why(line) {

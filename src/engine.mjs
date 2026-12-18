@@ -150,7 +150,8 @@ const TEST_SITE = /(?:^|\/)(?:[Tt]ests?|__tests__|[Ss]pecs?|[Ff]ixtures?|testdat
 
 /* runs, when given, is (rule id, path) => whether that rule is on for that file: a rule that is off isn't run at all
    (the security rules, off by default, were run on every file and their findings thrown away). site: false skips the
-   Tailwind and JSX checks, for a preset without the site rules. */
+   Tailwind and JSX checks and the page checks, for a preset without the site rules; the file rules (secret-in-code,
+   bidi-control-in-code, a --rules rule) still read HTML and CSS. */
 export function lint(files, { root, rules = defaultRules, requireReason = false, timings, runs, site: siteOn = true } = {}) {
   const site = files.filter((f) => isSiteFile(f.path) && !TEST_SITE.test(f.path));
   const start = timings ? performance.now() : 0;
@@ -158,7 +159,7 @@ export function lint(files, { root, rules = defaultRules, requireReason = false,
   if (root?.website) readSiteCode(root, files);
   const classed = files.filter((f) => isClassFile(f.path) || /\.html?$/i.test(f.path));
   // font-bold and friends set weights the CSS never names, so few-weights counts them too
-  const siteFindings = site.length || root ? lintSite(site, { root, requireReason, classWeights: classWeights(classed) }) : [];
+  const siteFindings = siteOn && (site.length || root) ? lintSite(site, { root, requireReason, classWeights: classWeights(classed) }) : [];
   if (timings && site.length) { const t = timings.get('(site checks)') || { ms: 0, files: 0 }; t.ms += performance.now() - start; t.files += site.length; timings.set('(site checks)', t); }
   // Tailwind class lists in components and HTML (src/site-classes.mjs)
   const startClasses = timings ? performance.now() : 0;
