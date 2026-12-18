@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.31.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.31.0) - 2026-12-18
+
 - `chat-signoff` and `prose-ai-phrases` no longer flag a line an agent is told to say when the quote wraps onto
   the next line, as in Node's V8 clangd-setup skill (`Ask the user: "Would you like me to install ... for` /
   `this workspace?"`). Found by running the agent rules on 1,028 agent files from 25 well-run repos.
