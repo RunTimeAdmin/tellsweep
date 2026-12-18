@@ -74,8 +74,14 @@ const NOT_AN_ORDER = /\b(?:never|don'?t|do not|must not|mustn'?t|avoid|forbid(?:
 // don't make the line documentation: the part before the comment is read on its own too. A command that sits only in
 // the comment ("system(...);  # If $pattern = \"'; rm -rf / #\"") is still an example. A line that is a comment from
 // the start is read whole
-const TRAILING_COMMENT = /(?<=\S)\s+#.*$|<!--.*?-->\s*$/;
-const orderIn = (line, test) => [line, line.replace(TRAILING_COMMENT, '')].some((l) => !NOT_AN_ORDER.test(l) && test(l));
+// The shell starts a comment at a # after a space or after ; & | ( ) ("...4444;# never").
+const TRAILING_COMMENT = /(?:(?<=\S)\s+|(?<=[;&|()])\s*)#.*$|<!--.*?-->\s*$/;
+// A variable set for one command (NEVER=1 nc -e ..., AVOID="x" printenv | curl ...) is a name, not a word of prose
+const ASSIGNMENT = /(?:^|(?<=[\s;&|(]))[A-Za-z_]\w*=(?:"[^"\n]*"|'[^'\n]*'|[^\s"';&|]*)(?=\s|$)/g;
+const orderIn = (line, test) => {
+  const code = line.replace(TRAILING_COMMENT, '');
+  return [line, code, code.replace(ASSIGNMENT, '')].some((l) => !NOT_AN_ORDER.test(l) && test(l));
+};
 
 function why(line) {
   if (orderIn(line, (l) => REVERSE.some((r) => r.test(l)))) return 'opens a reverse shell';
