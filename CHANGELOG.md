@@ -10,6 +10,19 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- `secret-in-code` knows more key shapes, most taken from Gitleaks' rule set (MIT): GitLab, Amazon Bedrock,
+  SendGrid, Brevo, Shopify, npm, PyPI, DigitalOcean, Doppler, Linear, Notion, PlanetScale, Postman, Databricks,
+  Sentry, Grafana, Heroku, Fly.io, Vault, Terraform Cloud, age, 1Password, Pulumi, Square, Facebook page and
+  Airtable tokens, Perplexity keys, Hugging Face org tokens, AWS ABIA/ACCA keys, and Slack, Discord and Teams
+  webhook URLs. Only Gitleaks' rules with a fixed vendor prefix came over; the ones that need a keyword nearby did
+  not.
+- `secret-in-code` finds a Google key named for Gemini or Cloud Vision (`GEMINI_API_KEY = "AIza..."`, or in
+  `geminiApi.ts`), and a Telegram bot token. Firebase web configs and Maps keys, public by design, stay quiet. In 3
+  of 200 AI-built repos; none in the human corpus.
+- `secret-in-code` skips a key whose body has too few distinct characters to be random (Gitleaks' entropy floor), a
+  Hugging Face token with digits in it (real ones are letters), and a sample PyPI token with abcdef-1234 inside.
+  It reads `.npmrc`, `.pypirc` and `.netrc`.
+
 ## [0.30.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.30.0) - 2026-12-17
 
 - New `ascii-banner-comment` (P2): four or more section banners of dashes or equals signs in one file
