@@ -7,23 +7,57 @@
 [![dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)](package.json)
 [![checked with tellsweep](https://img.shields.io/badge/checked%20with-tellsweep-brightgreen)](https://github.com/RunTimeAdmin/tellsweep)
 
-A linter for the stuff AI leaves in your repo.
+Finds the AI agent settings in your repo that let a prompt injection run commands, and the debris AI tools
+leave behind.
+
+![tellsweep finding 15 AI tells in a sample project, then --fix removing the debris and leaving 8 for a person](https://raw.githubusercontent.com/RunTimeAdmin/tellsweep/main/docs/demo.gif)
+
+A committed `.claude/settings.json` applies to everyone who clones the repo. In December 2026, GitHub code search
+found about 1,300 of them that set `bypassPermissions`. Of 40 read by hand, 34 made it the default mode for every
+contributor, and 16 also allowed every shell command. tellsweep flags that file before it ships:
+
+```jsonc
+// before: P1 agent-permission-bypass
+{ "permissions": { "defaultMode": "bypassPermissions", "allow": ["Bash", "Read", "Edit"] } }
+
+// after: clean
+{ "permissions": { "allow": ["Bash(npm test:*)", "Read", "Edit"], "deny": ["Read(./.env)"] } }
+```
+
+The same goes for MCP servers that run whatever version the registry hands out on the day someone opens the repo:
+
+```jsonc
+// before: P2 mcp-unpinned-server
+"args": ["-y", "@modelcontextprotocol/server-github"]
+
+// after: clean
+"args": ["-y", "--before=2026-11-01", "@modelcontextprotocol/server-github@2025.4.8"]
+```
+
+It reads the shared settings of Claude Code, Codex, VS Code, Cursor, Gemini CLI, Windsurf and Roo, MCP configs, hooks
+and skills, and the invisible characters that hide an instruction in `CLAUDE.md` or a rule file. Then it does the
+cleanup every slop linter does: pasted chatbot replies, code a model left out, placeholder keys, stock prose and the
+generated site look.
+
+```
+npx tellsweep --preset agent       # only the agent, MCP and AI-leftover checks
+npx tellsweep                      # everything but the app security and compliance rules
+```
+
 **In short:** run `npx tellsweep` in your project. P0 findings (a pasted chatbot reply, code a model left out, a
 live key, placeholder copy) should be fixed before you ship; P1 and P2 are worth a look. `npx tellsweep --fix`
 removes the pure debris and never touches your copy or design. `npx tellsweep init` sets up the config and a
 GitHub Actions workflow in one step.
 
-![tellsweep finding 15 AI tells in a sample project, then --fix removing the debris and leaving 8 for a person](https://raw.githubusercontent.com/RunTimeAdmin/tellsweep/main/docs/demo.gif)
-
 Useful? A ⭐ on GitHub helps other people find it.
 
 ## What it catches
 
-- **AI tool files and leftovers:** committed `.claude/settings.local.json`, `.aider.chat.history.md`, agent session
-  reports such as `IMPLEMENTATION_SUMMARY.md`, `.bak` copies and `.env` files.
 - **Agent and MCP settings that put everyone at risk:** shared settings that turn off permission prompts (Claude Code,
   Codex, VS Code, Cursor), MCP configs with inline keys, unpinned `npx` servers or pre-approved shell and SQL tools,
   invisible characters in `CLAUDE.md` and rule files.
+- **AI tool files and leftovers:** committed `.claude/settings.local.json`, `.aider.chat.history.md`, agent session
+  reports such as `IMPLEMENTATION_SUMMARY.md`, `.bak` copies and `.env` files.
 - **Pasted from a chat:** `Certainly! Here is...`, `I hope this helps!`, ChatGPT citation markers, `As an AI
   language model`.
 - **Code leftovers:** `// ... existing code ...`, `// Simulate API call` delays, `YOUR_API_KEY`, imports of packages
