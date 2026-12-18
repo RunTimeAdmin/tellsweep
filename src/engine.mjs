@@ -144,8 +144,12 @@ export function fixFiles(files, { rules = defaultRules, requireReason = false } 
 }
 
 /* every check over every file; site.mjs only sees HTML and CSS */
+// HTML and CSS under a test or fixture folder is a canned page a test compares against (SwiftLint's
+// Tests/.../CannedHTMLReporterOutput.html), not the project's website. Scanning that folder itself still checks it.
+const TEST_SITE = /(?:^|\/)(?:[Tt]ests?|__tests__|[Ss]pecs?|[Ff]ixtures?|testdata|[\w.-]*Tests)\//;
+
 export function lint(files, { root, rules = defaultRules, requireReason = false, timings } = {}) {
-  const site = files.filter((f) => isSiteFile(f.path));
+  const site = files.filter((f) => isSiteFile(f.path) && !TEST_SITE.test(f.path));
   const start = timings ? performance.now() : 0;
   // a website's code says what its markup alone cannot: a catch-all route, a sign-in form, a privacy link
   if (root?.website) readSiteCode(root, files);

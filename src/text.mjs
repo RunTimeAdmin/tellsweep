@@ -3,6 +3,10 @@
 
 export const PROSE = /\.(?:md|mdx|markdown|txt|rst|adoc)$/i;
 export const CODE = /\.(?:[cm]?[jt]sx?|py|pyi|rb|go|rs|java|kts?|swift|c|cc|cpp|cxx|h|hpp|cs|php|sh|bash|zsh|ps1|sql|lua|dart|scala|r|ex|exs|vue|svelte|astro)$/i;
+// Xcode's test layout, which the lowercase tests/ and *.test.* patterns miss: a target folder named FooTests/ or
+// FooUITests/ (also .NET's Foo.Tests/), and FooTests.swift or FooSpec.swift. Case-sensitive on purpose, so contests/
+// and latests/ stay code.
+export const XCODE_TEST = /(?:^|\/)[\w.-]*Tests\/|[A-Za-z0-9](?:Tests?|Spec)\.swift$/;
 const HASH = /\.(?:py|pyi|rb|sh|bash|zsh|ps1|r|ex|exs)$/i;
 const DASHES = /\.(?:sql|lua)$/i;
 const MARKUP = /\.(?:vue|svelte|astro)$/i;

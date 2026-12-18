@@ -2,7 +2,7 @@
 // tellsweep-ok-file placeholder-value: the examples name placeholders on purpose
 // are skipped, since that is where such values belong (.env.example, fixtures). The patterns are adapted from
 // KarpeSlop's PLACEHOLDER_VALUE_PATTERNS (MIT).
-import { CODE, inDocComment } from '../text.mjs';
+import { CODE, XCODE_TEST, inDocComment } from '../text.mjs';
 
 const VALUE = [
   /^<\s*your[\s_-][^>]+>$/i,
@@ -62,7 +62,7 @@ export default {
   files: new RegExp(`${CODE.source}|${CONFIG.source}`, 'i'),
   dotfiles: true,
   check(file) {
-    if (EXAMPLE_PATH.test(file.path)) return [];
+    if (EXAMPLE_PATH.test(file.path) || XCODE_TEST.test(file.path)) return [];
     const out = [], config = CONFIG.test(file.path);
     for (const m of file.text.matchAll(config ? SETTING : STRING)) {
       const value = (config ? m[1] : m[2]).trim();
