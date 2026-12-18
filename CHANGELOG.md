@@ -13,6 +13,12 @@ release's (scripts/sync-version.mjs).
 - `chat-signoff` and `prose-ai-phrases` no longer flag a line an agent is told to say when the quote wraps onto
   the next line, as in Node's V8 clangd-setup skill (`Ask the user: "Would you like me to install ... for` /
   `this workspace?"`). Found by running the agent rules on 1,028 agent files from 25 well-run repos.
+- New `numbered-eyebrow` (P2): two or more numbered labels over sections or steps in one page or component
+  (`01 · Select ECU`, `02 / About you`). In 5 of 200 AI-built repos; none of 23 Tailwind projects pinned before
+  December 2022, 20 Tailwind kits and sites at today's commit, or the 34 human corpus releases. From genjutsu's `tell-numbered-eyebrow` (MIT).
+- New `scroll-cue` (P2): an element whose whole text is "Scroll to explore", "Scroll down" and the like. In 3 of 200
+  AI-built repos and none of the same human sets. A "scroll down to the settings" sentence in docs is left alone. From
+  genjutsu's `tell-scroll-cue` (MIT).
 - `emoji-log` reads Swift: `print("❌ Failed to sync: \(error)")`, `logger.warning("⚠️ ...")`. In an AI-built sample
   of 123 Swift apps it fired in 19 (1,176 lines); in 30 human Swift projects (22 tagged in 2021, 8 in early 2024)
   it fired in one, RxSwift's two `⚠️` developer warnings.

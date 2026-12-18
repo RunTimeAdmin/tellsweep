@@ -25,6 +25,16 @@ test('copy rules read JSX text', () => {
   assert.deepEqual(ids('const unlock = () => vault.unlock();\nreturn <p>Locked</p>;'), []); // code, not copy
 });
 
+test('numbered-eyebrow and scroll-cue read JSX text', () => {
+  assert.ok(ids('<span>01 · Select ECU</span><h2>ECU</h2><span>02 · Recent logs</span>').includes('numbered-eyebrow'));
+  assert.ok(ids('<p>01 / About you</p><p>02 / Product</p>').includes('numbered-eyebrow'));
+  assert.deepEqual(ids('<span>01 · Only one</span>'), []);
+  assert.deepEqual(ids('<p>Due 01/02/2024, paid 03/04/2024</p>'), []);
+  assert.ok(ids('<span className="cue">Scroll to explore</span>').includes('scroll-cue'));
+  assert.ok(ids('<span>Scroll down ↓</span>').includes('scroll-cue'));
+  assert.deepEqual(ids('<p>Scroll down to the settings panel.</p>'), []);
+});
+
 test('emoji-icon and inline style gradients', () => {
   assert.ok(ids('<h3>🚀 Fast</h3>').includes('emoji-icon'));
   assert.ok(ids('<span className="feature-icon">🎯</span>').includes('emoji-icon'));

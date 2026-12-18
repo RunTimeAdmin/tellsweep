@@ -166,6 +166,8 @@ in components (`.jsx`, `.tsx`, `.vue`, `.svelte`, `.astro`) and HTML. In React c
 | P2 | `svg-no-label` | An inline `<svg>` or `<canvas>` with no `aria-hidden`, `aria-label`, `<title>` or fallback text (sprites and hidden ones aside) |
 | P2 | `browser-chrome` | A class name for a drawn browser or window bar (`browser-bar`, `traffic-lights`, `window-dots`, `url-pill`) |
 | P2 | `eyebrow-label` | An element classed eyebrow, kicker, overline, pre-title or super-title right before a heading |
+| P2 | `numbered-eyebrow` | Two or more numbered labels in one page or component: `01 · Select ECU`, `02 / About you`. Reported once a file |
+| P2 | `scroll-cue` | An element whose whole text is a scroll cue: `Scroll to explore`, `Scroll down ↓` |
 | P2 | `straight-quotes` | Straight double quotes around a phrase in the copy (once a page) |
 | P1 | `fake-urgency` | Invented scarcity or live activity: "only 3 spots left", "12 people are viewing", "limited-time offer", "act now" |
 | P2 | `proof-claim` | A credential or press claim with nothing to back it: "As seen on", "award-winning", five stars, SOC 2, HIPAA compliant, "bank-grade encryption" |
