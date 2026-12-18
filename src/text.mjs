@@ -87,8 +87,12 @@ export function hits(pieces, pattern) {
    named, not used, as in a style guide's list of words to avoid. gstack's prose-lint (MIT) skips quoted words for
    the same reason. Single quotes are left out, since an apostrophe looks the same. */
 export function quoted(text, at, length) {
-  const a = text.lastIndexOf('\n', at - 1) + 1, e = text.indexOf('\n', at), b = e < 0 ? text.length : e;
-  for (const m of text.slice(a, b).matchAll(/"[^"\n]{1,120}"|“[^”\n]{1,120}”/g)) {
+  // a quote can wrap onto the next line of the same paragraph ('Ask the user: "Would you like me to install\n
+  // it?"'), so look one line either side, unless that line is blank
+  let a = text.lastIndexOf('\n', at - 1) + 1, e = text.indexOf('\n', at), b = e < 0 ? text.length : e;
+  if (a > 0) { const p = text.lastIndexOf('\n', a - 2) + 1; if (text.slice(p, a - 1).trim()) a = p; }
+  if (b < text.length) { const n = text.indexOf('\n', b + 1), nb = n < 0 ? text.length : n; if (text.slice(b + 1, nb).trim()) b = nb; }
+  for (const m of text.slice(a, b).matchAll(/"(?:[^"\n]|\n(?![ \t]*\n)){1,160}"|“(?:[^”\n]|\n(?![ \t]*\n)){1,160}”/g)) {
     if (a + m.index < at && at + length <= a + m.index + m[0].length) return true;
   }
   return false;
