@@ -6,13 +6,13 @@
 // page, and a component is a piece of one, so they would mostly raise false alarms. It reads JSX with patterns,
 // not a parser (tellsweep has no dependencies), so copy built in JavaScript (a string in a variable, a map over
 // an array) is not seen.
-import { SITE_RULES, lineOf, clip, SLOP, METRIC, FILLER, URGENCY, CLAIM, PROOF, EMOJI, PURPLE, BLUE, CYAN } from './site.mjs';
+import { SITE_RULES, lineOf, clip, SLOP, METRIC, FILLER, URGENCY, CLAIM, PROOF, EMOJI, PURPLE, BLUE, CYAN, stockCues } from './site.mjs';
 import { keeper } from './waivers.mjs';
 
 export const isJsxFile = (path) => /\.[jt]sx$/i.test(path);
 // tests, stories and fixtures hold sample copy (lorem ipsum, "feature one") on purpose
 const SAMPLE = /(?:^|\/)(?:__tests__|__fixtures__|fixtures?|tests?|stories|__mocks__)\/|\.(?:test|spec|stories|story)\.[jt]sx$/i;
-export const JSX_RULES = ['slop-copy', 'invented-metric', 'filler-copy', 'fake-urgency', 'unverified-claim', 'proof-claim', 'emoji-icon', 'purple-gradient', 'trust-gradient'];
+export const JSX_RULES = ['slop-copy', 'invented-metric', 'filler-copy', 'fake-urgency', 'unverified-claim', 'proof-claim', 'emoji-icon', 'purple-gradient', 'trust-gradient', 'numbered-eyebrow', 'scroll-cue'];
 
 const blank = (s) => s.replace(/[^\n]/g, ' ');
 // a JSX tag: <Name ...>, </Name>, <Name />, or a fragment <> </>
@@ -57,6 +57,7 @@ export function lintJsx(files, { requireReason = false } = {}) {
     const words = (re, id) => { for (const m of v.matchAll(re)) add(id, f, m.index, v.slice(Math.max(0, m.index - 35), m.index + m[0].length + 35)); };
     words(METRIC, 'invented-metric'); words(FILLER, 'filler-copy'); words(SLOP, 'slop-copy');
     words(CLAIM, 'unverified-claim'); words(URGENCY, 'fake-urgency'); words(PROOF, 'proof-claim');
+    stockCues(f.text, v, (id, at, snip) => add(id, f, at, snip));
     for (const e of EMOJI) {
       if (!f.text.includes(e)) continue;
       const re = new RegExp(`<(?:h[1-6]|button|li)\\b[^<>]*>[^<{]*${e}|<\\w+\\b[^<>]*class(?:Name)?=["'][^"']*icon[^"']*["'][^<>]*>[^<{]*${e}`, 'gu');
