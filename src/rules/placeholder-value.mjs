@@ -66,8 +66,11 @@ export default {
     const out = [], config = CONFIG.test(file.path);
     for (const m of file.text.matchAll(config ? SETTING : STRING)) {
       const value = (config ? m[1] : m[2]).trim();
+      // the value first: the context checks read thousands of characters around a string, and almost no string is
+      // a placeholder
+      if (!VALUE.some((re) => re.test(value))) continue;
       if (!config && (inDocComment(file.text, m.index) || inDenyList(file.text, m.index, m[0].length) || inProseComment(file.text, m.index))) continue;
-      if (VALUE.some((re) => re.test(value))) out.push({ at: m.index, snippet: m[0].trim() });
+      out.push({ at: m.index, snippet: m[0].trim() });
     }
     return out;
   },

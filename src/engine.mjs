@@ -100,13 +100,13 @@ function expiredWaivers(files, rules) {
 
 /* findings from the one-file-at-a-time rules, with the same shape and tellsweep-ok handling as lintSite */
 /* timings, when given, is a Map that gains each rule's milliseconds and the number of files it read (--stats) */
-export function lintFiles(files, { rules = defaultRules, requireReason = false, timings } = {}) {
+export function lintFiles(files, { rules = defaultRules, requireReason = false, timings, runs } = {}) {
   const out = [], ctx = { files }; // ctx: what a rule may need beyond its own file (package.json, other modules)
   for (const rule of rules) {
     const start = timings ? performance.now() : 0;
     let read = 0;
     for (const file of files) {
-      if (!rule.files.test(file.path) || (!rule.dotfiles && inDotFolder(file.path))) continue;
+      if (!rule.files.test(file.path) || (!rule.dotfiles && inDotFolder(file.path)) || (runs && !runs(rule.id, file.path))) continue;
       read++;
       for (const hit of rule.check(file, ctx) || []) {
         out.push({ severity: rule.severity, id: rule.id, file: file.path, line: hit.at != null ? lineOf(file, hit.at) : null, snippet: clip(maskSecrets(String(hit.snippet ?? ''))), ...(hit.untrack && { untrack: hit.untrack }) });
@@ -148,7 +148,10 @@ export function fixFiles(files, { rules = defaultRules, requireReason = false } 
 // Tests/.../CannedHTMLReporterOutput.html), not the project's website. Scanning that folder itself still checks it.
 const TEST_SITE = /(?:^|\/)(?:[Tt]ests?|__tests__|[Ss]pecs?|[Ff]ixtures?|testdata|[\w.-]*Tests)\//;
 
-export function lint(files, { root, rules = defaultRules, requireReason = false, timings } = {}) {
+/* runs, when given, is (rule id, path) => whether that rule is on for that file: a rule that is off isn't run at all
+   (the security rules, off by default, were run on every file and their findings thrown away). site: false skips the
+   Tailwind and JSX checks, for a preset without the site rules. */
+export function lint(files, { root, rules = defaultRules, requireReason = false, timings, runs, site: siteOn = true } = {}) {
   const site = files.filter((f) => isSiteFile(f.path) && !TEST_SITE.test(f.path));
   const start = timings ? performance.now() : 0;
   // a website's code says what its markup alone cannot: a catch-all route, a sign-in form, a privacy link
@@ -159,12 +162,12 @@ export function lint(files, { root, rules = defaultRules, requireReason = false,
   if (timings && site.length) { const t = timings.get('(site checks)') || { ms: 0, files: 0 }; t.ms += performance.now() - start; t.files += site.length; timings.set('(site checks)', t); }
   // Tailwind class lists in components and HTML (src/site-classes.mjs)
   const startClasses = timings ? performance.now() : 0;
-  const classFindings = classed.length ? lintClasses(classed, { requireReason }) : [];
+  const classFindings = siteOn && classed.length ? lintClasses(classed, { requireReason }) : [];
   // the copy and inline styles in React components (src/site-jsx.mjs)
-  const jsx = files.filter((f) => isJsxFile(f.path));
+  const jsx = siteOn ? files.filter((f) => isJsxFile(f.path)) : [];
   if (jsx.length) classFindings.push(...lintJsx(jsx, { requireReason }));
-  if (timings && classed.length) { const t = timings.get('(site checks)') || { ms: 0, files: 0 }; t.ms += performance.now() - startClasses; t.files += classed.filter((f) => isClassFile(f.path)).length; timings.set('(site checks)', t); }
-  const all = [...siteFindings, ...classFindings, ...lintFiles(files, { rules, requireReason, timings })];
+  if (timings && siteOn && classed.length) { const t = timings.get('(site checks)') || { ms: 0, files: 0 }; t.ms += performance.now() - startClasses; t.files += classed.filter((f) => isClassFile(f.path)).length; timings.set('(site checks)', t); }
+  const all = [...siteFindings, ...classFindings, ...lintFiles(files, { rules, requireReason, timings, runs })];
   if (requireReason) all.push(...bareWaivers(files, rules));
   all.push(...expiredWaivers(files, rules));
   for (const f of all) if (f.snippet) f.snippet = maskSecrets(f.snippet); // the site checks quote markup and scripts too

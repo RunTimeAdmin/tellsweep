@@ -147,7 +147,7 @@ text is in.
 
 ## How well it works
 
-- **It catches what it should.** 40 before-and-after samples: every "before" is caught, every "after" comes back
+- **It catches what it should.** 44 before-and-after samples: every "before" is caught, every "after" comes back
   clean, and `--fix` turns one into the other where it applies.
 - **It doesn't cry wolf.** Over 13,985 files from 21 releases tagged before 2022 (Django, Rails, Laravel, OkHttp,
   Phoenix and more), the repo and prose rules report 94 findings, none P0. 61 are real mistakes a person made, 33

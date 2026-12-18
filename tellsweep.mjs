@@ -70,7 +70,7 @@ const SITE_MAX = 2 << 20, CODE_MAX = 1 << 20;
    was not written in this project, so it is not read. .tellsweepignore can't bring it back; check it upstream. */
 const VENDORED = /^(?:vendor|vendored|third[_-]party)$/i;
 
-function targetFiles(target, staged, maxBytes) {
+function targetFiles(target, staged, maxBytes, rules = fileRules) {
   const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..');
   // disk: the path read, kept for --fix to write back to (as bytes for a name that is not UTF-8, which the shown
   // path can't spell); not enumerable, so it stays out of JSON
@@ -104,10 +104,10 @@ function targetFiles(target, staged, maxBytes) {
         continue;
       }
       if (/\.min\.[cm]?js$/i.test(name) || (committed && !committed.has(rel))) continue;
-      const rules = fileRules.filter((r) => r.files.test(rel) && (!dot || r.dotfiles));
+      const reads = rules.filter((r) => r.files.test(rel) && (!dot || r.dotfiles));
       const classes = !dot && isClassFile(rel); // Tailwind class lists, read by src/site-classes.mjs
-      if (!rules.length && !classes) continue;
-      const pathOnly = !classes && rules.every((r) => r.pathOnly);
+      if (!reads.length && !classes) continue;
+      const pathOnly = !classes && reads.every((r) => r.pathOnly);
       if (!pathOnly && st.size > (maxBytes ?? CODE_MAX)) continue;
       list.push(pathOnly ? { path: rel, text: '' } : read(p, rel));
     }
@@ -248,7 +248,6 @@ tellsweep audit [folder]... [options]
   --version, -v    the version of tellsweep
   --help, -h       this list`;
 
-const UNTRACK = new Set(fileRules.filter((r) => r.untracks).map((r) => r.id));
 
 /* --changed: the lines each file gained since ref (its merge base with HEAD), counting uncommitted work, keyed by
    path relative to the target. A new file maps to null: every line counts. Returns null when git can't answer. */
@@ -301,7 +300,7 @@ function indexReader(target, changed) {
 /* --fix: write the cleaned files and untrack committed tool files. Returns lines for the report.
    diffs, when given (--diff), gains { file, diff, truncated } for each file changed, .gitignore included; file is
    the path as seen from where tellsweep runs (prefix, then the path inside the target). */
-function applyFixes(target, files, findings, dryRun, requireReason, rulesOn, diffs, prefix = '.') {
+function applyFixes(target, files, findings, dryRun, requireReason, rulesOn, diffs, prefix = '.', rules = fileRules) {
   const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..'), notes = [];
   const shown = (p) => (prefix && prefix !== '.' ? `${prefix}/${p}` : p);
   const addDiff = (p, before, after) => { if (!diffs) return; const d = unifiedDiff(shown(p), before, after); if (d.text) diffs.push({ file: shown(p), diff: maskSecrets(d.text), truncated: d.truncated }); }; // a key on a context line is masked, as in a finding's snippet
@@ -313,7 +312,8 @@ function applyFixes(target, files, findings, dryRun, requireReason, rulesOn, dif
     addDiff(f.path, before.text, f.text);
     if (!dryRun) writeFileSync(disk, saveText(before, f.text));
   }
-  const tools = [...new Set(findings.filter((x) => UNTRACK.has(x.id)).map((x) => x.untrack || x.file))]; // a folder ends in /
+  const untracks = new Set(rules.filter((r) => r.untracks).map((r) => r.id)); // a --rules rule can untrack too
+  const tools = [...new Set(findings.filter((x) => untracks.has(x.id)).map((x) => x.untrack || x.file))]; // a folder ends in /
   if (tools.length && isDir) {
     const ignore = join(root, '.gitignore'), linked = isLink(ignore), had = !linked && existsSync(ignore) ? readFileSync(ignore, 'utf8') : '';
     // a name with a line break would add lines of its own to .gitignore ("a\n!*"): it is untracked, and left for a person
@@ -379,8 +379,15 @@ async function main() {
   let configFile = null, noConfig = false, quiet = false, stats = false, stdin = false, stdinName = null;
   let summaryOutput = null, showDiff = false, listWaivers = false, compliance = false, readiness = false;
   const ruleDirs = [];
+  let noValue = null;
   for (let i = 0; i < args.length; i++) {
-    const a = args[i], value = () => (a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[++i]);
+    // an option at the very end with nothing after it is a mistake, not "use the default": --fail-on alone used to
+    // fall back to P0 and pass
+    const a = args[i], value = () => {
+      if (a.includes('=')) return a.slice(a.indexOf('=') + 1);
+      if (i + 1 >= args.length) { noValue ??= a; return undefined; }
+      return args[++i];
+    };
     // --name or --name=value, nothing longer: --format-bogus is an unknown option, not --format
     const is = (name) => a === name || a.startsWith(name + '=');
     if (a === '--') { targets.push(...args.slice(i + 1)); break; } // what follows is files and folders, even "-x"
@@ -418,6 +425,7 @@ async function main() {
     else if (/^-./.test(a)) bad = `unknown option ${a}`;
     else targets.push(a);
   }
+  if (noValue) { console.error(`tellsweep: ${noValue} needs a value after it\nRun tellsweep --help to see the options.`); process.exit(2); }
   if (configFile === undefined || configFile === '') bad = '--config needs a file name';
   if (configFile && noConfig) bad = '--config and --no-config: pick one';
   if (compliance && !audit) bad = '--compliance goes with tellsweep audit; for the rules alone use --preset compliance';
@@ -461,7 +469,7 @@ async function main() {
     const rel = relative(configDir, baselineFile);
     if (!rel || rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel) || isLink(baselineFile)) bad = `"baseline" in ${configPath} is ${config.baseline}: it has to be a file in ${configDir}, not a link`;
   }
-  if (!['text', 'json', 'github', 'sarif', 'junit', 'markdown'].includes(format)) bad = `--format is text, json, github, sarif, junit or markdown, not ${format}`;
+  if (!['text', 'json', 'github', 'sarif', 'junit', 'markdown'].includes(format)) bad = `--format is text, json, github, sarif, junit or markdown, not ${format || 'empty'}`;
   if (category !== null && !Object.hasOwn(CATEGORIES, category)) { console.error(`--category is one of ${Object.keys(CATEGORIES).join(', ')}, not ${category}`); process.exit(2); }
   if (listRules) {
     const shown = Object.hasOwn(PRESETS, preset ?? '') ? inPreset(preset, INFO) : () => true; // with no preset, list every rule
@@ -484,7 +492,7 @@ async function main() {
   if (maxFileSize !== null && !(/^\d+(?:\.\d+)?$/.test(String(maxFileSize)) && +maxFileSize > 0)) bad = `--max-file-size is a size in MB, more than 0, not ${maxFileSize}`;
   if (maxWarnings !== null && !/^\d+$/.test(String(maxWarnings))) bad = `--max-warnings is a whole number, 0 or more, not ${maxWarnings}`;
   if (output && writeBaseline) bad = '--write-baseline already writes a file; --output is for the report';
-  if (!['P0', 'P1', 'P2', 'none'].includes(failOn)) bad = `--fail-on is P0, P1, P2 or none, not ${failOn}`;
+  if (!['P0', 'P1', 'P2', 'none'].includes(failOn)) bad = `--fail-on is P0, P1, P2 or none, not ${failOn || 'empty'}`;
   if (changedRef && fix) bad = '--fix works on whole files, so it does not combine with --changed; run it on its own';
   if (staged && changedRef) bad = '--staged and --changed each pick the lines to report; use one';
   if (staged && fix) bad = '--fix edits the working copy, not what is staged; run it on its own';
@@ -535,7 +543,7 @@ async function main() {
     piped = loadText(path, raw.toString('utf8'));
   }
   const filesOf = (t, staged) => {
-    const listed = piped ? [piped] : targetFiles(t, staged, maxFileSize === null ? undefined : Math.round(maxFileSize * (1 << 20)));
+    const listed = piped ? [piped] : targetFiles(t, staged, maxFileSize === null ? undefined : Math.round(maxFileSize * (1 << 20)), ruleset);
     // a skipped page is named, on stderr so a JSON or SARIF report stays clean: a file left unchecked shouldn't pass in silence
     if (listed.skipped?.length) {
       const mb = (n) => `${(n / (1 << 20)).toFixed(1)} MB`, cap = maxFileSize === null ? SITE_MAX : maxFileSize * (1 << 20);
@@ -547,8 +555,11 @@ async function main() {
   };
   const scan = (t, staged, timings) => {
     const files = filesOf(t, staged);
-    const findings = lint(files, { root: !piped && readSite ? rootOf(t, files) : undefined, rules: ruleset, requireReason, timings })
-      .map((f) => { const l = level(f.id, f.file ? fromConfig(t, f.file) : null); return l === undefined ? f : { ...f, severity: l }; })
+    // each file's path from the config's folder, worked out once: the rules that are off for a file aren't run on it
+    const rels = new Map(), relOf = (path) => { let r = rels.get(path); if (r === undefined) rels.set(path, (r = fromConfig(t, path))); return r; };
+    const runs = (id, path) => level(id, relOf(path)) !== 'off';
+    const findings = lint(files, { root: !piped && readSite ? rootOf(t, files) : undefined, rules: ruleset, requireReason, timings, runs, site: readSite })
+      .map((f) => { const l = level(f.id, f.file ? relOf(f.file) : null); return l === undefined ? f : { ...f, severity: l }; })
       .filter((f) => f.severity !== 'off')
       .sort((a, b) => LEVEL[a.severity] - LEVEL[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));
     return { files, findings };
@@ -585,7 +596,7 @@ async function main() {
     if (known) { const before = findings.length; findings = findings.filter((f) => known(f, prefixOf(t))); dropped = before - findings.length; }
     let fixed = [], diffs = showDiff ? [] : undefined;
     if (fix) {
-      fixed = applyFixes(t, files, findings, dryRun, requireReason, (path) => rulesOn(t, path), diffs, stdin ? '.' : prefixOf(t));
+      fixed = applyFixes(t, files, findings, dryRun, requireReason, (path) => rulesOn(t, path), diffs, stdin ? '.' : prefixOf(t), ruleset);
       if (!dryRun && fixed.length) { ({ files, findings } = scan(t)); findings = findings.filter(only); if (known) { const k = baselineFilter(baseline); findings = findings.filter((f) => k(f, prefixOf(t))); } }
     }
     let ruleStats;
@@ -638,9 +649,15 @@ async function main() {
     const seen = [...new Set(all.flatMap((s) => s.findings.map((f) => f.id)))];
     if (seen.length) { print('\nWhat they mean:'); for (const id of Object.keys(RULES_).filter((k) => seen.includes(k))) print(`  ${id}: ${RULES_[id][1]} ${RULES_[id][2]}`); }
   }
-  if (audit && format === 'text') for (const line of auditSheet(audited, 8, ruleset)) print(line);
-  if (compliance && format === 'text') for (const line of auditSheet(audited, 8, ruleset, { list: COMPLIANCE, title: COMPLIANCE_TITLE, footer: COMPLIANCE_FOOTER })) print(line);
-  if (readiness && format === 'text') for (const line of readinessSheet(audited)) print(line);
+  // tellsweep audit's checklists are text. --format markdown carries them in a text block after the findings; the
+  // machine formats (JSON, SARIF, JUnit, annotations) stay as their schema says, and stderr says the sheets were left out
+  if (audit && (format === 'text' || format === 'markdown')) {
+    const sheets = [...auditSheet(audited, 8, ruleset)];
+    if (compliance) sheets.push(...auditSheet(audited, 8, ruleset, { list: COMPLIANCE, title: COMPLIANCE_TITLE, footer: COMPLIANCE_FOOTER }));
+    if (readiness) sheets.push(...readinessSheet(audited));
+    if (format === 'text') for (const line of sheets) print(line);
+    else print(['', '```text', ...sheets.map((l) => l.replace(/```/g, "'''")), '```'].join('\n'));
+  } else if (audit && !quiet) console.error(`tellsweep: the audit checklist${compliance || readiness ? 's are' : ' is'} only printed with --format text or markdown; this ${format} report has the findings alone`);
   if (tooMany && format === 'text') print(`\n${warnings} findings below the --fail-on level, more than --max-warnings ${maxWarnings} allows.`);
   // --summary-output: appended, the way GitHub expects $GITHUB_STEP_SUMMARY to be written
   if (summaryOutput) {
