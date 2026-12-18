@@ -216,6 +216,14 @@ test('glow-shadow', () => {
   hasNot(css('.card { box-shadow: 6px 6px 0 #ff2e9a; }'), 'glow-shadow'); // a hard offset shadow, not a glow
 });
 
+test('numbered-eyebrow and scroll-cue', () => {
+  has(page('<span>01 \u00b7 The loop</span><h2>Loop</h2><span>02 \u00b7 The fix</span>'), 'numbered-eyebrow');
+  hasNot(page('<span>01 \u00b7 The loop</span><h2>Loop</h2>'), 'numbered-eyebrow');
+  hasNot(page('<p>From 01/02/2021 to 03/04/2021.</p>'), 'numbered-eyebrow');
+  has(page('<div class="hero"><span>Scroll to discover</span></div>'), 'scroll-cue');
+  hasNot(page('<p>Scroll down to the table of contents.</p>'), 'scroll-cue');
+});
+
 test('status-dot', () => {
   has(css('.dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }'), 'status-dot');
   hasNot(css('.dot { width: 24px; height: 24px; border-radius: 50%; background: #22c55e; }'), 'status-dot');
