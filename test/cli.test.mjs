@@ -458,8 +458,26 @@ test('--preset agent runs the repo rules only; site the HTML and CSS ones; a nam
     writeFileSync(join(dir, '.tellsweeprc.json'), JSON.stringify({ preset: 'agent', rules: { 'md-emoji-heading': 'P2' } }));
     assert.deepEqual(ids().filter((id) => ['chat-preamble', 'md-emoji-heading', 'filler-copy'].includes(id)), ['chat-preamble', 'md-emoji-heading']);
     assert.equal(runIn('.', '--preset', 'nope').status, 2);
+    // a preset without the site rules skips the page checks but not a file rule that reads HTML
+    writeFileSync(join(dir, 'app.html'), '<script>const k = "' + 'AKIA' + 'Q8ZR3TNW1VKX7YPL' + '";</script>'); // split so the key isn't in this file
+    rmSync(join(dir, '.tellsweeprc.json'));
+    const withKey = ids('--preset', 'agent');
+    assert.ok(withKey.includes('secret-in-code') && !withKey.includes('filler-copy'), withKey.join());
     const listed = runIn('--list-rules', '--preset', 'site').stdout;
     assert.match(listed, /filler-copy/); assert.doesNotMatch(listed, /chat-preamble/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('an unknown option fails --list-rules and --explain too; an option is not taken as the value before it', () => {
+  for (const a of [['--list-rules', '--bogus'], ['--explain', 'emoji-log', '--bogus']]) {
+    const r = run(...a);
+    assert.equal(r.status, 2, a.join(' ')); assert.match(r.stderr, /unknown option --bogus/);
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'tellsweep-flagvalue-'));
+  try {
+    const r = spawnSync(process.execPath, [cli, '--output', '--json', '.'], { encoding: 'utf8', env, cwd: dir });
+    assert.equal(r.status, 2); assert.match(r.stderr, /--output needs a value/);
+    assert.ok(!existsSync(join(dir, '--json')));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
