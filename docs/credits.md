@@ -94,3 +94,12 @@ added to `unsanitized-html`, `tls-verify-off`, `debug-mode-on` and `stack-trace-
 by Cloudflare (commit 0af7d42f2e1f57bcf3b9fe9fb461f2798d84fcb4, MIT License) into static checks. That file is a list
 for a reviewer to read, not a linter; the code, the file matching and the near misses it passes are new. A copy of the
 license is in `LICENSES/`.
+
+Most of the vendor key shapes in `secret-in-code` past the first ten (GitLab, Bedrock, SendGrid, Brevo, Shopify, npm,
+PyPI, DigitalOcean, Doppler, Linear, Notion, PlanetScale, Postman, Databricks, Sentry, Grafana, Heroku, Fly.io, Vault,
+Terraform Cloud, age, 1Password, Pulumi, Square, Facebook page, Airtable, Perplexity, Slack and Teams webhook URLs),
+the Hugging Face org prefix, the AWS ABIA and ACCA prefixes, the letters-only Hugging Face body and the entropy floor
+come from `config/gitleaks.toml` in [Gitleaks](https://github.com/gitleaks/gitleaks) by Zachary Rice (commit 5f6ec56,
+MIT License). Only rules that match the key's own shape were taken, not the ones that need a keyword nearby. The
+Telegram, Discord and Gemini shapes, the PyPI sample check and the code are new. A copy of the license is in
+`LICENSES/`.

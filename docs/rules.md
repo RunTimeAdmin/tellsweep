@@ -111,7 +111,7 @@ Fix: Use a path relative to the project, an environment variable, or ~ in docs; 
 
 P0, since 0.1.0. `--fix` leaves it to a person.
 
-A credential that looks live (an Anthropic, OpenAI, AWS, GitHub, Stripe, Slack, Hugging Face or Supabase secret key, or a private key) written into a file.
+A credential that looks live written into a file: a vendor key in its published shape (Anthropic, OpenAI, AWS, GitHub, GitLab, Stripe, Slack, Hugging Face, Supabase, a Gemini key, SendGrid, Shopify, npm and two dozen more), a Slack, Discord or Teams webhook URL, a Telegram bot token, or a private key.
 
 Fix: Revoke the key now, then load it from an environment variable or a secret store. Deleting the line does not help once it is pushed.
 

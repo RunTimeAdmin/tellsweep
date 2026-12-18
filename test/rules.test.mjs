@@ -14,6 +14,13 @@ const has = (path, text, id, more) => assert.ok(found(path, text, more).includes
 const hasNot = (path, text, id, more) => assert.ok(!found(path, text, more).includes(id), `did not expect ${id} in ${path}: ${JSON.stringify(text)}`);
 // made-up keys, built when the test runs so that no key-shaped string sits in the repository
 const rand = (n, chars = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789') => Array.from({ length: n }, (_, i) => chars[(i * 7919 + n * 31 + i * i) % chars.length]).join('');
+// rand() repeats itself, which is what a hand-typed key does; a key that has to pass secret-in-code's entropy floor
+// comes from this seeded generator instead (mulberry32)
+const srand = (n, chars = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', seed = n * 2654435761) => {
+  let a = seed >>> 0;
+  const next = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return Array.from({ length: n }, () => chars[Math.floor(next() * chars.length)]).join('');
+};
 
 test('chat-preamble', () => {
   has('README.md', 'Certainly! Here is the updated README for your project.\n\n# Tool\n', 'chat-preamble');
@@ -563,7 +570,7 @@ test('the command line reads dot folders only for tool files, and skips what .gi
 test('secret-in-code', () => {
   has('config.js', `const key = "sk-ant-api03-${rand(93, 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789_-')}";`, 'secret-in-code');
   has('app.py', `client = OpenAI(api_key="sk-proj-${rand(48)}")`, 'secret-in-code');
-  has('.env', `AWS_ACCESS_KEY_ID=AKIA${rand(16, 'ABCDEFGHJKLMNPQRSTUVWXYZ234567')}`, 'secret-in-code');
+  has('.env', `AWS_ACCESS_KEY_ID=AKIA${srand(16, 'ABCDEFGHJKLMNPQRSTUVWXYZ234567')}`, 'secret-in-code');
   has('deploy.yml', `token: ghp_${rand(36)}`, 'secret-in-code');
   has('id_rsa.txt', '-----BEGIN ' + 'OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmU=\n', 'secret-in-code');
   hasNot('README.md', 'Set AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE as in the AWS docs.', 'secret-in-code');
@@ -572,7 +579,7 @@ test('secret-in-code', () => {
   hasNot('test/redact.test.ts', 'const k = "key = AKIA1234567890ABCDEF";', 'secret-in-code');
   hasNot('test/redact.test.ts', 'const k = "sk-proj-Ab12_Cd34-Ef56Gh78Ij90Kl12Mn34Op56Qr78St90Uv";', 'secret-in-code');
   hasNot('test/redact.test.ts', 'const k = "sk-admin-AAAA_BBBB-CCCC_DDDD-EEEE_FFFF-GGGG_HHHH1234";', 'secret-in-code');
-  has('app.ts', `const k = "AKIA${'Q7XJ2MRT4WZK9PLB'}";`, 'secret-in-code'); // built here so tellsweep's own run stays clean
+  has('app.ts', `const k = "AKIA${'Q7XJ2MRT4WZKVPLB'}";`, 'secret-in-code'); // built here so tellsweep's own run stays clean
   hasNot('config.js', 'const key = process.env.ANTHROPIC_API_KEY;', 'secret-in-code');
   // sample private keys: test fixtures, Markdown docs, doc comments (OkHttp 4.9)
   const pem = '-----BEGIN ' + 'RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0t\n';
@@ -586,6 +593,51 @@ test('secret-in-code', () => {
   has('tests/conftest.py', `KEY = "ghp_${rand(36)}"`, 'secret-in-code'); // vendor keys get no test pass
   const hit = lintFiles([{ path: 'a.js', text: `k = "ghp_${rand(36)}"` }]).find((f) => f.id === 'secret-in-code');
   assert.ok(!hit.snippet.includes(rand(36)), 'the report masks the key');
+});
+
+test('secret-in-code: vendor key shapes from Gitleaks, and fakes', () => {
+  const hex = '0123456789abcdef';
+  const keys = {
+    'GitLab token': `glpat-${srand(20)}`,
+    'Slack webhook URL': `https://hooks.slack.com/services/${srand(9)}/${srand(11)}/${srand(24)}`,
+    'Discord webhook URL': `https://discord.com/api/webhooks/1234987605123498760/${srand(68)}`,
+    'Telegram bot token': `7134982650:AA${srand(33)}`,
+    'Hugging Face token': `hf_${srand(34, 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ')}`,
+    'Perplexity API key': `pplx-${srand(48)}`,
+    'SendGrid API key': `SG.${srand(22)}.${srand(43)}`,
+    'Shopify token': `shpat_${srand(32, hex)}`,
+    'npm token': `npm_${srand(36)}`,
+    'DigitalOcean token': `dop_v1_${srand(64, hex)}`,
+    'Linear API key': `lin_api_${srand(40)}`,
+    'Notion token': `ntn_${srand(11, '0123456789')}${srand(35)}`,
+    'Databricks token': `dapi${srand(32, hex)}`,
+    'Postman API key': `PMAK-${srand(24, hex)}-${srand(34, hex)}`,
+    'Pulumi token': `pul-${srand(40, hex)}`,
+    'age secret key': `AGE-SECRET-KEY-1${srand(58, 'QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L')}`,
+  };
+  for (const [kind, key] of Object.entries(keys)) {
+    const hit = lintFiles([{ path: 'src/config.js', text: `export const k = "${key}";\n` }]).find((f) => f.id === 'secret-in-code');
+    assert.ok(hit, `${kind} is found`);
+    assert.ok(hit.snippet.startsWith(`${kind}:`), `${kind} is named: ${hit.snippet}`);
+    assert.ok(!hit.snippet.includes(key.slice(-20)), `${kind} is masked`);
+  }
+  hasNot('src/a.js', 'const hf = "hf_abc123def456ghi789jkl012mno345pqrs";', 'secret-in-code'); // HF tokens are letters only
+  has('.npmrc', `//registry.npmjs.org/:_authToken=npm_${srand(36)}`, 'secret-in-code');
+  hasNot('src/a.js', `const k = "shpat_${'ab12'.repeat(8)}";`, 'secret-in-code'); // too few distinct characters to be random
+  hasNot('src/a.js', `const url = "https://hooks.${'slack'}.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX";`, 'secret-in-code');
+  hasNot('src/a.js', 'const t = "123456789:AAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";', 'secret-in-code');
+  // a publishing guide's sample PyPI token: the UUID inside the base64 is abcdef-1234-5678 (sandraschi/blender-mcp)
+  const pypi = (uuid) => `pypi-${Buffer.from(`\x02\x01\x08pypi.org\x02$${uuid}\x00\x02\x06identifier`).toString('base64').replace(/=+$/, '')}`;
+  hasNot('docs/PUBLISHING.md', pypi('abcdef-1234-5678-90ab-cdef12345678'), 'secret-in-code');
+  has('.pypirc', `password = ${pypi(`${srand(8, '0123456789abcdef')}-4c1e-4b7a-9f2d-${srand(12, '0123456789abcdef', 7)}`)}`, 'secret-in-code');
+  // a Google key is a secret when it is named for Gemini or Vision; a Firebase web config or Maps key is public
+  const g = `AIza${srand(35, 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ0123456789_-')}`;
+  has('src/lib/ai.ts', `const GEMINI_API_KEY = "${g}";`, 'secret-in-code');
+  has('src/api/geminiApi.ts', `const API_KEY = "${g}";`, 'secret-in-code');
+  hasNot('src/api/client.ts', `const API_KEY = "${g}";`, 'secret-in-code'); // could be Maps, could be anything
+  has('.env', `VISION_API_KEY=${g}`, 'secret-in-code');
+  hasNot('src/firebase.ts', `  apiKey: "${g}",`, 'secret-in-code');
+  hasNot('.env', `VITE_FIREBASE_API_KEY=${g}`, 'secret-in-code');
 });
 
 test('placeholder-value', () => {
