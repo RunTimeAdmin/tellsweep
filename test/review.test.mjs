@@ -207,3 +207,41 @@ test('--fix --diff shows the change; with --dry-run nothing is written', { skip:
   assert.equal(readFileSync(join(dir, 'README.md'), 'utf8'), '# Tool\n\nIt ships fast.\n');
   assert.equal(run(dir, '--diff').status, 2, '--diff without --fix is a usage mistake');
 });
+
+// the 0.31.0 outside review: --rules file discovery, a value-taking option with nothing after it, the audit sheet in
+// Markdown, and rules that are off not being run
+test('--rules: a team rule reads file types and dotfiles no built-in rule reads', () => {
+  const rules = folder({ 'proto.mjs': `export default { id: 'proto-todo', severity: 'P2', what: 'A TODO in a .proto or .teamrc file.', fix: 'Do it.', files: /(?:\\.proto|\\.teamrc)$/, dotfiles: true, check(file) { const at = file.text.indexOf('TODO'); return at < 0 ? [] : [{ at, snippet: 'TODO' }]; } };\n` });
+  const dir = folder({ 'schema.proto': 'syntax = "proto3"; // TODO\n', '.teamrc': 'x TODO\n' });
+  const r = run('--rules', rules, '--no-config', '--json', dir);
+  const found = JSON.parse(r.stdout)[0].findings.filter((f) => f.id === 'proto-todo').map((f) => f.file).sort();
+  assert.deepEqual(found, ['.teamrc', 'schema.proto']);
+});
+
+test('an option that takes a value, last with nothing after it, exits 2', () => {
+  const dir = folder({ 'a.md': 'Fine.\n' });
+  for (const opt of ['--format', '--fail-on', '--preset', '--output', '--baseline', '--changed']) {
+    const r = run('--no-config', dir, opt);
+    assert.equal(r.status, 2, opt);
+    assert.match(r.stderr, new RegExp(`${opt} needs a value`));
+  }
+  assert.equal(run('--no-config', '--fail-on=', dir).status, 2);
+});
+
+test('tellsweep audit: the checklist comes with --format markdown; other formats say on stderr it was left out', () => {
+  const dir = folder({ 'a.js': 'export const a = 1;\n' });
+  const md = run('audit', '--no-config', '--readiness', '--format', 'markdown', dir);
+  assert.match(md.stdout, /```text\n[\s\S]*Audit checklist[\s\S]*```/);
+  const json = run('audit', '--no-config', '--json', dir);
+  assert.doesNotThrow(() => JSON.parse(json.stdout));
+  assert.match(json.stderr, /only printed with --format text or markdown/);
+});
+
+test('a rule that is off is not run (--stats lists only the rules that ran)', () => {
+  const dir = folder({ 'server.js': 'app.get("/a", (req, res) => res.send(req.query.q));\n' });
+  const stats = (...a) => JSON.parse(run('--no-config', '--stats', '--json', ...a, dir).stdout)[0].stats.rules.filter((x) => x.files).map((x) => x.id);
+  const plain = stats(), security = stats('--preset', 'security');
+  assert.ok(!plain.includes('sql-string-built') && !plain.includes('cors-wildcard'), plain.join(' '));
+  assert.ok(security.includes('sql-string-built'));
+  assert.ok(!security.includes('emdash-prose'));
+});

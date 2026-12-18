@@ -30,8 +30,8 @@ inputs:
   preset:
     description: >
       Run one part of tellsweep: agent (pasted chat, AI tool files, keys, MCP and agent settings, code leftovers),
-      site (the HTML and CSS checks), launch (a website's pre-launch checklist) or security (an app security pass,
-      docs/security.md). Empty means the preset in .tellsweeprc.json, or everything but the app security rules.
+      site (the HTML and CSS checks), launch (a website's pre-launch checklist), security (an app security pass,
+      docs/security.md) or compliance (three privacy and email-law rules, docs/audit.md). Empty means the preset in .tellsweeprc.json, or everything but the app security rules.
     default: ''
   config:
     description: >

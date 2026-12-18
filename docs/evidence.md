@@ -18,6 +18,7 @@ turn the "before" into exactly the "after". Run `node bench/samples.mjs` for thi
 | `committed-env-file` | `committed-env-file` | yes | untracks the file |
 | `prompt-echo-comment` | `prompt-echo-comment` | yes | yes, exact |
 | `box-drawing-divider` | `box-drawing-divider` | yes | yes, exact |
+| `ascii-banner-comment` | `ascii-banner-comment` | yes | no (a person decides) |
 | `emoji-log` | `emoji-log` | yes | no (a person decides) |
 | `elided-code` | `elided-code` | yes | no (a person decides) |
 | `stub-comment` | `stub-comment` | yes | no (a person decides) |
@@ -48,10 +49,13 @@ turn the "before" into exactly the "after". Run `node bench/samples.mjs` for thi
 | `agent-permission-bypass` | `agent-permission-bypass` | yes | no (a person decides) |
 | `hidden-instruction-char` | `hidden-instruction-char` | yes | no (a person decides) |
 | `agent-remote-exec` | `agent-remote-exec` | yes | no (a person decides) |
+| `agent-backdoor` | `agent-backdoor` | yes | no (a person decides) |
+| `mojibake-text` | `mojibake-text` | yes | no (a person decides) |
 | `tailwind-hero` | `purple-gradient`, `gradient-text`, `left-accent-card`, `glow-shadow`, `transition-all`, `hover-scale`, `decorative-pulse` | yes | no (a person decides) |
 | `react-copy` | `purple-gradient`, `emoji-icon`, `slop-copy`, `invented-metric`, `unverified-claim`, `filler-copy` | yes | no (a person decides) |
+| `swallowed-promise` | `swallowed-promise` | yes | no (a person decides) |
 
-40 of 40 samples pass.
+44 of 44 samples pass.
 
 `secret-in-code` and `mcp-inline-secret` aren't in the set because a key-shaped string in a public repo trips every secret scanner. Its tests
 build fake keys at run time instead.

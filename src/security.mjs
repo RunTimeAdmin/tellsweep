@@ -12,10 +12,21 @@ export const PY = /\.py$/i;
 const blank = (s) => s.replace(/[^\n]/g, ' ');
 
 /* the text with comments blanked, so a rule does not fire on code that was commented out or explained */
+// About 25 security rules ask for the same file's code, so the last answer for each path is kept (a later call with
+// other text for the path works it out again). The cache is emptied past CODE_CACHE paths, to stay small in a long run.
+const codeCache = new Map(), CODE_CACHE = 5000;
 export function codeOf(path, text) {
-  let out = text;
-  for (const c of commentsOf(path, text)) out = out.slice(0, c.at) + blank(c.text) + out.slice(c.at + c.text.length);
-  return out;
+  const hit = codeCache.get(path);
+  if (hit && hit.text === text) return hit.code;
+  // one pass: commentsOf gives the comments in order, without overlaps
+  const parts = [];
+  let last = 0;
+  for (const c of commentsOf(path, text)) { parts.push(text.slice(last, c.at), blank(c.text)); last = c.at + c.text.length; }
+  parts.push(text.slice(last));
+  const code = parts.join('');
+  if (codeCache.size >= CODE_CACHE) codeCache.clear();
+  codeCache.set(path, { text, code });
+  return code;
 }
 
 /* the text from an opening bracket to its partner, strings skipped; null when it never closes */
