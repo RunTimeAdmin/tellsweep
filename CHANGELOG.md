@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.32.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.32.0) - 2026-12-18
+
 - Faster: rules that are off (the security and compliance rules by default, everything outside a `--preset`) are no
   longer run and their findings thrown away, the Tailwind and JSX checks are skipped when no site rule is on,
   `placeholder-value` checks a string's value before reading the text around it, and the security rules share one
