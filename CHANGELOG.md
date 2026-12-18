@@ -10,6 +10,13 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- New `numbered-eyebrow` (P2): two or more numbered labels over sections or steps in one page or component
+  (`01 · Select ECU`, `02 / About you`). In 5 of 200 AI-built repos; none of 23 Tailwind projects pinned before
+  December 2022, 20 Tailwind kits and sites at today's commit, or the 34 human corpus releases. From genjutsu's `tell-numbered-eyebrow` (MIT).
+- New `scroll-cue` (P2): an element whose whole text is "Scroll to explore", "Scroll down" and the like. In 3 of 200
+  AI-built repos and none of the same human sets. A "scroll down to the settings" sentence in docs is left alone. From
+  genjutsu's `tell-scroll-cue` (MIT).
+
 ## [0.30.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.30.0) - 2026-12-17
 
 - New `ascii-banner-comment` (P2): four or more section banners of dashes or equals signs in one file

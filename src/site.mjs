@@ -17,6 +17,7 @@ import { HEAVY_IMAGE_BYTES } from './site-root.mjs';
 export const SITE_SINCE = {
   'no-favicon': '0.15.0', 'no-404-page': '0.15.0', 'no-privacy-page': '0.15.0', 'no-terms-page': '0.15.0', 'heavy-image': '0.15.0',
   'broken-link': '0.15.0', 'form-no-validation': '0.15.0', 'relative-og-image': '0.15.0',
+  'numbered-eyebrow': '0.31.0', 'scroll-cue': '0.31.0',
 };
 // The site rules that look for the stock generated look and copy, as opposed to accessibility, search and HTML
 // quality. These are signals, not proof: human designers use gradients and tracked caps too. bench/ai-sample.mjs and
@@ -27,7 +28,7 @@ export const SITE_LOOK = new Set([
   'long-dash', 'nested-cards', 'placeholder-image', 'single-typeface', 'slop-copy', 'stock-display-font',
   'tight-headline-tracking', 'unverified-claim', 'bounce-easing', 'browser-chrome', 'decorative-pulse',
   'eyebrow-label', 'filler-words', 'glass-everywhere', 'glow-shadow', 'hover-scale', 'icon-tile', 'proof-claim',
-  'status-dot', 'template-punctuation', 'oops-error', 'few-weights', 'scale-from-zero',
+  'status-dot', 'template-punctuation', 'oops-error', 'few-weights', 'scale-from-zero', 'numbered-eyebrow', 'scroll-cue',
 ]);
 
 export const SITE_RULES = {
@@ -62,6 +63,8 @@ export const SITE_RULES = {
   'hover-scale': ['P2', 'Something that is not a button grows or lifts on hover.', 'Show hover with a color or surface change.'],
   'decorative-pulse': ['P2', 'Animation that loops forever on something that is not loading.', 'Animate only what is live or loading.'],
   'glow-shadow': ['P2', 'Colored glow shadow.', 'Shadows carry depth, not color: use a soft neutral one, or none.'],
+  'numbered-eyebrow': ['P2', 'Numbered labels set over sections or steps ("01 · Select", "02 / Review"), two or more in one file.', 'Let the headings carry the order, or use a real list.'],
+  'scroll-cue': ['P2', 'A "Scroll to explore" or "Scroll down" cue under a hero.', 'Drop it; people know how to scroll.'],
   'status-dot': ['P2', 'Small colored dot, a stock decoration beside labels.', 'Keep it only for a real status, with words beside it.'],
   'icon-tile': ['P2', 'Icon in a tinted rounded square, the stock feature-card icon.', 'Put the icon inline in the text color, or drop it.'],
   'glass-everywhere': ['P2', 'Frosted glass (backdrop-filter) on three or more surfaces.', 'Keep blur for bars and sheets; make content opaque.'],
@@ -204,6 +207,20 @@ const GENERIC = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy
 
 // From unslop-anything's detect.js (MIT).
 const OOPS = /\b(?:wh)?oops\b|something went wrong/gi;
+// From genjutsu's audit.py tells (MIT): tell-numbered-eyebrow and tell-scroll-cue. A numbered label is a 0-padded
+// number, a separator and a word ("01 · Select ECU", "02 / About you"); a date such as 01/02/2024 has no word after.
+const EYEBROW_NUM = /(?<![\w.,:/])0([1-9])\s*(?:[\u00b7\u2022/|\u2014\u2013]|-\s)\s*(?=[A-Za-z])/g;
+// the cue is the whole text of its element, so "scroll down to the settings" in a docs paragraph is left alone
+const SCROLL_CUE = /\b(?:scroll(?:\s+down)?(?:\s+to\s+(?:explore|discover|begin|start|continue|see\s+more|learn\s+more)|\s+for\s+more)|scroll\s+down|swipe\s+up)\b(?:\s*[\u2193\u2304\u25bc\u02c5.!])*/gi;
+/* numbered-eyebrow and scroll-cue, on the visible text v of a page or component (same positions as source) */
+export function stockCues(source, v, add) {
+  const nums = [...v.matchAll(EYEBROW_NUM)];
+  if (new Set(nums.map((m) => m[1])).size >= 2) add('numbered-eyebrow', nums[0].index, `${nums.length} numbered labels, first ${v.slice(nums[0].index, nums[0].index + 30).trim()}`);
+  for (const m of v.matchAll(SCROLL_CUE)) {
+    const before = source.slice(0, m.index).trimEnd(), after = source.slice(m.index + m[0].length).trimStart();
+    if (/>$/.test(before) && /^</.test(after)) add('scroll-cue', m.index, m[0].trim());
+  }
+}
 // from ai-deslop's honesty gate (MIT)
 export const URGENCY = /\b\d+ (?:people|others|users|customers|shoppers) (?:are )?(?:viewing|watching|looking at|booked|bought)\b|\bonly \d+ (?:spots?|seats?|slots?|places?|left|remaining)\b|\b(?:spots?|seats?) (?:are )?(?:left|filling fast)\b|\bselling fast\b|\blimited[- ]time offer\b|\boffer ends (?:soon|today|tonight|in)\b|\bhurry[,!]|\bact now\b/gi;
 export const PROOF = /\u2605{4,}|\bas (?:seen|featured) (?:on|in)\b|\baward[- ]winning\b|\bSOC ?2(?: Type (?:I|II|1|2))?(?: compliant| certified)?\b|\bHIPAA[- ]compliant\b|\bISO ?27001(?: certified)?\b|\bPCI[- ]DSS(?: compliant)?\b|\bGDPR[- ]compliant\b|\b(?:bank|military)[- ]grade (?:security|encryption)\b/gi;
@@ -625,6 +642,7 @@ export function lintSite(files, { root, requireReason = false, classWeights = []
     const words = (re, id) => { for (const m of v.matchAll(re)) add(id, f, m.index, v.slice(Math.max(0, m.index - 35), m.index + m[0].length + 35)); };
     words(METRIC, 'invented-metric'); words(FILLER, 'filler-copy'); words(DASH, 'long-dash'); words(SLOP, 'slop-copy'); words(HEDGE, 'filler-words');
     words(OOPS, 'oops-error'); words(CLAIM, 'unverified-claim'); words(URGENCY, 'fake-urgency'); words(PROOF, 'proof-claim');
+    stockCues(f.text, v, (id, at, snip) => add(id, f, at, snip));
     const dots = /[^\s\u00b7\u2022][^\u00b7\u2022\n]{0,40}?\s[\u00b7\u2022]\s[^\u00b7\u2022\n]{1,40}?\s[\u00b7\u2022]\s/.exec(v);
     if (dots) add('template-punctuation', f, dots.index, dots[0]);
     const quoted = [...v.matchAll(/"[A-Za-z][^"\n]{0,80}?[A-Za-z0-9.,!?]"/g)];
