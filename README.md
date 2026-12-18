@@ -10,6 +10,8 @@
 Finds the AI agent settings in your repo that let a prompt injection run commands, and the debris AI tools
 leave behind.
 
+![tellsweep finding 15 AI tells in a sample project, then --fix removing the debris and leaving 8 for a person](https://raw.githubusercontent.com/RunTimeAdmin/tellsweep/main/docs/demo.gif)
+
 A committed `.claude/settings.json` applies to everyone who clones the repo. In December 2026, GitHub code search
 found about 1,300 of them that set `bypassPermissions`. Of 40 read by hand, 34 made it the default mode for every
 contributor, and 16 also allowed every shell command. tellsweep flags that file before it ships:
@@ -46,8 +48,6 @@ npx tellsweep                      # everything but the app security and complia
 live key, placeholder copy) should be fixed before you ship; P1 and P2 are worth a look. `npx tellsweep --fix`
 removes the pure debris and never touches your copy or design. `npx tellsweep init` sets up the config and a
 GitHub Actions workflow in one step.
-
-![tellsweep finding 15 AI tells in a sample project, then --fix removing the debris and leaving 8 for a person](https://raw.githubusercontent.com/RunTimeAdmin/tellsweep/main/docs/demo.gif)
 
 Useful? A ⭐ on GitHub helps other people find it.
 
