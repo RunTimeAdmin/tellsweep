@@ -477,6 +477,11 @@ test('emoji-log', () => {
   hasNot('server.test.js', 'console.log("🚀 fixture");\n', 'emoji-log'); // tests
   hasNot('server.js', 'console.log("Server running on port 3000");\n', 'emoji-log');
   hasNot('ui.js', 'const label = "🚀 Launch";\n', 'emoji-log'); // UI text, not a log line
+  has('App/Services/SyncService.swift', 'print("❌ Failed to sync: \\(error)")\n', 'emoji-log');
+  has('App/Audio.swift', 'logger.warning("⚠️ Session interrupted")\n', 'emoji-log');
+  hasNot('AppTests/SyncServiceTests.swift', 'print("✅ fixture")\n', 'emoji-log'); // an Xcode test target
+  hasNot('App/SyncServiceTests.swift', 'print("✅ fixture")\n', 'emoji-log');
+  hasNot('App/Labels.swift', 'let title = "🚀 Launch"\n', 'emoji-log');
 });
 
 test('committed-env-file', () => {
@@ -636,6 +641,8 @@ test('secret-in-code: vendor key shapes from Gitleaks, and fakes', () => {
 });
 
 test('placeholder-value', () => {
+  hasNot('DuckDuckGoTests/OmniBarTests.swift', 'let url = "http://user:password@example.com/path/"\n', 'placeholder-value'); // Xcode test target
+  hasNot('Sources/contests/Board.swift', '// Contests is not a test folder\nlet x = 1\n', 'placeholder-value');
   has('src/api.js', 'const apiKey = "YOUR_API_KEY";', 'placeholder-value');
   has('server.py', 'DATABASE_URL = "postgres://admin:password@localhost/app"', 'placeholder-value');
   has('config.yml', 'webhook: <your-webhook-url>', 'placeholder-value');
@@ -890,3 +897,12 @@ test('section-label-comment', () => {
   hasNot('lib/finisher.rb', '  # Eager load the application so that we pick up all the other loaded\n  # constants.\n', 'section-label-comment'); // a wrapped sentence (Rails)
 });
 
+
+test('HTML under a test folder is not the website', async () => {
+  const { lint } = await import('../src/engine.mjs');
+  const page = '<html>\n<head><title>Report</title></head>\n<body><p>x</p></body>\n</html>\n';
+  const ids = (path) => lint([{ path, text: page }]).map((f) => f.id);
+  assert.ok(!ids('Tests/FileSystemAccessTests/Resources/CannedHTMLReporterOutput.html').includes('no-lang'));
+  assert.ok(!ids('test/fixtures/page.html').includes('no-lang'));
+  assert.ok(ids('public/index.html').includes('no-lang'));
+});

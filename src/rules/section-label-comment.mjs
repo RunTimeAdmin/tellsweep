@@ -5,7 +5,7 @@
 // functions for the date picker") is left alone, and so are a note after code on the same line, the tail of a wrapped
 // sentence, and built bundles (dist/, *.min.js). Tests are skipped. A label inside a banner of dashes still counts:
 // "// ==== Helper Functions ====" is a common AI layout, though Bootstrap 4 drew "Constants" banners by hand.
-import { CODE, commentLines, ownLine, wrapsFromAbove } from '../text.mjs';
+import { CODE, XCODE_TEST, commentLines, ownLine, wrapsFromAbove } from '../text.mjs';
 
 const LABEL = /^(?:(?:main|core|business) logic|helper functions?|utility functions?|entry point|error handling|note: this is important|constants|styles|main function|imports)\.?$/i;
 const BUILT = /(?:^|\/)(?:dist|build)\/|\.(?:min|bundle)\.[cm]?js$/i;
@@ -19,7 +19,7 @@ export default {
   what: 'A comment that is only a section label: "// Helper functions", "# Constants", "// Error handling", "// Main logic".',
   fix: 'Delete it, or say something the code doesn\'t: why these sit together, or what the section is for.',
   files: CODE,
-  check: (file) => TEST.test(file.path) || BUILT.test(file.path) ? [] : commentLines(file.path, file.text)
+  check: (file) => TEST.test(file.path) || XCODE_TEST.test(file.path) || BUILT.test(file.path) ? [] : commentLines(file.path, file.text)
     .filter((c) => LABEL.test(c.text.trim()) && ownLine(file.text, c.at) && !wrapsFromAbove(file.text, c.at))
     .map((c) => ({ at: c.at, snippet: c.text.trim() })),
 };
