@@ -50,6 +50,13 @@
     ],
     "fix": true
   },
+  "ascii-banner-comment": {
+    "expect": [
+      "ascii-banner-comment"
+    ],
+    "fix": false,
+    "note": "No auto-fix: a person decides which sections need a real comment."
+  },
   "emoji-log": {
     "expect": [
       "emoji-log"

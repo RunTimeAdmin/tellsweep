@@ -96,6 +96,8 @@ function crates(ctx) {
     } else if (RS.test(f.path)) {
       for (const part of f.path.split('/')) local.add(snake(part.replace(/\.rs$/, '')));
       for (const m of f.text.matchAll(/^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(?:r#)?([a-z_][a-z0-9_]*)/gm)) local.add(m[1]);
+      // extern crate wgpu_types as wgt; at a crate root puts wgt in scope for the whole crate
+      for (const m of f.text.matchAll(/\bextern\s+crate\s+[a-z_][a-z0-9_]*\s+as\s+([a-z_][a-z0-9_]*)\s*;/g)) local.add(m[1]);
     }
   }
   const out = { list, local, members };

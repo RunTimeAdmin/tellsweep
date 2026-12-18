@@ -13,6 +13,29 @@ release's (scripts/sync-version.mjs).
 - `chat-signoff` and `prose-ai-phrases` no longer flag a line an agent is told to say when the quote wraps onto
   the next line, as in Node's V8 clangd-setup skill (`Ask the user: "Would you like me to install ... for` /
   `this workspace?"`). Found by running the agent rules on 1,028 agent files from 25 well-run repos.
+- `emoji-log` reads Swift: `print("❌ Failed to sync: \(error)")`, `logger.warning("⚠️ ...")`. In an AI-built sample
+  of 123 Swift apps it fired in 19 (1,176 lines); in 30 human Swift projects (22 tagged in 2021, 8 in early 2024)
+  it fired in one, RxSwift's two `⚠️` developer warnings.
+- Xcode's test layout counts as tests: a `FooTests/` or `FooUITests/` target folder (and .NET's `Foo.Tests/`), and
+  `FooTests.swift` or `FooSpec.swift`. `emoji-log`, `placeholder-value`, `local-path-leak`, `section-label-comment`,
+  `hedging-comment` and `change-label-comment` skip them, as they already skip `tests/`. On the human Swift set this
+  drops 12 of 27 Swift findings, all in test targets (`"http://user:password@example.com"` in URL-parsing tests,
+  simulator paths in WordPress-iOS tests).
+- The site checks leave out HTML and CSS under a test or fixture folder (`tests/`, `Tests/`, `fixtures/`,
+  `testdata/`, `FooTests/`): a canned page a test compares against is not the project's website. SwiftLint's
+  `CannedHTMLReporterOutput.html` gave all 8 of its findings. Pointing tellsweep at the folder itself still checks it.
+
+## [0.30.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.30.0) - 2026-12-17
+
+- New `ascii-banner-comment` (P2): four or more section banners of dashes or equals signs in one file
+  (`// ---- Helpers ----`, `# === CONFIG ===`). In 42 of 200 AI-built repos and 1 of 34 pre-2022 human ones; a few
+  banners stay fine. From the decorative-separator entry of antislop's code-comment skill (MIT).
+- `prose-ai-phrases` adds "genuinely", "deep dive", "the landscape", "lean into", "actually matters", "Why does this
+  matter?" and "experts say": none in the human corpus, 2 to 20 AI-built repos each (stop-slop and antislop, MIT).
+- Folders of copied-in code (`vendor/`, `vendored/`, `third_party/`) are no longer read. A vendored Rust crate
+  in craft-anything gave 66 of its 87 findings.
+- `rust-undeclared-crate` reads `extern crate x as y;`: `y` no longer counts as an undeclared crate.
+- `backup-file` leaves `Cargo.toml.orig` alone: `cargo package` writes it into every published crate.
 
 ## [0.29.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.29.0) - 2026-12-17
 

@@ -327,6 +327,10 @@ test('rust-undeclared-crate', () => {
   hasNot('fuzz/corpus/rust/case_1.rs', 'use anchor_lang::prelude::*;\n', r, [cargo]);
   hasNot('corpus/held-out-fp/benign-pda/source.rs', 'use anchor_lang::prelude::*;\n', r, [cargo]);
   has('src/fixtures.rs', 'use made_up::Thing;\n', r, [cargo]); // a module named fixtures is still code
+  // extern crate x as y: y is in scope, in the file and (from the crate root) the whole crate (wgpu-hal's wgt)
+  hasNot('examples/demo.rs', 'extern crate my_app as app;\nuse app::run;\n', r, [cargo]);
+  hasNot('src/conv.rs', 'use wgt::Features;\n', r, [cargo, { path: 'src/lib.rs', text: 'extern crate serde as wgt;\n' }]);
+  has('src/lib.rs', 'extern crate made_up as mu;\n', r, [cargo]); // the crate itself still has to be declared
 });
 
 test('bidi-control-in-code', () => {
@@ -447,6 +451,17 @@ test('box-drawing-divider', () => {
   hasNot('table.js', 'const line = "──────────";\n', 'box-drawing-divider'); // drawn on purpose in output
 });
 
+test('ascii-banner-comment', () => {
+  const a = 'ascii-banner-comment';
+  has('server.js', '// ---- Routes ----\napp.get("/", h);\n// ---- Helpers ----\nfunction f() {}\n/* ========== Startup ========== */\nlisten();\n// ---- Errors ----\n', a);
+  has('app.py', '# === CONFIG ===\nX = 1\n# === MODELS ===\nclass A: pass\n# --- Background Worker Thread ---\nrun()\n# === MAIN ===\n', a);
+  hasNot('app.py', '# --- Adapted from pyserial ---\nX = 1\n# --- Union inside Structure ---\nclass A: pass\n# --- Define prototypes ---\n', a); // three is a person's habit (Django's locks.py)
+  hasNot('Cert.kt', '/**\n * -----BEGIN CERTIFICATE-----\n * MIIB\n * -----END CERTIFICATE-----\n * -----BEGIN PRIVATE KEY-----\n * MEEC\n * -----END PRIVATE KEY-----\n */\n', a); // PEM armor
+  hasNot('app.py', '# ---------------\n# ===============\n# ---------------\n# ===============\nX = 1\n', a); // rules with no name
+  hasNot('app.js', 'x(); // --- a ---\ny(); // --- b ---\nz(); // --- c ---\nw(); // --- d ---\n', a); // after code on the line
+  hasNot('dist/app.js', '// --- A ---\n// --- B ---\n// --- C ---\n// --- D ---\n', a); // a built bundle
+});
+
 test('emoji-log', () => {
   has('server.js', 'app.listen(3000, () => console.log("🚀 Server running on port 3000"));\n', 'emoji-log');
   has('train.py', 'print(f"✅ Saved model to {path}")\n', 'emoji-log');
@@ -455,6 +470,11 @@ test('emoji-log', () => {
   hasNot('server.test.js', 'console.log("🚀 fixture");\n', 'emoji-log'); // tests
   hasNot('server.js', 'console.log("Server running on port 3000");\n', 'emoji-log');
   hasNot('ui.js', 'const label = "🚀 Launch";\n', 'emoji-log'); // UI text, not a log line
+  has('App/Services/SyncService.swift', 'print("❌ Failed to sync: \\(error)")\n', 'emoji-log');
+  has('App/Audio.swift', 'logger.warning("⚠️ Session interrupted")\n', 'emoji-log');
+  hasNot('AppTests/SyncServiceTests.swift', 'print("✅ fixture")\n', 'emoji-log'); // an Xcode test target
+  hasNot('App/SyncServiceTests.swift', 'print("✅ fixture")\n', 'emoji-log');
+  hasNot('App/Labels.swift', 'let title = "🚀 Launch"\n', 'emoji-log');
 });
 
 test('committed-env-file', () => {
@@ -493,7 +513,10 @@ test('prose-ai-phrases', () => {
   has('post.md', "Don't get me wrong, the meticulous interplay of parts matters.\n", 'prose-ai-phrases');
   has('post.md', "Here's why. The truth is, it's next-level. Full stop.\n", 'prose-ai-phrases');
   hasNot('post.md', 'It turns out the cache is more than just a map.\n\nPeriod is a column.\n', 'prose-ai-phrases');
-  hasNot('post.md', 'A pivotal moment for the team.\n\nIt was a vibrant week.\n', 'prose-ai-phrases'); // "pivotal" inside "pivotal moment" counts once
+  hasNot('post.md', 'A pivotal moment for the team.\n\nIt was a vibrant week.\n', 'prose-ai-phrases');
+  // stop-slop and antislop, second pass: none in the human corpus
+  has('docs/design.md', 'The cache is genuinely fast.\n\n## Deep dive\n\nWe lean into the existing landscape. Why does this matter?\n', 'prose-ai-phrases');
+  hasNot('docs/print.md', 'Print in the landscape orientation. Rotate the landscape view. A landscape mode toggle.\n', 'prose-ai-phrases'); // "pivotal" inside "pivotal moment" counts once
   hasNot('GUIDE.md', 'The type is not\npart of the defaults.\n\nIt is important to stress here that it works. Experts agree.\n', 'prose-ai-phrases');
 });
 
@@ -566,6 +589,8 @@ test('secret-in-code', () => {
 });
 
 test('placeholder-value', () => {
+  hasNot('DuckDuckGoTests/OmniBarTests.swift', 'let url = "http://user:password@example.com/path/"\n', 'placeholder-value'); // Xcode test target
+  hasNot('Sources/contests/Board.swift', '// Contests is not a test folder\nlet x = 1\n', 'placeholder-value');
   has('src/api.js', 'const apiKey = "YOUR_API_KEY";', 'placeholder-value');
   has('server.py', 'DATABASE_URL = "postgres://admin:password@localhost/app"', 'placeholder-value');
   has('config.yml', 'webhook: <your-webhook-url>', 'placeholder-value');
@@ -694,6 +719,8 @@ test('backup-file', () => {
   hasNot('scripts/redis-backup.js', 'run();\n', 'backup-file'); // a script that makes backups
   hasNot('src/backup/index.js', 'run();\n', 'backup-file');
   hasNot('tests/fixtures/conflict.orig', '', 'backup-file'); // fixtures aside
+  hasNot('crates/demo/Cargo.toml.orig', '', 'backup-file'); // written by cargo package into every published crate
+  has('Cargo.lock.orig', '', 'backup-file');
 });
 
 test('ai-report-doc', () => {
@@ -822,3 +849,12 @@ test('section-label-comment', () => {
   hasNot('lib/finisher.rb', '  # Eager load the application so that we pick up all the other loaded\n  # constants.\n', 'section-label-comment'); // a wrapped sentence (Rails)
 });
 
+
+test('HTML under a test folder is not the website', async () => {
+  const { lint } = await import('../src/engine.mjs');
+  const page = '<html>\n<head><title>Report</title></head>\n<body><p>x</p></body>\n</html>\n';
+  const ids = (path) => lint([{ path, text: page }]).map((f) => f.id);
+  assert.ok(!ids('Tests/FileSystemAccessTests/Resources/CannedHTMLReporterOutput.html').includes('no-lang'));
+  assert.ok(!ids('test/fixtures/page.html').includes('no-lang'));
+  assert.ok(ids('public/index.html').includes('no-lang'));
+});

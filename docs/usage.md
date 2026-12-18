@@ -49,7 +49,7 @@ other, and `--fix` keeps them that way. Run the tests with `node --test`.
 - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
   with:
     fetch-depth: 0      # changed-only compares the pull request with its base branch
-- uses: RunTimeAdmin/tellsweep@v0.29.0
+- uses: RunTimeAdmin/tellsweep@v0.30.0
   with:
     path: .
     fail-on: P0         # P1 or P2 to be stricter, none to only annotate
@@ -190,7 +190,7 @@ rather than the working copy. With [pre-commit](https://pre-commit.com), add thi
 
 ```yaml
 - repo: https://github.com/RunTimeAdmin/tellsweep
-  rev: v0.29.0           # --staged needs 0.7.0 or later
+  rev: v0.30.0           # --staged needs 0.7.0 or later
   hooks:
     - id: tellsweep
       # args: [--fail-on, P1]   # stricter than the default P0

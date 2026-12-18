@@ -25,6 +25,12 @@ const HUMANIZER = /\bread that again\b|\bthat['’]s the real (?:win|story|lesso
 // names Bluetooth hardware.
 const NO_AI_SLOP = /\btapestr(?:y|ies)\b|\bthis is huge\b|\bthis changes everything\b|\bmulti-?faceted\b|\bin the (?:age|world) of\b|\b(?:studies|research) (?:show|shows|suggest|suggests)\b|\bmany (?:argue|would argue)\b|\bserves as an? (?:centrali[sz]ed|central|single|one-stop) (?:hub|source|place|platform)\b|\bI['’]ll be honest\b|\bhere['’]s what I mean\b|\bthe part most people skip\b|\bthe key (?:point|takeaway) (?:is|here is)\b|\bsolidif(?:y|ies|ied|ying) (?:its|their|our) (?:position|place|status)\b|\bunderscor(?:es|ed|ing) (?:its|their|the) significance\b|(?:^|[.!?][ \t]+)Not an? [^.!?\n]{1,40}\.[ \t]+Not an? [^.!?\n]{1,40}\./gim;
 
+// MORE is a second pass over stop-slop's lists (MIT, commit 8da1f03) and antislop's copywriting skill (MIT, commit
+// 823aa67), measured on prose outside agent prompt files: each phrase is in none of the 34 human projects of
+// bench/corpus.json and bench/apps.json, and in 2 to 20 of the 200 AI-built repos ("genuinely" 20, "deep dive" 15).
+// "Here's what", "moving forward", "in summary" and "due to the fact that" were left out: human docs use them.
+const MORE = /\bgenuinely\b|\bdeep[- ]dives?\b|\b(?:the|today['’]s|an? (?:evolving|ever-changing|shifting|competitive)|the (?:digital|evolving|competitive|current)) landscape\b(?! (?:orientation|mode|view|format|layout|page|photo))|\blean(?:s|ing)? into\b|\bactually matters\b|\bwhy does (?:this|that|it) matter\?|\b(?:experts|industry observers|leading analysts) (?:say|believe)\b/gi;
+
 const MIN = 3;
 
 export default {
@@ -38,7 +44,7 @@ export default {
   check: (file) => {
     const prose = [{ at: 0, text: proseOf(file.text) }];
     let end = -1; // one phrase inside another ("pivotal" in "a pivotal moment") counts once
-    const found = [...hits(prose, CLICHE), ...hits(prose, HUMANIZER), ...hits(prose, NO_AI_SLOP), ...hits(prose, new RegExp(SLOP.source, 'gi'))]
+    const found = [...hits(prose, CLICHE), ...hits(prose, HUMANIZER), ...hits(prose, NO_AI_SLOP), ...hits(prose, MORE), ...hits(prose, new RegExp(SLOP.source, 'gi'))]
       .sort((a, b) => a.at - b.at || b.snippet.length - a.snippet.length)
       .filter((h) => h.at >= end && (end = h.at + h.snippet.length));
     // a word in quotes, or one item in a list of words to avoid, is named rather than used

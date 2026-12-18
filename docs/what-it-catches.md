@@ -39,6 +39,7 @@ what `--fix` does with it; `tellsweep --explain <rule>` prints one entry.
 | P2 | `local-path-leak` | A path on someone's own computer: `/Users/<name>/Projects/...`, `/home/<name>/code/...`, `C:\Users\<name>\Documents\...` (stand-in names such as `user` or `runner`, and tests, aside) |
 | P2 | `hedging-comment` | A comment that hopes instead of explains: `// This should work now`, `# hopefully this fixes it`, `# not sure if this is right`, `# you may need to adjust this` (tests aside) |
 | P2 | `change-label-comment` | A comment that labels an edit instead of explaining the code: `// FIX: Removed the status card`, `# NEW: prefer shorter holds`, `// CRITICAL FIX: ...` |
+| P2 | `ascii-banner-comment` | Four or more section banners of dashes or equals signs in one file: `// ---- Helpers ----`, `# === CONFIG ===` |
 | P2 | `section-label-comment` | A comment that is only a section label: `// Helper functions`, `# Constants`, `// Error handling`, `// Main logic` (tests aside) |
 | P2 | `emdash-comment` | Three or more code comments in one file with an em dash between words. Few people type one into an editor; models do. Reported once a file |
 | P2 | `done-heading` | A Markdown heading or status line reporting a task done: `### Configuration Applied ✅`, `## Implementation Complete`, `**Status:** ✅ Complete` |

@@ -3,7 +3,7 @@
 // was checked (or wasn't). Comments only; tests are skipped. Adapted from KarpeSlop's HEDGING_COMMENT (MIT), kept
 // narrow: a person's "this may not work if your names have dashes" documents a limit and is left alone.
 // tellsweep-ok-file hedging-comment: the examples above name hedges on purpose
-import { CODE, commentLines, hits } from '../text.mjs';
+import { CODE, XCODE_TEST, commentLines, hits } from '../text.mjs';
 
 const HEDGE = new RegExp([
   String.raw`\b(?:this|that|it|which|now it|this change) should (?:now )?(?:hopefully )?(?:work|fix (?:it|this|that|the (?:issue|bug|problem|error)))(?: now| fine| correctly| properly| as expected)?\s*[.!]*\s*$`,
@@ -26,5 +26,5 @@ export default {
   what: 'A comment that hopes instead of explains: "this should work now", "hopefully this fixes it", "not sure if this is right", "you may need to adjust this".',
   fix: 'Find out whether it works (a test), then say what the code does, or delete the comment.',
   files: CODE,
-  check: (file) => TEST.test(file.path) ? [] : hits(commentLines(file.path, file.text), HEDGE),
+  check: (file) => TEST.test(file.path) || XCODE_TEST.test(file.path) ? [] : hits(commentLines(file.path, file.text), HEDGE),
 };
