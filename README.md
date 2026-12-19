@@ -161,7 +161,10 @@ go in a folder of `.mjs` files passed with `--rules`. Both are in [docs/usage.md
 
 `--fix` only deletes debris; it never rewrites your copy. `--fix --dry-run --diff` shows the patch first. For the stock phrases, dash clusters and headings it
 reports, [skills/tellsweep-rewrite/SKILL.md](skills/tellsweep-rewrite/SKILL.md) hands the job to a coding agent.
-Copy the folder into `.claude/skills/` for Claude Code, or paste it as a prompt into any other agent. The agent runs
+In Claude Code, install it (and the [audit skill](skills/tellsweep-audit/SKILL.md)) as a plugin with
+`/plugin install tellsweep --marketplace runtimeadmin/tellsweep`; on older versions, run
+`/plugin marketplace add RunTimeAdmin/tellsweep` and then `/plugin install tellsweep@tellsweep`. For any other agent,
+copy the folder into its skills folder or paste the file as a prompt. The agent runs
 `tellsweep --json`, rewrites only the flagged lines in the writer's voice (no new facts, no swapping one stock word
 for its cousin), checks the paragraphs it touched for the tells no pattern sees (contrast framing, synonym cycling,
 even rhythm), then runs tellsweep again until those findings are gone. It runs on your own agent; tellsweep itself

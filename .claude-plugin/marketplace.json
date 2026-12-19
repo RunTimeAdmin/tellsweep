@@ -1,0 +1,15 @@
+{
+  "name": "tellsweep",
+  "description": "The tellsweep skills for Claude Code, installed from the tellsweep repository.",
+  "owner": {
+    "name": "RunTimeAdmin",
+    "url": "https://github.com/RunTimeAdmin"
+  },
+  "plugins": [
+    {
+      "name": "tellsweep",
+      "source": "./",
+      "description": "Rewrite the prose tellsweep flags in the writer's own voice, and audit a web app for 14 common holes."
+    }
+  ]
+}
