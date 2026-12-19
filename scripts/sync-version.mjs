@@ -18,6 +18,9 @@ const PIN = /RunTimeAdmin\/tellsweep@v\d+\.\d+\.\d+/g;
 export const REV = /(repo: https:\/\/github\.com\/RunTimeAdmin\/tellsweep\r?\n[#\s]*rev: )v\d+\.\d+\.\d+/g;
 
 const CHANGELOG = join(root, 'CHANGELOG.md');
+// the Claude Code plugin's manifest: Claude Code only offers an update when this version changes
+const PLUGIN = join(root, '.claude-plugin/plugin.json');
+const pluginVersion = () => JSON.parse(readFileSync(PLUGIN, 'utf8')).version;
 const released = (text, version) => text.includes(`## [${version}]`);
 
 /* CHANGELOG.md with its Unreleased section named for this release, or the text unchanged if there is nothing to do */
@@ -34,6 +37,7 @@ export function stale(version = JSON.parse(readFileSync(join(root, 'package.json
     for (const m of text.matchAll(PIN)) if (m[0] !== want) out.push({ file: f, found: m[0], want });
     for (const m of text.matchAll(REV)) if (!m[0].endsWith(`v${version}`)) out.push({ file: f, found: m[0].split('rev: ')[1], want: `rev: v${version}` });
   }
+  if (pluginVersion() !== version) out.push({ file: '.claude-plugin/plugin.json', found: pluginVersion(), want: version });
   if (!released(readFileSync(CHANGELOG, 'utf8'), version)) out.push({ file: 'CHANGELOG.md', found: 'no section', want: `## [${version}]` });
   return out;
 }
@@ -50,6 +54,8 @@ if (isMain) {
       const p = join(root, f), text = readFileSync(p, 'utf8'), next = text.replace(PIN, `RunTimeAdmin/tellsweep@v${version}`).replace(REV, `$1v${version}`);
       if (next !== text) { writeFileSync(p, next); console.log(`${f}: now pins v${version}`); }
     }
+    const manifest = readFileSync(PLUGIN, 'utf8'), bumped = manifest.replace(/("version": )"[^"]*"/, `$1"${version}"`);
+    if (bumped !== manifest) { writeFileSync(PLUGIN, bumped); console.log(`.claude-plugin/plugin.json: now version ${version}`); }
     const log = readFileSync(CHANGELOG, 'utf8'), next = releaseChangelog(log, version);
     if (next !== log) { writeFileSync(CHANGELOG, next); console.log(`CHANGELOG.md: Unreleased is now ${version}`); }
   }
