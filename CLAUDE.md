@@ -63,15 +63,13 @@ Fill in `.github/pull_request_template.md`. Adding a rule has its own steps in `
   examples, the pre-commit `rev:`, `.claude-plugin/plugin.json`'s version and the CHANGELOG heading. Then
   `git push --follow-tags`; `.github/workflows/release.yml` publishes to npm with provenance and creates the
   GitHub Release.
-- Cloud agent sessions can't create Releases, change repo topics or change repo settings (403). Write the steps or
-  a script for the owner instead of retrying.
 - GitHub Marketplace: the Action is listed by ticking "Publish this Action to the GitHub Marketplace" on a
   release, in the browser, with two-factor auth. Releases the workflow creates through the API probably don't move
   the listing, so tick it on each release.
 
 ## Writing
 
-- Don't name the maintainer in PRs, commits, docs or comments. Say "the checklist", "the owner" and so on.
+- Don't put people's names in PRs, commits, docs or comments. Say "the checklist", "the maintainer" and so on.
 - No em dashes, and nothing the repo's own prose rules would flag: the self-scan runs on README, docs and this file.
 - Keep generated launch material that quotes sample tells (social cards, demo pages) out of the repo, or the
   self-scan fails on it.
