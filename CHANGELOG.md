@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.34.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.34.0) - 2026-12-19
+
 - The repository is now a Claude Code plugin marketplace: `/plugin install tellsweep --marketplace runtimeadmin/tellsweep`
   installs the rewrite and audit skills. `npm version` keeps `.claude-plugin/plugin.json` on the package's version.
 
