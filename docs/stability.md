@@ -38,7 +38,7 @@ compliance rules are off by default and arrive only through `--preset security`,
 
 ## The `--json` report
 
-The shape is described by [tellsweep-report.schema.json](../tellsweep-report.schema.json) (JSON Schema, draft-07),
+The shape is described by [tellsweep-report.schema.json](https://github.com/RunTimeAdmin/tellsweep/blob/main/tellsweep-report.schema.json) (JSON Schema, draft-07),
 which ships in the npm package.
 
 - **Fields are only added.** A field is not renamed or removed, and its type does not change, without one release

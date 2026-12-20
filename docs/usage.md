@@ -1,6 +1,6 @@
 # Using tellsweep
 
-Every option, CI setup, shared settings, your own rules and waivers. The [README](../README.md) has the short version.
+Every option, CI setup, shared settings, your own rules and waivers. The [README](https://github.com/RunTimeAdmin/tellsweep/blob/main/README.md) has the short version.
 
 <!-- tellsweep-ok-file chat-preamble chat-signoff: the examples quote what the rules catch -->
 
@@ -37,7 +37,7 @@ Exit code 1 when a finding reaches the `--fail-on` level (or there are more than
 couldn't check (a usage mistake, a path that doesn't exist, a bad config file, or a folder it has no permission to
 read), 0 otherwise, so it can gate a deploy or a CI step.
 
-The `--json` report's shape is in [tellsweep-report.schema.json](../tellsweep-report.schema.json), which ships with
+The `--json` report's shape is in [tellsweep-report.schema.json](https://github.com/RunTimeAdmin/tellsweep/blob/main/tellsweep-report.schema.json), which ships with
 the package. What a release may and may not change (report fields, rule ids and renames, exit codes, fingerprints)
 is in [stability.md](stability.md).
 `--version` prints the version. Files saved on Windows (CRLF line ends, a byte-order mark) read the same as any
@@ -111,7 +111,7 @@ For GitHub code scanning, write SARIF and upload it. The upload step needs `secu
 ```
 
 Findings show as annotations on the pull request. A full workflow is in
-[examples/tellsweep.yml](../examples/tellsweep.yml).
+[examples/tellsweep.yml](https://github.com/RunTimeAdmin/tellsweep/blob/main/examples/tellsweep.yml).
 
 On GitLab, or any CI that reads JUnit test reports:
 
@@ -224,7 +224,7 @@ human-built Tailwind apps use it all the time. A class built at run time (`` `fr
 In React components (`.jsx`, `.tsx`) it also reads the words a reader sees: the text between JSX tags (without the
 `{expressions}`) and `alt`, `title`, `aria-label` and `placeholder` strings. The copy rules run on them
 (`slop-copy`, `filler-copy`, `invented-metric`, `unverified-claim`, `fake-urgency`, `proof-claim`), and so does
-`emoji-icon` on a heading, button, list item or `*icon*` element. Inline `style={{ background: '...' }}` objects
+`emoji-icon` on a heading, button, list item or `*icon*` element. Inline `style={ { background: '...' } }` objects
 are checked for `purple-gradient` and `trust-gradient`. Tests, stories and fixtures (`*.test.tsx`, `*.stories.tsx`,
 `__tests__/`, `fixtures/`) are skipped, since sample copy belongs there. It reads JSX with patterns, not a parser,
 so copy kept in a variable or built in a loop isn't seen. A waiver in JSX is a comment like any other:

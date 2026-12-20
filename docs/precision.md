@@ -71,7 +71,7 @@ tokio, serde, Alacritty, bat, actix-web and Cargo. The first run reported 72, al
 causes the rules now handle: Rust code inside string literals (69: Cargo's tests hold whole crates as strings, and
 ripgrep has help text that starts a line with "use"), a package whose code name differs from its Cargo name (`sha-1`
 is `sha1`), a module brought in with `use serde::de::{self, ...}`, and a Go generator's template
-(`import "{{ .PkgName }}/cmd"`). After those fixes all thirteen report nothing. That was tuning on those projects, so the number to
+(an import path built from a template variable, `.PkgName` followed by `/cmd`). After those fixes all thirteen report nothing. That was tuning on those projects, so the number to
 watch is the next set.
 
 ## False alarms found and fixed

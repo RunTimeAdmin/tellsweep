@@ -108,7 +108,7 @@ frameworks, which hold few of the holes these rules look for. The security rules
 databases. Libraries implement these patterns; apps should not. `google-fonts-remote` adds 3 in Laravel's error
 pages, which do load fonts from Google.
 
-**13 human-built apps** ([bench/apps.json](../bench/apps.json)) are where the rules can actually be wrong: web apps
+**13 human-built apps** ([bench/apps.json](https://github.com/RunTimeAdmin/tellsweep/blob/main/bench/apps.json)) are where the rules can actually be wrong: web apps
 with sign-in, uploads, admin pages and APIs. NodeBB, Ghost, Outline, Kutt, Uptime Kuma and Etherpad on Node;
 CTFd, Redash, Baby Buddy, Paperless-ng and Mealie on Python; Monica and Firefly III on Laravel. 14,640 files, each
 tagged between December 2020 and October 2021. None of them had been used to tune a rule before.
