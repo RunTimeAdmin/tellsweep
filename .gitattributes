@@ -1,2 +1,4 @@
 # the benchmark samples are compared byte for byte, so keep their line endings as written
 bench/samples/** text eol=lf
+# a CRLF after "#!/usr/bin/env node" stops the CLI from starting on Linux and macOS
+tellsweep.mjs text eol=lf

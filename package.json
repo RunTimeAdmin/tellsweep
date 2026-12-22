@@ -1,6 +1,6 @@
 {
   "name": "tellsweep",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "description": "Finds the tells that a site, a repo or a document was made with AI, and the debris AI tools leave behind. Made by RunTimeAdmin (infrastructureintel.io)",
   "license": "MIT",
   "author": "RunTimeAdmin",
@@ -63,6 +63,7 @@
   "scripts": {
     "test": "node --test",
     "bench": "node bench/samples.mjs && node bench/corpus.mjs --check",
+    "prepack": "node scripts/lf-bin.mjs",
     "version": "node scripts/sync-version.mjs && git add README.md docs/usage.md examples/tellsweep.yml .pre-commit-hooks.yaml .claude-plugin/plugin.json CHANGELOG.md"
   }
 }

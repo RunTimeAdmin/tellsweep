@@ -10,6 +10,11 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- `tellsweep` installed with Yarn 1 runs on Linux and macOS again. Releases published from Windows carried a CRLF line
+  end after `#!/usr/bin/env node`, which npm and pnpm repair on install and Yarn 1 doesn't.
+
+## [0.35.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.35.0) - 2026-12-22
+
 - The docs folder is ready to serve as a GitHub Pages site (`docs/index.md` and `docs/_config.yml`). Three
   examples that held `{{` now read the same without it, and docs links outside `docs/` point at GitHub.
 - Three inputs that hung a scan now finish at once: a run of "and" between two stock words in a Markdown file (90
