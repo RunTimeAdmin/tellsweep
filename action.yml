@@ -1,5 +1,5 @@
 name: tellsweep
-description: Find the tells that code, docs or a site were made with AI, and the debris AI tools leave behind
+description: Finds AI slop in your code, docs and website. Also checks agent settings, app security and launch readiness.
 author: RunTimeAdmin
 branding:
   icon: search

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tellsweep: finds the tells that a site, a repo or a document was made with AI, and the debris the tools leave behind.
+// tellsweep: finds AI slop in code, docs and websites. Also checks agent settings, app security and launch readiness.
 //
 //   node tellsweep.mjs <folder or file>... [--fix [--dry-run]] [--fail-on P0|P1|P2|none]
 //                      [--format text|json|github|sarif|junit|markdown] [--changed <ref>] [--require-reason]

@@ -10,6 +10,9 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- npm, the GitHub Marketplace, the README and the docs site now describe tellsweep in the same words, AI slop first.
+  The agent settings example moved further down the README.
+
 ## [0.36.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.36.0) - 2026-12-22
 
 - `tellsweep` installed with Yarn 1 runs on Linux and macOS again. Releases published from Windows carried a CRLF line
