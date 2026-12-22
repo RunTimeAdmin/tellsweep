@@ -12,6 +12,7 @@ release's (scripts/sync-version.mjs).
 
 - The docs folder is ready to serve as a GitHub Pages site (`docs/index.md` and `docs/_config.yml`). Three
   examples that held `{{` now read the same without it, and docs links outside `docs/` point at GitHub.
+- Links to the docs site now show a preview image when shared (`og:image` and a large Twitter card on every page).
 
 ## [0.34.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.34.0) - 2026-12-19
 
