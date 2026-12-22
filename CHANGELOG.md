@@ -10,6 +10,9 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- The docs folder is ready to serve as a GitHub Pages site (`docs/index.md` and `docs/_config.yml`). Three
+  examples that held `{{` now read the same without it, and docs links outside `docs/` point at GitHub.
+
 ## [0.34.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.34.0) - 2026-12-19
 
 - The repository is now a Claude Code plugin marketplace: `/plugin install tellsweep --marketplace runtimeadmin/tellsweep`

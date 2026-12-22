@@ -113,7 +113,7 @@ or a scanner's own patterns.
 ## Hand it to a coding agent
 
 The items marked "not checked" are where a coding agent earns its keep, because it can read the handlers the sheet
-lists and follow the data. [skills/tellsweep-audit/SKILL.md](../skills/tellsweep-audit/SKILL.md) is a ready-made
+lists and follow the data. [skills/tellsweep-audit/SKILL.md](https://github.com/RunTimeAdmin/tellsweep/blob/main/skills/tellsweep-audit/SKILL.md) is a ready-made
 skill for Claude Code (copy the folder into `.claude/skills/`) and works as a prompt for any other agent. It runs
 `tellsweep audit`, then goes item by item through the listed files and reports each hole with the file, the line,
 how to reproduce it and the fix, and says plainly which items it could not settle from the code.
