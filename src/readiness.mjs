@@ -3,7 +3,8 @@
 // tests, a CI workflow, automated dependency updates, an error tracker, a health check, account deletion, database
 // migrations, indexes on foreign keys, a second environment, backups. R13 to R19 ask the same of the security work
 // around the code: a threat model, written invariants, fuzzing, review on pull requests, an incident plan, and who
-// holds which key and which admin right. For the last two the files only show where to start the list.
+// holds which key and which admin right. For the last two the files only show where to start the list. R20 to R23 are the
+// build and the bill: a wait before new packages install, pinned Actions, secret scanning, a cap on AI spend.
 //
 // Each item is a presence check over the whole project, the way no-privacy-page is: the answer is a fact the files
 // show (a playwright.config.ts, a .github/dependabot.yml, Sentry.init), with the file that proves it. "missing" means
@@ -60,6 +61,18 @@ const PRIVILEGED = /\bonly(?:Owner|Role|Admin|Governance|Governor|Guardian|Minte
 const PAUSE = /\bwhenNotPaused\b|\b_pause\(\)|\bfunction\s+pause\w*\s*\(/;
 // a variable whose name says its value is a secret. Browser-side names are public by design
 const SECRET_NAME = /^(?!(?:NEXT_PUBLIC|VITE|REACT_APP|PUBLIC|NUXT_PUBLIC|EXPO_PUBLIC|GATSBY)_)(?!.*(?:PUBLISHABLE|PUBLIC_KEY|ANON_KEY|SITE_KEY|_KEY_ID$|TOKEN_(?:URL|EXPIR|TTL|LIFETIME|LIMIT)|MAX_TOKENS|_TOKENS$|(?:_FILE|_PATH|_LENGTH|_NAME|_EXPIRY|_ENABLED|_ADDRESS|_URI|_ID|_INDEX|_TABLE|_BROKER|_TIMEOUT|_ALLOW_CREDENTIALS|_SYNC)$))\w*(?:SECRET|PRIVATE_KEY|API_?KEY|ACCESS_KEY|AUTH_?KEY|SERVICE_ROLE|_KEY$|TOKEN|PASSWORD|PASSWD|MNEMONIC|SEED_PHRASE|DATABASE_URL|CREDENTIALS)\w*$/;
+
+// scanners that stop a secret at commit or in CI; a config file or baseline of theirs counts too
+const SECRET_SCAN = /\b(?:gitleaks|trufflehog|ggshield|detect-secrets|git-secrets|secretlint|talisman)\b/i;
+const HOOK_FILE = /(?:^|\/)(?:\.pre-commit-config\.ya?ml|lefthook\.ya?ml|\.husky\/[^/]+|\.githooks\/[^/]+)$/;
+const SECRET_SCAN_FILE = /(?:^|\/)(?:\.?gitleaks\.toml|\.secrets\.baseline|\.gitguardian\.ya?ml|\.secretlintrc[^/]*|\.talismanrc)$/;
+// a call to a paid model, and the setting that bounds one answer
+const AI_CALL = /\bchat\.completions\.create\(|\bresponses\.create\(|\b(?:anthropic|claude)\w*\.(?:beta\.)?messages\.(?:create|stream)\(|\b(?:\w*[mM]odels?|gemini\w*)\.generateContent(?:Stream)?\(|\bgenerate_content\(|\b(?:streamText|generateText|generateObject|streamObject)\(|\bimages\.generate\(|\breplicate\.run\(|api\.(?:openai|anthropic)\.com\/v1|generativelanguage\.googleapis\.com\/v1|openrouter\.ai\/api|api\.groq\.com\/openai|ai\.gateway\.lovable\.dev/;
+const AI_LIMIT = /\bmax_?(?:output_?|completion_?)?tokens\b/i;
+// code that signs transactions: a wallet library beside a private key or seed phrase in the environment
+const WALLET_DEP = /"(?:ethers|viem|web3|@solana\/(?:web3\.js|kit)|bitcoinjs-lib|@coral-xyz\/anchor)"|^\s*(?:web3|eth-account|solana|solders)\b/m;
+const SERVER_KIND = /(?:^|\/)(?:next|nuxt|remix)\.config\.[cm]?[jt]s$|(?:^|\/)manage\.py$|(?:^|\/)config\/routes\.rb$|(?:^|\/)artisan$|(?:^|\/)supabase\//;
+const SIGNING_KEY = /(?:^|_)(?:PRIVATE_KEY|MNEMONIC|SEED_PHRASE|KEYPAIR)(?:_|$)|WALLET_(?:KEY|SECRET)/;
 
 const where = (list, n = 3) => list.slice(0, n).join(', ') + (list.length > n ? ` and ${list.length - n} more` : '');
 
@@ -133,6 +146,28 @@ export function secretNames(x) {
   for (const f of x.ci) add(f.text, /\bsecrets\.([A-Z][A-Z0-9_]+)/g);
   for (const f of x.code) add(f.text, /(?:\bprocess\.env\.|\bprocess\.env\[['"]|\bos\.environ\[['"]|\bos\.environ\.get\(\s*['"]|\bos\.getenv\(\s*['"]|\bos\.Getenv\(\s*"|\bDeno\.env\.get\(\s*['"]|\bENV(?:\.fetch\(|\[)\s*['"]|\benv\(\s*['"])([A-Z][A-Z0-9_]+)/g);
   return [...names].sort();
+}
+
+/* how long a package manager waits before it installs a new release: [{ path, key, value, minutes }]. The unit differs
+   (npm counts days, pnpm and Yarn minutes, Bun seconds), so the same 7 is a week in one and seconds in another */
+export function releaseAges(x) {
+  const KEYS = [[/(?:^|\/)\.npmrc$/, /^\s*(min-release-age)\s*=\s*['"]?(\d+)()/m, 1440], [/(?:^|\/)\.npmrc$/, /^\s*(minimum-release-age)\s*=\s*['"]?(\d+)()/m, 1],
+    [/(?:^|\/)pnpm-workspace\.yaml$/, /^\s*(minimumReleaseAge)\s*:\s*['"]?(\d+)()/m, 1], [/(?:^|\/)\.yarnrc\.yml$/, /^\s*(npmMinimalAgeGate)\s*:\s*['"]?(\d+)\s*([smhdw]?)/m, 1],
+    [/(?:^|\/)bunfig\.toml$/, /^\s*(minimumReleaseAge)\s*=\s*['"]?(\d+)\s*([smhdw]?)/m, 1 / 60]];
+  const UNIT = { s: 1 / 60, m: 1, h: 60, d: 1440, w: 10080 };
+  return x.paths.flatMap((p) => KEYS.filter(([file]) => file.test(p)).flatMap(([, re, unit]) => {
+    const m = re.exec(x.read(p));
+    return m ? [{ path: p, key: m[1], value: m[2] + m[3], minutes: m[2] * (UNIT[m[3]] ?? unit) }] : [];
+  }));
+}
+
+/* the kind of project, which decides which items matter first. A guess from the files, so it hides nothing */
+export function kindOf(x) {
+  if (x.contracts.length || (WALLET_DEP.test(x.deps) && secretNames(x).some((n) => SIGNING_KEY.test(n)))) return 'smart contracts, or code that signs transactions. Start with R13 to R19: keys, people and process drain more projects than a missing index does';
+  // a Vite or Astro config alone is as often a static page; routes, a server framework or a database say backend
+  if (x.routes.length || DB.test(x.deps) || x.paths.some((p) => SERVER_KIND.test(p))) return 'an app with a backend. Start with R1, R5, R6, R11, R17 and R20 to R23';
+  if (x.site) return 'a website with no backend seen. Most of this sheet is for apps; tellsweep --preset launch checks the site itself';
+  return null;
 }
 
 /* each item: n, title, check(facts) -> { status: found | missing | n/a | by hand, evidence?, note? }, ask */
@@ -315,11 +350,48 @@ export const READINESS = [
       return { status: 'by hand', note: names.length ? `start the list with the ${names.length} the files name: ${where(names, 8)}` : 'no secret names seen in the code, CI or .env examples' };
     } },
   { n: 'R19', title: 'Admin access and work laptops',
-    ask: 'Who has admin rights today on GitHub, the cloud, the domain registrar, the database, npm and the contracts, and do they all still need them? Remove old ones each quarter. Are the laptops that can deploy or sign encrypted, patched and behind hardware-key logins, with signing keys kept off them?',
+    ask: 'Who has admin rights today on GitHub, the cloud, the domain registrar, the database, npm and the contracts, and do they all still need them? Remove old ones each quarter, and put anything that moves value behind a multisig. Are the laptops that can deploy or sign encrypted, patched and behind hardware-key logins, with signing keys kept off them?',
     check(x) {
       if (!x.server && !x.contracts.length && !x.ci.length) return { status: 'n/a', note: 'nothing deployed from here' };
       const powers = x.contracts.filter((p) => PRIVILEGED.test(x.read(p)));
       return { status: 'by hand', note: powers.length ? `an owner or role has special powers in ${where(powers)}: check on chain who holds each one` : 'accounts and devices never show in a repository' };
+    } },
+  { n: 'R20', title: 'A wait before new package releases install',
+    ask: 'Do installs skip releases younger than a few days, and do dependency install scripts stay off unless allowed? Most hijacked packages are pulled within days. Set it in the repository so every laptop and CI run gets it: min-release-age in .npmrc counts days, pnpm\'s minimumReleaseAge minutes, Bun\'s seconds.',
+    check(x) {
+      if (!x.manifests.some((m) => /package\.json$/.test(m.path))) return { status: 'n/a', note: 'no package.json' };
+      const ages = releaseAges(x), short = ages.filter((a) => a.minutes < 1440);
+      const off = x.paths.filter((p) => /(?:^|\/)\.npmrc$/.test(p) && /^\s*ignore-scripts\s*=\s*true/m.test(x.read(p)));
+      const scripts = off.length ? `install scripts are off in ${where(off)}` : '';
+      const say = (a) => `${a.key} ${a.value} in ${a.path}`;
+      if (ages.length > short.length) return { status: 'found', evidence: where(ages.filter((a) => a.minutes >= 1440).map(say)), note: scripts || undefined };
+      if (short.length) return { status: 'missing', note: `${where(short.map(say))} is under a day: check the unit` };
+      return { status: 'by hand', note: ['none set here. pnpm 11 and recent Yarn 4 wait a day by default; npm does not', scripts].filter(Boolean).join('; ') };
+    } },
+  { n: 'R21', title: 'GitHub Actions pinned to a commit',
+    ask: 'Is every action from someone else pinned to a full commit SHA, with Dependabot or Renovate moving the pins? A tag can be pointed at new code by whoever takes over that account, and it runs with your workflow\'s secrets.',
+    check(x) {
+      const files = x.paths.filter((p) => /^\.github\/(?:workflows\/[^/]+|actions\/(?:.+\/)?action)\.ya?ml$/.test(p));
+      const used = [...new Set(files.flatMap((p) => [...x.read(p).matchAll(/^\s*(?:-\s*)?uses\s*:\s*['"]?([\w.-]+\/[^\s'"#@]+@[^\s'"#]+)/gm)].map((m) => m[1])))];
+      if (!used.length) return { status: 'n/a', note: 'no GitHub Actions from other repositories' };
+      const loose = used.filter((u) => !/@[0-9a-f]{40}$/i.test(u));
+      // GitHub's own actions/* are the least likely to be taken over, so the others are named first
+      loose.sort((a, b) => /^(?:actions|github)\//.test(a) - /^(?:actions|github)\//.test(b));
+      return loose.length ? { status: 'missing', note: `${loose.length} of ${used.length} run from a tag or branch: ${where(loose, 4)}` } : { status: 'found', evidence: `all ${used.length} pinned to a commit` };
+    } },
+  { n: 'R22', title: 'Secret scanning before a commit lands',
+    ask: 'Does something stop a key before it is pushed, and has the whole git history been scanned once (gitleaks git, or TruffleHog)? tellsweep reads the files as they are today, not old commits. GitHub\'s push protection is a repository setting, so look there too. A key that was ever pushed needs rotating.',
+    check(x) {
+      const hits = [...x.paths.filter((p) => SECRET_SCAN_FILE.test(p) || (HOOK_FILE.test(p) && SECRET_SCAN.test(x.read(p)))), ...x.ci.filter((f) => SECRET_SCAN.test(f.text)).map((f) => f.path)];
+      return hits.length ? { status: 'found', evidence: where(hits) } : { status: 'by hand', note: 'no gitleaks, TruffleHog, GitGuardian or detect-secrets in hooks or CI' };
+    } },
+  { n: 'R23', title: 'A cap on AI spending',
+    ask: 'What stops a loop, or a stranger with a script, from running up the bill? Set a hard limit in the provider\'s billing page, a limit per user in the app, a cap on output tokens per call, and an alert well below the limit.',
+    check(x) {
+      const calls = x.code.filter((f) => !SCRIPT.test(f.path) && (AI_CALL.test(f.text) || (/\bmessages\.(?:create|stream)\(/.test(f.text) && /anthropic/i.test(f.text))));
+      if (!calls.length) return { status: 'n/a', note: 'no calls to a paid model seen' };
+      const open = calls.filter((f) => !AI_LIMIT.test(f.text));
+      return { status: 'by hand', note: `model calls in ${where(calls.map((f) => f.path))}${open.length ? `; ${open.length === calls.length ? 'none of these files' : `${calls.length - open.length} of ${calls.length} files`} set${open.length === calls.length ? 's' : ''} a token limit` : ''}` };
     } },
 ];
 
@@ -386,6 +458,7 @@ export function readinessSheet(targets) {
     counts[status]++;
     return { item, status, results };
   });
+  for (const { prefix, x } of per) { const kind = kindOf(x); if (kind) lines.push(`  ${per.length > 1 && prefix && prefix !== '.' ? `${prefix} looks` : 'Looks'} like ${kind}.`); }
   lines.push(`  ${counts.found} found, ${counts.missing} missing, ${counts['by hand']} by hand, ${counts['n/a']} not applicable`);
   for (const { item, status, results } of rows) {
     lines.push('', `${item.n.padStart(3)}. ${item.title}  [${status}]`);

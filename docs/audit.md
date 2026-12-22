@@ -80,7 +80,7 @@ are measured only by their tests so far.
 
 `tellsweep audit --readiness` prints a third sheet: the operations half of a launch review. The security and
 compliance sheets ask whether the code does something dangerous; this one asks whether the things around the code
-exist at all, and R13 to R19 ask it of the security work around the code. Each item is a presence check over the whole project, with the file that shows it, and comes back
+exist at all, and R13 to R23 ask it of the security work around the code. Each item is a presence check over the whole project, with the file that shows it, and comes back
 `found`, `missing`, `by hand` (the answer lives in a dashboard, not the repository) or `n/a` (a library has no
 account deletion to check). It reads dot folders the scan skips, since `.github/workflows` and `.github/dependabot.yml`
 are where CI and dependency updates live. It adds no rules and changes no exit code.
@@ -106,6 +106,10 @@ are where CI and dependency updates live. It adds no rules and changes no exit c
 | R17. Incident response plan | A file named for incidents or on-call, or a heading for incident response. Contracts with a pause switch are listed | Never `missing`: many teams keep the plan private on purpose, so it is `by hand` |
 | R18. Key list and rotation | Never `found`: the list doesn't belong in a repository | Always `by hand`, with the names (never the values) of the secrets that the code, CI and `.env` examples mention, to start the list from. `.env` itself is not opened |
 | R19. Admin access and work laptops | Never `found` | Always `by hand`. Contracts that give an owner or role special powers are listed |
+| R20. A wait before new package releases install | `min-release-age` (npm, days), `minimumReleaseAge` (pnpm, minutes; Bun, seconds) or `npmMinimalAgeGate` (Yarn) of a day or more | The setting is there and comes to less than a day, often a unit mistake. Not set is `by hand`: pnpm 11 and recent Yarn 4 wait a day by default, npm does not |
+| R21. GitHub Actions pinned to a commit | Every action from another repository has a full commit SHA | Some run from a tag or branch, third-party ones named first |
+| R22. Secret scanning before a commit lands | gitleaks, TruffleHog, GitGuardian, detect-secrets and the like in a hook, CI or their own config | Never `missing`: GitHub's push protection is a repository setting, so it is `by hand` |
+| R23. A cap on AI spending | Never `found`: the limit lives in the provider's billing page | Always `by hand` when code calls a paid model, with those files and whether they set a token limit |
 
 "found" means the files show it, not that it works: a test suite can be empty and an alert can go to nobody.
 
@@ -117,14 +121,32 @@ SQL migrations or a Prisma schema have foreign keys with no index (from 2 to 73)
 spec folders and `__init__.py` taken as tests, `/health` in scripts, and trackers named only in a lockfile, a comment
 or a scanner's own patterns.
 
-R13 to R19 were run on the same 60 repositories, the 13 human-built apps in `bench/apps.json` and 11 smart contract
+R13 to R23 were run on the same 60 repositories, the 13 human-built apps in `bench/apps.json` and 11 smart contract
 projects (Uniswap v4, Aave v3, Morpho Blue, OpenZeppelin, Solady, Solmate, Compound, Maker's dss, ENS, Scaffold-ETH 2 and a
 Foundry template), and every `found` was read. Of 40 AI-built repositories with a server or contracts, 4 name a threat
 model, 3 write down an invariant and 1 has an incident plan. None of the 13 human apps has any of the three, so a
 `missing` here says the work isn't written down, not that an AI skipped it. Of the 11 contract projects, 7 test or
 prove invariants and 8 fuzz. Tuning took out deploy runbooks taken as incident plans, workflows that only read
 `github.event.pull_request`, contract addresses and timeouts taken as secrets (`X_TOKEN_ADDRESS`,
-`AUTH_PASSWORD_TIMEOUT`), and copies of OpenZeppelin listed as the project's own contracts.
+`AUTH_PASSWORD_TIMEOUT`), copies of OpenZeppelin listed as the project's own contracts, a mailer's `generateContent()`
+taken as a Gemini call, and `api.openai.com` in a content security policy taken as one.
+
+Pinned Actions are rare on both sides: 20 of the 22 AI-built repositories that use Actions run some from a tag or
+branch, and so do all 9 of the human apps that do and 8 of the 10 contract projects.
+
+### Which items matter for which project
+
+The line under the sheet's title says what the files look like, and which items to start with. It is a guess, so no
+item is hidden because of it; items that can't apply come back `n/a` as before.
+
+| Kind | Seen from | Start with |
+|---|---|---|
+| A website with no backend | Pages, and no routes, server framework or database client | `--preset launch` and `--preset security` for the site; most of this sheet is for apps |
+| An app with a backend | Routes, a server framework or a database client | R1, R5, R6, R11, R17, R20 to R23 |
+| Holds keys or value | Smart contracts, or a wallet library beside a private key or seed phrase in the environment | R13 to R19 |
+
+Checks of the live site stay outside, because tellsweep never goes online: the certificate and when it expires, a 200
+from the deployed page, SPF, DKIM and DMARC on a domain that sends mail.
 
 Two habits stay out because a pattern can't judge them: writing custom logic where a library would do, and rebuilding
 code the project already has. A clone detector such as jscpd finds copies, and the agent skill below asks both.

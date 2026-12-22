@@ -53,10 +53,12 @@ And the extras that grew around it:
   Google (GDPR), session replay that records typing (California's wiretap law), marketing email with no unsubscribe
   link (CAN-SPAM), renewal terms by the checkout button, age at signup (COPPA) and a DMCA agent for uploads. Three
   are rules (`--preset compliance`); the rest are questions with files to read. Engineering triage, not legal advice.
-- **Operations readiness:** `tellsweep audit --readiness` adds a 19-item sheet of what should exist around the code:
+- **Operations readiness:** `tellsweep audit --readiness` adds a 23-item sheet of what should exist around the code:
   tests, e2e, CI, dependency updates, error tracking, a health check, account deletion, migrations, foreign-key
   indexes, staging, backups and load tests, then the security work around it: a threat model, written invariants,
-  fuzz tests, automated review on pull requests, an incident plan, who holds which key, and admin access. Each comes
+  fuzz tests, automated review on pull requests, an incident plan, who holds which key, admin access, a wait before new packages
+  install, pinned GitHub Actions, secret scanning and a cap on AI spending. It says what kind of project it sees (a
+  website, an app with a backend, or something that holds keys or value) and which items to start with. Each comes
   back found, missing, by hand or not applicable, with the file that shows it.
 
 That's 47 rules for repos, docs and agent files, 125 for sites (launch checks included), and 31 app security rules
@@ -104,7 +106,7 @@ npx tellsweep --preset agent       # only AI leftovers, agent and MCP settings (
 npx tellsweep --preset launch      # a website's pre-launch checklist (docs/launch.md)
 npx tellsweep --preset security    # an app security pass (docs/security.md)
 npx tellsweep audit --compliance   # the audit sheet plus six legal-risk items (docs/audit.md)
-npx tellsweep audit --readiness    # plus 19 operations items: tests, CI, backups, threat model, key list
+npx tellsweep audit --readiness    # plus 23 operations items: tests, CI, backups, threat model, key list
 npx tellsweep audit                # that pass plus a 14-item audit checklist (docs/audit.md)
 npx tellsweep --explain emoji-log  # what one rule catches and how to fix it
 ```

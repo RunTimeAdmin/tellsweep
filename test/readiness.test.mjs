@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { auditSheet } from '../src/audit.mjs';
-import { readinessSheet, READINESS, unindexedSql, unindexedPrisma } from '../src/readiness.mjs';
+import { readinessSheet, READINESS, unindexedSql, unindexedPrisma, releaseAges } from '../src/readiness.mjs';
 
 const project = (files) => ({ paths: Object.keys(files), read: (p) => files[p] ?? '' });
 const sheet = (files, scanned = []) => readinessSheet([{ prefix: '.', files: scanned, project: project(files) }]).join('\n');
@@ -118,6 +118,46 @@ test('readiness: the key item names secrets and never prints a value', () => {
   });
   assert.match(t, /start the list with the 3 the files name: DATABASE_URL, NPM_TOKEN, STRIPE_SECRET_KEY\n/);
   assert.doesNotMatch(t, /hunter2|HIDDEN_API_KEY|abc123/);
+});
+
+test('readiness: the kind of project, and which items to start with', () => {
+  assert.match(sheet({ 'index.html': '', 'vite.config.ts': '' }), /Looks like a website with no backend seen/);
+  assert.match(sheet(APP), /Looks like an app with a backend\. Start with R1/);
+  assert.match(sheet({ 'src/Vault.sol': '' }), /Looks like smart contracts, or code that signs transactions/);
+  const wallet = { 'package.json': '{ "dependencies": { "viem": "^2" } }', 'bot.js': 'sign(process.env.PRIVATE_KEY)' };
+  assert.match(sheet(wallet), /code that signs transactions/);
+  // a wallet library that only reads the chain holds no key
+  assert.doesNotMatch(sheet({ ...wallet, 'bot.js': 'read(process.env.RPC_URL)' }), /signs transactions/);
+  assert.doesNotMatch(sheet({ 'index.js': '' }), /Looks like/);
+});
+
+test('readiness: release age, by each tool\'s own unit', () => {
+  const pkg = { 'package.json': '{}' };
+  const ages = (files) => releaseAges(project(files)).map((a) => a.minutes);
+  assert.deepEqual(ages({ '.npmrc': 'min-release-age=7' }), [10080]);
+  assert.deepEqual(ages({ 'pnpm-workspace.yaml': 'minimumReleaseAge: 7' }), [7]);
+  assert.deepEqual(ages({ '.yarnrc.yml': 'npmMinimalAgeGate: 7d' }), [10080]);
+  assert.deepEqual(ages({ 'bunfig.toml': '[install]\nminimumReleaseAge = 259200' }), [4320]);
+  assert.equal(status(sheet({ ...pkg, '.npmrc': 'min-release-age=7' }), 'R20'), 'found');
+  assert.match(sheet({ ...pkg, 'pnpm-workspace.yaml': 'minimumReleaseAge: 7' }), /R20\.[^\n]*\[missing\]\n[^\n]*under a day: check the unit/);
+  assert.equal(status(sheet({ ...pkg, '.npmrc': '# min-release-age=7\nignore-scripts=true' }), 'R20'), 'by hand');
+  assert.equal(status(sheet({ 'main.py': '' }), 'R20'), 'n/a');
+});
+
+test('readiness: pinned Actions, secret scanning, AI spend', () => {
+  const sha = 'a'.repeat(40);
+  const wf = (...uses) => ({ '.github/workflows/ci.yml': uses.map((u) => `      - uses: ${u}`).join('\n') });
+  assert.match(sheet(wf('actions/checkout@v4', 'someone/thing@main', `other/x@${sha} # v2`)), /R21\.[^\n]*\[missing\]\n\s+note: 2 of 3 run from a tag or branch: someone\/thing@main, actions\/checkout@v4/);
+  assert.equal(status(sheet(wf(`actions/checkout@${sha}`)), 'R21'), 'found');
+  // the repository's own actions, a container and a commented line have no tag to move
+  assert.equal(status(sheet(wf('./.github/actions/setup', 'docker://alpine:3')), 'R21'), 'n/a');
+  assert.equal(status(sheet({ '.github/workflows/ci.yml': '# - uses: a/b@v1' }), 'R21'), 'n/a');
+  assert.equal(status(sheet({ '.pre-commit-config.yaml': 'repos:\n  - repo: https://github.com/gitleaks/gitleaks' }), 'R22'), 'found');
+  assert.equal(status(sheet({ '.pre-commit-config.yaml': 'repos:\n  - repo: https://github.com/psf/black' }), 'R22'), 'by hand');
+  assert.match(sheet({ 'api/chat.js': 'await openai.chat.completions.create({ model })' }), /R23\.[^\n]*\[by hand\]\n\s+note: model calls in api\/chat\.js; none of these files sets a token limit/);
+  assert.equal(status(sheet({ 'a.py': 'import anthropic\nclient = anthropic.Anthropic()\nclient.messages.create(max_tokens=100)' }), 'R23'), 'by hand');
+  // Twilio's messages, a mailer's generateContent and a CSP entry are not model calls
+  assert.equal(status(sheet({ 'a.js': "client.messages.create({ to }); mail.generateContent({ html }); csp = 'https://api.openai.com';" }), 'R23'), 'n/a');
 });
 
 test('audit: a contracts-only repository is told that no rule read it', () => {

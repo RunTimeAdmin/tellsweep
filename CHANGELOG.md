@@ -10,9 +10,12 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
-- `tellsweep audit --readiness` has seven more items, R13 to R19: a threat model, written invariants, fuzz and property
-  tests, automated review on pull requests, an incident response plan, a key list and rotation, and admin access and
-  work laptops. The key item lists the names of the secrets the code, CI and `.env` examples mention, never a value.
+- `tellsweep audit --readiness` has eleven more items, R13 to R23: a threat model, written invariants, fuzz and property
+  tests, automated review on pull requests, an incident response plan, a key list and rotation, admin access and work
+  laptops, a wait before new package releases install, GitHub Actions pinned to a commit, secret scanning, and a cap
+  on AI spending. The key item lists the names of the secrets the code, CI and `.env` examples mention, never a value.
+- The readiness sheet says what kind of project it sees (a website, an app with a backend, or something that holds keys
+  or value) and which items to start with.
 - `tellsweep audit` says when a repository holds Solidity, which none of its rules read, and points at Slither. A
   repository of only Go, Rust or contracts now gets the "few rules read it" note too; it was printed only next to a
   better-covered language.
