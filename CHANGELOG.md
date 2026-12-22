@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.36.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.36.0) - 2026-12-22
+
 - `tellsweep` installed with Yarn 1 runs on Linux and macOS again. Releases published from Windows carried a CRLF line
   end after `#!/usr/bin/env node`, which npm and pnpm repair on install and Yarn 1 doesn't.
 - The `mcp-*` rules read Codex's servers too (`[mcp_servers.<name>]` in `.codex/config.toml`): unpinned and unfrozen
