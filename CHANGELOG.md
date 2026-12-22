@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.37.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.37.0) - 2026-12-22
+
 - npm, the GitHub Marketplace, the README and the docs site now describe tellsweep in the same words, AI slop first.
   The agent settings example moved further down the README.
 
