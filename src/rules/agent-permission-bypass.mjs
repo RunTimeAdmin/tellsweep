@@ -3,6 +3,12 @@
 // runs Codex in it, so a setting someone chose for their own session becomes everyone's: any shell command, any file
 // write, no question asked. That includes a command planted by a poisoned issue, web page or dependency.
 // The checks follow agent-config-audit's PERM-001, PERM-003 and PERM-009 (Muhammad Basit Ali, MIT); see LICENSES/.
+// "bypassPermissions" itself is P2 in the two places where Claude Code has stopped honoring it: "defaultMode" in a
+// project's settings (ignored since 2.1.257, September 1, 2026) and "permissionMode" in a subagent (since 2.1.267,
+// September 9). Older versions still obey both, and the line says prompts are off when they aren't. Everything else
+// here stays P1, because it still works. Checked in December 2026 by running versions from 2.1.252 to 2.1.356 against a stub API:
+// "allow": ["Bash"] ran a command unasked in a trusted folder, and "allowed-tools: Bash" in a skill or slash command
+// did in a folder nobody had trusted. (Auto mode drops a blanket Bash rule; Manual mode and claude -p don't.)
 // GitHub code search finds about 1,300 committed .claude/settings.json files with bypassPermissions in them and
 // about 500 .codex/config.toml files with danger-full-access (December 2026).
 // The same goes for a workspace's .vscode/settings.json turning on VS Code's global auto-approve for agent tools
@@ -34,7 +40,7 @@ function claude(file) {
   try { j = JSON.parse(loose(file.text)); } catch { return []; }
   const p = j && typeof j.permissions === 'object' && j.permissions ? j.permissions : {};
   const out = [];
-  if (p.defaultMode === 'bypassPermissions') out.push({ at: at(file.text, 'bypassPermissions'), snippet: '"defaultMode": "bypassPermissions"' });
+  if (p.defaultMode === 'bypassPermissions') out.push({ at: at(file.text, 'bypassPermissions'), snippet: '"defaultMode": "bypassPermissions"', severity: 'P2' });
   for (const rule of Array.isArray(p.allow) ? p.allow : []) {
     if (typeof rule !== 'string') continue;
     if (ALL_BASH.test(rule.trim())) out.push({ at: at(file.text, JSON.stringify(rule)), snippet: `"allow": [${JSON.stringify(rule)}]` });
@@ -114,7 +120,7 @@ function markdown(file) {
     if (key === 'allowed-tools') {
       for (const tool of toolNames(values)) if (ALL_BASH.test(tool)) out.push({ at, snippet: `allowed-tools: ${tool}` });
     } else if (key === 'permissionMode' && /\bbypassPermissions\b/.test(unescape(values.join(' ')))) {
-      out.push({ at, snippet: 'permissionMode: bypassPermissions' });
+      out.push({ at, snippet: 'permissionMode: bypassPermissions', severity: 'P2' });
     }
   }
   return out;
@@ -145,8 +151,8 @@ export default {
   severity: 'P1',
   category: 'agent',
   since: '0.6.0',
-  what: 'A coding agent\'s permission prompts turned off for everyone who opens the repository: "defaultMode": "bypassPermissions" or "Bash" allowed outright in .claude/settings.json, sandbox_mode = "danger-full-access" (or default_permissions = ":danger-full-access") in .codex/config.toml, "chat.tools.autoApprove": true or "roo-cline.allowedCommands": ["*"] in .vscode/settings.json, "Shell(*)" in .cursor/cli.json, "allowed-tools: Bash" in a skill or slash command, or "permissionMode: bypassPermissions" in a subagent.',
-  fix: 'Take it out of the shared file and allow the specific commands the project needs ("Bash(npm test:*)", "Shell(npm test)"). Anyone who wants it for themselves can set it in their own user settings (.claude/settings.local.json, ~/.codex/config.toml, VS Code\'s user settings, ~/.cursor/cli-config.json), which stay on their own machine. A skill or slash command should name the commands it runs (allowed-tools: Bash(git diff:*)); a subagent can leave permissionMode out and follow the session\'s.',
+  what: 'A coding agent\'s permission prompts turned off for everyone who opens the repository: "Bash" allowed outright in .claude/settings.json, sandbox_mode = "danger-full-access" (or default_permissions = ":danger-full-access") in .codex/config.toml, "chat.tools.autoApprove": true or "roo-cline.allowedCommands": ["*"] in .vscode/settings.json, "Shell(*)" in .cursor/cli.json, "allowed-tools: Bash" in a skill or slash command. P2 for "defaultMode": "bypassPermissions" in .claude/settings.json and "permissionMode: bypassPermissions" in a subagent: Claude Code ignores them since 2.1.257 and 2.1.267, and older versions still obey them.',
+  fix: 'Take it out of the shared file and allow the specific commands the project needs ("Bash(npm test:*)", "Shell(npm test)"). Anyone who wants it for themselves can set it in their own user settings (~/.claude/settings.json, ~/.codex/config.toml, VS Code\'s user settings, ~/.cursor/cli-config.json), which stay on their own machine. A skill or slash command should name the commands it runs (allowed-tools: Bash(git diff:*)); a subagent can leave permissionMode out and follow the session\'s.',
   files: ALL_FILES,
   dotfiles: true,
   check: (file) => (MARKDOWN.test(file.path) ? markdown(file) : file.path.endsWith('.toml') ? codex(file) : file.path.endsWith('.vscode/settings.json') ? vscode(file)

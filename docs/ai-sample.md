@@ -84,8 +84,8 @@ escape) still applies.
 Seven rules found nothing in this sample: `chat-preamble`, `chatgpt-citation`, `mcp-inline-secret`,
 `mcp-unfrozen-launcher`, `mcp-shell-wrapper`, `mcp-auto-approve` and `hidden-instruction-char`. They look for
 rarer, higher-stakes things, and their evidence comes from targeted code searches instead, described in the README
-under "How well it works": for example 1,300 committed `.claude/settings.json` files with `bypassPermissions`, and 72
-of 118 `.vscode/settings.json` files that auto-approve every tool.
+under "How well it works": for example 16 of 40 `.claude/settings.json` files with `bypassPermissions` that also
+allow every shell command, and 72 of 118 `.vscode/settings.json` files that auto-approve every tool.
 
 ## Site rules
 

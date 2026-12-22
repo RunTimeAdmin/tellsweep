@@ -13,11 +13,12 @@ leave behind.
 ![tellsweep finding 15 AI tells in a sample project, then --fix removing the debris and leaving 8 for a person](https://raw.githubusercontent.com/RunTimeAdmin/tellsweep/main/docs/demo.gif)
 
 A committed `.claude/settings.json` applies to everyone who clones the repo. In December 2026, GitHub code search
-found about 1,300 of them that set `bypassPermissions`. Of 40 read by hand, 34 made it the default mode for every
-contributor, and 16 also allowed every shell command. tellsweep flags that file before it ships:
+found about 1,300 of them that set `bypassPermissions`. Claude Code has ignored that line in a shared file since
+2.1.257, but of 40 read by hand, 16 also allowed every shell command, and that part still works: once you trust the
+folder, Manual mode runs shell commands without asking. tellsweep flags that file before it ships:
 
 ```jsonc
-// before: P1 agent-permission-bypass
+// before: agent-permission-bypass, P1 for "Bash" and P2 for the mode older versions obey
 { "permissions": { "defaultMode": "bypassPermissions", "allow": ["Bash", "Read", "Edit"] } }
 
 // after: clean

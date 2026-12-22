@@ -187,9 +187,9 @@ Fix: Don't run it. Remove the skill or file, find out who added it, and if it ma
 
 P1, since 0.6.0. `--fix` leaves it to a person.
 
-A coding agent's permission prompts turned off for everyone who opens the repository: "defaultMode": "bypassPermissions" or "Bash" allowed outright in .claude/settings.json, sandbox_mode = "danger-full-access" (or default_permissions = ":danger-full-access") in .codex/config.toml, "chat.tools.autoApprove": true or "roo-cline.allowedCommands": ["*"] in .vscode/settings.json, "Shell(*)" in .cursor/cli.json, "allowed-tools: Bash" in a skill or slash command, or "permissionMode: bypassPermissions" in a subagent.
+A coding agent's permission prompts turned off for everyone who opens the repository: "Bash" allowed outright in .claude/settings.json, sandbox_mode = "danger-full-access" (or default_permissions = ":danger-full-access") in .codex/config.toml, "chat.tools.autoApprove": true or "roo-cline.allowedCommands": ["*"] in .vscode/settings.json, "Shell(*)" in .cursor/cli.json, "allowed-tools: Bash" in a skill or slash command. P2 for "defaultMode": "bypassPermissions" in .claude/settings.json and "permissionMode: bypassPermissions" in a subagent: Claude Code ignores them since 2.1.257 and 2.1.267, and older versions still obey them.
 
-Fix: Take it out of the shared file and allow the specific commands the project needs ("Bash(npm test:*)", "Shell(npm test)"). Anyone who wants it for themselves can set it in their own user settings (.claude/settings.local.json, ~/.codex/config.toml, VS Code's user settings, ~/.cursor/cli-config.json), which stay on their own machine. A skill or slash command should name the commands it runs (allowed-tools: Bash(git diff:*)); a subagent can leave permissionMode out and follow the session's.
+Fix: Take it out of the shared file and allow the specific commands the project needs ("Bash(npm test:*)", "Shell(npm test)"). Anyone who wants it for themselves can set it in their own user settings (~/.claude/settings.json, ~/.codex/config.toml, VS Code's user settings, ~/.cursor/cli-config.json), which stay on their own machine. A skill or slash command should name the commands it runs (allowed-tools: Bash(git diff:*)); a subagent can leave permissionMode out and follow the session's.
 
 ### agent-remote-exec
 

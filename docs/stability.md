@@ -30,7 +30,10 @@ No rule has been renamed so far.
 ## Severity and what a rule catches
 
 A rule may get more careful (fewer findings) or move between P0, P1 and P2 in a minor release; each change is in the
-CHANGELOG. A rule that starts finding more on human code fails `node bench/corpus.mjs --check` in CI first, so a
+CHANGELOG. One rule can rate its findings differently: `agent-permission-bypass` is P1, and P2 for a setting that
+current versions of the tool ignore. A level set in `.tellsweeprc.json` applies to all of a rule's findings.
+
+A rule that starts finding more on human code fails `node bench/corpus.mjs --check` in CI first, so a
 release that makes a rule noisier on the benchmark can't ship by accident. New rules are new findings: pin the
 version in CI (`npx tellsweep@0.26.0`, or the Action at a tag) and upgrade on purpose. New app security and
 compliance rules are off by default and arrive only through `--preset security`, `--preset compliance` and

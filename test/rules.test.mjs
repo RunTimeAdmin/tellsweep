@@ -325,6 +325,13 @@ test('agent-permission-bypass', () => {
   hasNot('agents/z.md', '---\nname: z\ntools: Read, Bash\n---\n', pb); // a tool the subagent may use, still behind the prompt
   hasNot('agents/z.md', '---\nname: z\npermissionMode: acceptEdits\n---\n', pb);
   hasNot('skills/x/SKILL.md', '# Notes\n\nallowed-tools: Bash\n', pb); // not front matter
+  // P2 where current Claude Code ignores the setting (2.1.257 and 2.1.267), P1 where it still runs commands unasked
+  const levels = (path, text) => lintFiles([{ path, text }]).filter((f) => f.id === pb).map((f) => f.severity).sort();
+  assert.deepEqual(levels('.claude/settings.json', '{"permissions":{"defaultMode":"bypassPermissions"}}'), ['P2']);
+  assert.deepEqual(levels('.claude/agents/z.md', '---\nname: z\npermissionMode: bypassPermissions\n---\n'), ['P2']);
+  assert.deepEqual(levels('.claude/settings.json', '{"permissions":{"defaultMode":"bypassPermissions","allow":["Bash"]}}'), ['P1', 'P2']);
+  assert.deepEqual(levels('.claude/skills/x/SKILL.md', '---\nname: x\nallowed-tools: Bash\n---\n'), ['P1']);
+  assert.deepEqual(levels('.codex/config.toml', 'sandbox_mode = "danger-full-access"\n'), ['P1']);
 });
 
 test('go-undeclared-import', () => {
