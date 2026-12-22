@@ -4,6 +4,22 @@
 import { createHash } from 'node:crypto';
 import { formerIds } from './renamed.mjs';
 
+/* text a terminal or a CI log can show safely. A snippet, a file name or a waiver comes from the code being checked,
+   and a raw escape sequence in it could clear the screen, hide a finding or write to the clipboard (OSC 52), and a
+   bidi override could reorder the line. Each such character is written as \u001b and so on, which also reads back as
+   the same character in JSON. Newlines and tabs stay. */
+export const printable = (s) => String(s).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+
+/* what is wrong with a parsed baseline file, or null. A file that isn't one matches nothing, so the run would report
+   every known finding as new without saying why */
+export function baselineProblem(b) {
+  if (!b || typeof b !== 'object' || Array.isArray(b) || b.tool !== 'tellsweep') return 'it isn\'t a tellsweep baseline; make one with --write-baseline';
+  if (b.version !== 1) return `it is version ${JSON.stringify(b.version)}, and this tellsweep reads version 1`;
+  const f = b.findings;
+  if (!f || typeof f !== 'object' || Array.isArray(f) || !Object.values(f).every((n) => Number.isInteger(n) && n > 0)) return '"findings" should map each fingerprint to a count; make a new one with --write-baseline';
+  return null;
+}
+
 const LEVEL = { P0: 'error', P1: 'warning', P2: 'note' };
 
 /* a finding's identity without its line number, so moving code doesn't make it "new" */

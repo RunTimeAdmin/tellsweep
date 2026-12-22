@@ -98,9 +98,16 @@ function expiredWaivers(files, rules) {
   return out.filter((x) => !isKept(x.file, x.id, x.line));
 }
 
+/* The rules match line ends as \n. loadText (tellsweep.mjs) turns a CRLF file into that and back; a file that mixes
+   the two keeps its text, so --fix writes it back as it was, and is read here with every CRLF as \n. One stray \n
+   used to leave a \r at the end of the other lines, and "---\r" didn't open a skill's front matter. Line numbers
+   stay the same. */
+const oneLineEnd = (files) => (files.some((f) => f.text.includes('\r\n')) ? files.map((f) => (f.text.includes('\r\n') ? { ...f, text: f.text.replace(/\r\n/g, '\n') } : f)) : files);
+
 /* findings from the one-file-at-a-time rules, with the same shape and tellsweep-ok handling as lintSite */
 /* timings, when given, is a Map that gains each rule's milliseconds and the number of files it read (--stats) */
-export function lintFiles(files, { rules = defaultRules, requireReason = false, timings, runs } = {}) {
+export function lintFiles(given, { rules = defaultRules, requireReason = false, timings, runs } = {}) {
+  const files = oneLineEnd(given);
   const out = [], ctx = { files }; // ctx: what a rule may need beyond its own file (package.json, other modules)
   for (const rule of rules) {
     const start = timings ? performance.now() : 0;
@@ -152,7 +159,8 @@ const TEST_SITE = /(?:^|\/)(?:[Tt]ests?|__tests__|[Ss]pecs?|[Ff]ixtures?|testdat
    (the security rules, off by default, were run on every file and their findings thrown away). site: false skips the
    Tailwind and JSX checks and the page checks, for a preset without the site rules; the file rules (secret-in-code,
    bidi-control-in-code, a --rules rule) still read HTML and CSS. */
-export function lint(files, { root, rules = defaultRules, requireReason = false, timings, runs, site: siteOn = true } = {}) {
+export function lint(given, { root, rules = defaultRules, requireReason = false, timings, runs, site: siteOn = true } = {}) {
+  const files = oneLineEnd(given);
   const site = files.filter((f) => isSiteFile(f.path) && !TEST_SITE.test(f.path));
   const start = timings ? performance.now() : 0;
   // a website's code says what its markup alone cannot: a catch-all route, a sign-in form, a privacy link

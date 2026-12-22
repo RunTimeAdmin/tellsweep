@@ -33,7 +33,8 @@ function inComment(f, at) {
    the waiver doesn't give them */
 export function waivers(files) {
   const out = [];
-  for (const f of files) for (const m of f.text.matchAll(WAIVER)) {
+  // noWaivers: --no-waivers, for a check that the code being checked can't switch off
+  for (const f of files) if (!f.noWaivers) for (const m of f.text.matchAll(WAIVER)) {
     // in code, only a waiver in a comment counts: one inside a string (a constant holding the waiver words)
     // reads as data to a reviewer, and would hide every finding in the file
     if (CODE.test(f.path) && !inComment(f, m.index)) continue;

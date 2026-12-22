@@ -8,7 +8,7 @@ const VALUE = [
   /^<\s*your[\s_-][^>]+>$/i,
   /^<\s*[A-Z][A-Z0-9_-]*(?:KEY|TOKEN|SECRET|PASSWORD|ID|URL)\s*>$/,
   /^(?:bearer|basic|token)\s+(?:<[^>]+>|your[_-][\w-]+|x{3,}|\.{3})$/i,
-  /^your[_-](?:\w+[_-])*(?:api[_-]?key|key|token|secret|password|passwd|url|uri|endpoint|id|domain|project|bucket|account|client|dsn|webhook)(?:[_-]here)?$/i,
+  /^your[_-](?:[\w-]*[_-])?(?:api[_-]?key|key|token|secret|password|passwd|url|uri|endpoint|id|domain|project|bucket|account|client|dsn|webhook)(?:[_-]here)?$/i,
   /^(?:insert|replace|put|enter|paste|add)[_-](?:with[_-])?(?:your|the)[_-][\w-]+$/i,
   /^(?:insert|replace|put|enter|paste|add)[_-](?:[a-z0-9]+[_-])*(?:api[_-]?key|key|token|secret|password|id|url)[_-]here$/i,
   /^(?:sk|pk|rk|ghp|xox[abp])[-_]?(?:x{6,}|\.{3,}|\*{6,})/i,

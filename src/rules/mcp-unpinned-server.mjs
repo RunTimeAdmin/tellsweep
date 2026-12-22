@@ -1,6 +1,6 @@
 // An MCP server started with npx, uvx, bunx or pnpm dlx and no version: every start runs whatever the registry
 // serves that day, with the agent's access to your machine. That's how a hijacked or typosquatted package gets in.
-// In a sample of 286 committed MCP configs, 101 had one. @latest counts as unpinned. OWASP's MCP security cheat
+// In a sample of 286 committed MCP configs, 101 had one. @latest counts as unpinned, and so does a range. OWASP's MCP security cheat
 // sheet recommends pinning.
 import { MCP_FILES, mcpServers, launch } from '../mcp.mjs';
 
@@ -23,15 +23,44 @@ export function packageOf(bin, args) {
   return null;
 }
 
-// pkg@1.2.3, @scope/pkg@1.2.3, pkg==1.2.3, pkg@sha, a local path or URL: pinned, or not from a registry
-export const pinned = (pkg) => /^@?[^@]+@(?!latest$|next$)\S+/.test(pkg) || /==|===|@git\+|^(?:\.{0,2}\/|[A-Za-z]:\\|git\+|https?:)/.test(pkg);
+// Pinned: one exact version (pkg@1.2.3, @scope/pkg@1.2.3, pkg==1.2.3), a git URL at a commit or a version tag, or
+// something that isn't from a registry (a local path, a tarball's URL). A range (pkg@^1.0.0, pkg@1, pkg==1.*), a
+// dist-tag (pkg@canary) and a git URL with no commit or a branch's name move without the config changing. uvx reads
+// pkg@1.2 as exactly 1.2, so there a short version is a pin. A version from a variable (pkg@${VERSION}) can't be
+// read here and is left alone.
+const LOCAL = /^(?:\.{0,2}\/|~\/|[A-Za-z]:[\\/]|file:|link:)/;
+const EXACT = /^=?v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+const PYTHON = /^=?=?=?\s*v?\d+(?:\.\d+)*(?:[-_.]?(?:a|b|c|rc|alpha|beta|post|dev)[-_.]?\d*)*(?:\+[\w.]+)?$/i;
+const VARIABLE = /\$\{?\w|%\w+%|\{\{/;
+const GIT = /^(?:git\+|git:|github:|gitlab:|bitbucket:)|\.git(?:[#@]|$)/;
+const REF = /^(?:[0-9a-f]{7,40}|v?\d+\.\d+\.\d+\S*)$/i;
+export function pinned(pkg, bin = 'npx') {
+  if (LOCAL.test(pkg)) return true;
+  // name@git+https://... and pip's "name @ git+https://...": what follows the @ is what runs
+  const named = /^@?[^@:]+?\s*@\s*((?:git\+|git:|github:|gitlab:|bitbucket:|https?:|file:|link:|\.{0,2}\/).*)$/.exec(pkg);
+  if (named) return pinned(named[1], bin);
+  if (GIT.test(pkg)) {
+    const [url, hash = ''] = pkg.split('#');
+    // npm: url#ref; uv and pip: url@ref, after the last slash, so the @ of git@github.com isn't one
+    const ref = /[^/]@([^/@]+)$/.exec(url.slice(url.lastIndexOf('/')))?.[1] ?? (/^(?:subdirectory|egg)=/.test(hash) ? '' : hash);
+    return VARIABLE.test(ref) || REF.test(ref);
+  }
+  if (/^https?:/.test(pkg)) return true;
+  const eq = pkg.indexOf('==');
+  if (eq >= 0) { const v = pkg.slice(eq).split(/[;,]/)[0].trim(); return VARIABLE.test(v) || PYTHON.test(v); }
+  const at = pkg.indexOf('@', 1);
+  if (at < 0) return false;
+  const version = pkg.slice(at + 1);
+  if (version.startsWith('npm:')) return pinned(version.slice(4), bin); // an alias
+  return VARIABLE.test(version) || (bin === 'uvx' ? PYTHON : EXACT).test(version);
+}
 
 export default {
   id: 'mcp-unpinned-server',
   severity: 'P2',
   category: 'mcp',
   since: '0.5.0',
-  what: 'An MCP server launched with npx, uvx or bunx and no version, so each start runs whatever the registry serves that day.',
+  what: 'An MCP server launched with npx, uvx or bunx and no exact version (none, @latest, a range such as @^1.0.0, or a git URL with no commit), so each start runs whatever the registry serves that day.',
   fix: 'Pin the version: "@modelcontextprotocol/server-github@2025.4.8" for npx, "mcp-server-fetch==2025.4.7" for uvx. A version pin does not pin what the package depends on: freeze those too (mcp-unfrozen-launcher says how).',
   files: MCP_FILES,
   dotfiles: true,
@@ -41,7 +70,7 @@ export default {
       const { bin, args } = launch(server);
       if (!RUNNERS.has(bin) && bin !== 'pnpm') continue;
       const pkg = packageOf(bin, args);
-      if (pkg && !pinned(pkg)) out.push({ at, snippet: `${name}: ${bin} ${pkg}` });
+      if (pkg && !pinned(pkg, bin)) out.push({ at, snippet: `${name}: ${bin} ${pkg}` });
     }
     return out;
   },

@@ -48,7 +48,7 @@ what `--fix` does with it; `tellsweep --explain <rule>` prints one entry.
 | P2 | `mojibake-text` | Three or more pieces of mojibake in a document (`â€™` for ’, `Ã©` for é, `â•â•` for ══): UTF-8 text read as Windows-1252 and saved again, as PowerShell 5 does. Reported once a file |
 | P2 | `bold-label-list` | 25 or more `- **Label:** text` bullets in one Markdown file. Reported once a file |
 | P2 | `title-case-heading` | A Markdown file whose long headings are nearly all In Title Case (four or more, 90% of those with four words or more). Reported once a file |
-| P2 | `mcp-unpinned-server` | An MCP server started with `npx`, `uvx` or `bunx` and no version (`@latest` counts): each start runs whatever the registry serves that day |
+| P2 | `mcp-unpinned-server` | An MCP server started with `npx`, `uvx` or `bunx` and no exact version (`@latest`, a range such as `@^1.0.0` and a git URL with no commit count): each start runs whatever the registry serves that day |
 | P2 | `mcp-unfrozen-launcher` | An MCP server pinned to a version but still started with `npx`, `uvx`, `bunx` or `pnpm dlx`: its dependencies are resolved fresh each time, so the code changes while the version doesn't. `--before` (npx) or `--exclude-newer` (uvx) freezes them |
 | P2 | `mcp-shell-wrapper` | An MCP server started through a shell: `cmd /c npx ...`, `bash -c ...`, `powershell -Command ...` |
 | P2 | `mcp-auto-approve` | An MCP server's tools approved in advance in a shared config: Gemini's `"trust": true`, `"*"` in `alwaysAllow` (Roo Code, Cline) or `autoApprove` (Kiro), or a pre-approved tool that runs commands or code, executes SQL or writes files (`execute_sql`, `apply_migration`, `run_command`, `write_file`). Read-only tools are fine |

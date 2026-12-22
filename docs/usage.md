@@ -21,12 +21,13 @@ Every option, CI setup, shared settings, your own rules and waivers. The [README
 | `--write-baseline <file>` | Record today's findings in a baseline file, all but P0. Commit it |
 | `--baseline <file>` | Leave out findings the baseline already has, so CI fails only on new ones. Findings match by rule, file and text, not line number, so moving code around doesn't make them new. P0 findings always show. Run with the same path you wrote the baseline with |
 | `--output <file>` | Write the report to a file instead of the screen, in whichever `--format` you chose. Saves fighting with shell redirection on Windows |
-| `--max-file-size <MB>` | Skip files bigger than this. The default is 2 MB for HTML and CSS, and a page skipped that way is named on stderr so it doesn't pass unnoticed; other files over 1 MB are taken to be generated and skipped quietly. Raise it for a page that really is that big |
+| `--max-file-size <MB>` | Skip files bigger than this. The default is 2 MB for HTML and CSS, and a page skipped that way is named on stderr so it doesn't pass unnoticed; other files over 1 MB are taken to be generated and skipped quietly, unless you named the file on the command line, in which case it says so too. Raise it for a page that really is that big |
 | `--max-warnings <n>` | Also exit 1 when more than `n` findings sit below the `--fail-on` level (with `--fail-on none`, every finding counts). Set it to today's count and lower it as you clean up, so the number can only go down |
 | `--config <file>` / `--no-config` | Read settings from another file than `./.tellsweeprc.json`, or from none. See [Sharing settings](#sharing-settings-with-your-team) |
 | `--quiet` (`-q`) | Only the findings: no headers, counts or "What they mean" |
 | `--stats` | How long each rule took, how many files it read and how many findings it made, slowest first. In JSON each target gets a `stats` object; with `github`, `sarif` or `junit` the table goes to stderr |
 | `--stdin --stdin-filename <path>` | Check text piped in instead of files on disk, for editors and other tools. The path (it needn't exist) decides which rules read it and which `.tellsweeprc.json` overrides apply: `cat draft.md \| tellsweep --stdin --stdin-filename docs/draft.md` |
+| `--no-waivers` / `--no-ignore-file` | Count findings a `tellsweep-ok` comment would keep, and don't read `.tellsweepignore`. For a gate on code you didn't write; see [What a pull request can change](#what-a-pull-request-can-change-about-its-own-check) |
 | `--list-rules` | Every rule with its severity, category and what it catches. `--category mcp` (or `chat`, `tool-files`, `secrets`, `agent`, `code`, `prose`, `site`, `waivers`) lists one kind. `--format json` adds whether `--fix` handles it, the release that added it and a docs link |
 | `--list-waivers` | Every `tellsweep-ok` waiver in the folders, with its file, line, rules, reason, `owner=`, `expires=` and whether it has expired. `--format json` for a script. It checks nothing else and exits 0. See [Keeping something on purpose](#keeping-something-on-purpose) |
 | `--explain <rule>` | What one rule catches, how to fix it, what `--fix` does with it, and its entry in [docs/rules.md](rules.md) |
@@ -93,7 +94,11 @@ approve it. That is how most linters work, but it matters when the check is a ga
 Two ways to keep the gate in your hands:
 
 - Set `no-config: true` on the Action and give the settings you need as inputs. The pull request's
-  `.tellsweeprc.json` is then ignored. `.tellsweepignore` and waivers still count.
+  `.tellsweeprc.json` is then ignored. `.tellsweepignore` and waivers still count, unless you also set
+  `no-ignore-file: true` and `no-waivers: true` (`--no-ignore-file` and `--no-waivers` on the command line). With
+  `no-waivers`, waivers you accepted earlier stop counting too, so pair it with `changed-only: true` or a baseline
+  kept under CODEOWNERS. With all three, what is still skipped is what tellsweep never reads: `vendor/` and
+  `third_party/` folders, `node_modules`, minified scripts, and files over the size cap.
 - Or keep the config and list `.tellsweeprc.json`, `.tellsweepignore` and your baseline file in CODEOWNERS, with
   branch protection that requires a code owner's review, so a change to them needs your approval.
 
@@ -246,7 +251,7 @@ To keep something on purpose, put a comment holding `tellsweep-ok <rule>: <why>`
 reason) on the finding's line or the line above it, or `tellsweep-ok-file <rule>: <why>` anywhere in a file to pass
 those rules in the whole file (for a document that lists tells on purpose): `/* tellsweep-ok gradient-text: the house neon fade */`
 in CSS, `<!-- tellsweep-ok slop-copy: a real door is unlocked here -->` in HTML. It passes only the rules it names. The
-older `deslop-ok` spelling still works. In a code file the waiver has to sit in a comment: one inside a string keeps
+older `deslop-ok` spelling still works. In JSON, which has no comments, a string does the job (`"//": "tellsweep-ok-file mcp-unpinned-server: tracks our own beta"`). In a code file the waiver has to sit in a comment: one inside a string keeps
 nothing, since a reviewer reads a string as data.
 
 The reason is optional by default. With `--require-reason` (or `require-reason: true` in the Action, or `"requireReason": true` in `.tellsweeprc.json`) a waiver keeps

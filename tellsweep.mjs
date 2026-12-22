@@ -22,7 +22,7 @@ import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { RULES, RULE_INFO, CATEGORIES, DOCS, catalog, ruleInfo, lint, lintSite, lintFiles, fixFiles, isSiteFile, isClassFile, fileRules, SITE_RULES } from './src/engine.mjs';
 import { loadLocalRules } from './src/local-rules.mjs';
-import { sarif, junit, markdown, makeBaseline, baselineFilter } from './src/report-formats.mjs';
+import { sarif, junit, markdown, makeBaseline, baselineFilter, baselineProblem, printable } from './src/report-formats.mjs';
 import { unifiedDiff } from './src/diff.mjs';
 import { maskSecrets } from './src/rules/secret-in-code.mjs';
 import { waivers, isExpired } from './src/waivers.mjs';
@@ -63,25 +63,29 @@ const isLink = (p) => { try { return lstatSync(p).isSymbolicLink(); } catch { re
 
 /* size caps, in bytes: a page or stylesheet over SITE_MAX is skipped and named in a note (a 16 MB page holds
    hundreds of thousands of repeated findings and a SARIF file ten times its size); another file over CODE_MAX is
-   taken to be generated and skipped quietly. --max-file-size <MB> sets both. */
+   taken to be generated and skipped quietly, unless it was named on the command line. --max-file-size <MB> sets both. */
 const SITE_MAX = 2 << 20, CODE_MAX = 1 << 20;
 
 /* a folder of someone else's code, copied in (cargo vendor, Go modules, Composer, a jQuery plugin): what it holds
    was not written in this project, so it is not read. .tellsweepignore can't bring it back; check it upstream. */
 const VENDORED = /^(?:vendor|vendored|third[_-]party)$/i;
 
-function targetFiles(target, staged, maxBytes, rules = fileRules) {
-  const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..');
+function targetFiles(target, staged, maxBytes, rules = fileRules, noIgnoreFile = false) {
+  const stat = statSync(target), isDir = stat.isDirectory(), root = isDir ? target : join(target, '..');
   // disk: the path read, kept for --fix to write back to (as bytes for a name that is not UTF-8, which the shown
   // path can't spell); not enumerable, so it stays out of JSON
   const read = (p, rel) => Object.defineProperty(loadText(rel, staged?.(rel) ?? readFileSync(p, 'utf8')), 'disk', { value: p });
-  if (!isDir) return [read(target, basename(target))];
+  if (!isDir) {
+    const name = basename(target);
+    if (stat.size > (maxBytes ?? (isSiteFile(name) ? SITE_MAX : CODE_MAX))) return Object.assign([], { skipped: [{ path: name, size: stat.size }] });
+    return [read(target, name)];
+  }
   const committed = gitFiles(target), list = [];
   list.skipped = []; // pages and stylesheets over the size cap
   // every file's name and size, for the whole-site checks (src/site-root.mjs): a favicon, a 404 page, heavy images
   list.tree = [];
   const ignoreFile = join(target, '.tellsweepignore');
-  const ignored = existsSync(ignoreFile) && !isLink(ignoreFile) ? ignoreMatcher(readFileSync(ignoreFile, 'utf8')) : () => false;
+  const ignored = !noIgnoreFile && existsSync(ignoreFile) && !isLink(ignoreFile) ? ignoreMatcher(readFileSync(ignoreFile, 'utf8')) : () => false;
   // names are read as bytes: a name that is not UTF-8 (a Windows code page en dash) would not survive the round trip
   // through a string, and the file would look gone. Such a path is kept as bytes for the reads; its shown name has
   // a replacement character
@@ -216,6 +220,9 @@ tellsweep audit [folder]... [options]
   --require-reason a tellsweep-ok waiver keeps a finding only when it says why, in three words or more
                    (tellsweep-ok emoji-log: the emoji are the brand); one that doesn't is a P1 finding
                    of its own (waiver-no-reason). For strict CI.
+  --no-waivers     tellsweep-ok comments keep nothing: every finding is reported. With --no-ignore-file and
+                   --no-config, for a gate on code you didn't write, so it can't switch off its own check
+  --no-ignore-file don't read .tellsweepignore
   --baseline <f>   leave out findings already recorded in this baseline file, so CI fails only on new
                    ones. Findings are matched by rule, file and text, not line, so moved code stays known.
                    P0 findings are always reported.
@@ -257,7 +264,8 @@ function changedLines(target, ref) {
   // names as typed (core.quotePath=false), and the a/ b/ prefixes fixed whatever diff.noprefix or
   // diff.mnemonicPrefix say, so the "+++ b/" line always parses
   const git = (...a) => spawnSync('git', ['-C', dir, '-c', 'core.quotePath=false', ...a], { encoding: 'utf8', maxBuffer: 1 << 28 });
-  const DIFF = ['--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', '-U0', '--no-color', '--no-renames', '--relative'];
+  // --text: a .gitattributes in the pull request can mark a file as binary, and git then lists no changed lines
+  const DIFF = ['--text', '--no-textconv', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', '-U0', '--no-color', '--no-renames', '--relative'];
   let diff;
   if (ref === null) {
     diff = git('diff', '--cached', ...DIFF);
@@ -351,9 +359,12 @@ export function findConfig(from) {
 function cannotRead(e) {
   if (!e?.code || !e.syscall || !e.path) throw e;
   const why = { EACCES: 'permission denied', EPERM: 'permission denied', ENOENT: 'it went away during the run', ELOOP: 'too many links' }[e.code] ?? e.code;
-  console.error(`tellsweep: can't read ${e.path} (${why}). Fix its permissions, or skip it in .tellsweepignore.`);
+  complain(`tellsweep: can't read ${e.path} (${why}). Fix its permissions, or skip it in .tellsweepignore.`);
   process.exit(2);
 }
+
+// messages quote file names and settings from the code being checked
+function complain(s) { console.error(printable(s)); }
 
 const LEVEL = { P0: 0, P1: 1, P2: 2 };
 const SITE_IDS = new Set(Object.keys(SITE_RULES));
@@ -377,6 +388,7 @@ async function main() {
   let baselineFile = null, writeBaseline = null, listRules = false, explain = null, output = null, maxWarnings = null;
   let category = null, preset = null, maxFileSize = null;
   let configFile = null, noConfig = false, quiet = false, stats = false, stdin = false, stdinName = null;
+  let noWaivers = false, noIgnoreFile = false;
   let summaryOutput = null, showDiff = false, listWaivers = false, compliance = false, readiness = false;
   const ruleDirs = [];
   let noValue = null, unknown = null;
@@ -413,6 +425,8 @@ async function main() {
     else if (is('--max-warnings')) maxWarnings = value();
     else if (is('--max-file-size')) maxFileSize = value();
     else if (a === '--no-config') noConfig = true;
+    else if (a === '--no-waivers') noWaivers = true;
+    else if (a === '--no-ignore-file') noIgnoreFile = true;
     else if (a === '--quiet' || a === '-q') quiet = true;
     else if (a === '--stats') stats = true;
     else if (is('--stdin-filename')) stdinName = value();
@@ -428,9 +442,9 @@ async function main() {
     else if (/^-./.test(a)) unknown ??= a;
     else targets.push(a);
   }
-  if (noValue) { console.error(`tellsweep: ${noValue} needs a value after it\nRun tellsweep --help to see the options.`); process.exit(2); }
+  if (noValue) { complain(`tellsweep: ${noValue} needs a value after it\nRun tellsweep --help to see the options.`); process.exit(2); }
   // checked before --list-rules and --explain answer: a mistyped option there was dropped in silence
-  if (unknown) { console.error(`tellsweep: unknown option ${unknown}\nRun tellsweep --help to see the options.`); process.exit(2); }
+  if (unknown) { complain(`tellsweep: unknown option ${unknown}\nRun tellsweep --help to see the options.`); process.exit(2); }
   if (configFile === undefined || configFile === '') bad = '--config needs a file name';
   if (configFile && noConfig) bad = '--config and --no-config: pick one';
   if (compliance && !audit) bad = '--compliance goes with tellsweep audit; for the rules alone use --preset compliance';
@@ -440,7 +454,7 @@ async function main() {
   let ruleset = fileRules, RULES_ = RULES, INFO = RULE_INFO;
   if (ruleDirs.length && !bad) {
     const loaded = await loadLocalRules(ruleDirs, new Set(Object.keys(RULE_INFO)));
-    if (loaded.problems) { console.error(`tellsweep: --rules ${loaded.problems.length === 1 ? 'has a problem' : 'has problems'}:\n${loaded.problems.map((p) => '  ' + p).join('\n')}`); process.exit(2); }
+    if (loaded.problems) { complain(`tellsweep: --rules ${loaded.problems.length === 1 ? 'has a problem' : 'has problems'}:\n${loaded.problems.map((p) => '  ' + p).join('\n')}`); process.exit(2); }
     // the waiver findings come from the engine, not a rule file, so they are added back by hand
     ruleset = [...fileRules, ...loaded.rules]; RULES_ = { ...catalog(ruleset), 'waiver-no-reason': RULES['waiver-no-reason'], 'waiver-expired': RULES['waiver-expired'] }; INFO = ruleInfo(ruleset);
   }
@@ -449,13 +463,13 @@ async function main() {
   const configPath = noConfig || bad ? null : configFile ?? findConfig(process.cwd());
   // a .tellsweeprc.json found in the repository is never read through a link: a committed link to a file outside the
   // checkout could set failOn to none. A file named with --config is the caller's own choice
-  if (configPath && !configFile && isLink(configPath)) { console.error(`tellsweep: ${configPath} is a link, and tellsweep doesn't read settings through links. Replace it with the file, or name the file with --config`); process.exit(2); }
+  if (configPath && !configFile && isLink(configPath)) { complain(`tellsweep: ${configPath} is a link, and tellsweep doesn't read settings through links. Replace it with the file, or name the file with --config`); process.exit(2); }
   if (configPath) {
     try { config = readJson(configPath); } catch (e) {
-      console.error(`tellsweep: can't read ${configPath} (${e.code === 'ENOENT' ? 'no such file' : e.message})`); process.exit(2);
+      complain(`tellsweep: can't read ${configPath} (${e.code === 'ENOENT' ? 'no such file' : e.message})`); process.exit(2);
     }
     const problems = configProblems(config, (id) => Object.hasOwn(RULES_, id));
-    if (problems.length) { console.error(`tellsweep: ${configPath} has ${problems.length === 1 ? 'a problem' : 'problems'}:\n${problems.map((p) => '  ' + p).join('\n')}`); process.exit(2); }
+    if (problems.length) { complain(`tellsweep: ${configPath} has ${problems.length === 1 ? 'a problem' : 'problems'}:\n${problems.map((p) => '  ' + p).join('\n')}`); process.exit(2); }
   }
   const configDir = resolve(configPath ? dirname(configPath) : '.');
   format ??= config.format ?? 'text';
@@ -468,14 +482,15 @@ async function main() {
   requireReason ??= config.requireReason ?? false;
   if (maxWarnings === null && config.maxWarnings !== undefined) maxWarnings = config.maxWarnings;
   if (baselineFile === null && config.baseline && !writeBaseline) {
-    // the config's baseline stays inside the config's folder, and isn't a link: a repository's settings don't get to
+    // the config's baseline stays inside the config's folder, and isn't a link or behind one (a linked folder in the
+    // path reaches outside just as well): a repository's settings don't get to
     // read a file elsewhere on the machine
     baselineFile = resolve(configDir, config.baseline);
     const rel = relative(configDir, baselineFile);
-    if (!rel || rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel) || isLink(baselineFile)) bad = `"baseline" in ${configPath} is ${config.baseline}: it has to be a file in ${configDir}, not a link`;
+    if (!rel || rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel) || rel.split(sep).some((_, i, parts) => isLink(join(configDir, ...parts.slice(0, i + 1))))) bad = `"baseline" in ${configPath} is ${config.baseline}: it has to be a file in ${configDir}, not a link or behind one`;
   }
   if (!['text', 'json', 'github', 'sarif', 'junit', 'markdown'].includes(format)) bad = `--format is text, json, github, sarif, junit or markdown, not ${format || 'empty'}`;
-  if (category !== null && !Object.hasOwn(CATEGORIES, category)) { console.error(`--category is one of ${Object.keys(CATEGORIES).join(', ')}, not ${category}`); process.exit(2); }
+  if (category !== null && !Object.hasOwn(CATEGORIES, category)) { complain(`--category is one of ${Object.keys(CATEGORIES).join(', ')}, not ${category}`); process.exit(2); }
   if (listRules) {
     const shown = Object.hasOwn(PRESETS, preset ?? '') ? inPreset(preset, INFO) : () => true; // with no preset, list every rule
     const rows = Object.values(INFO).filter((r) => (category === null || r.category === category) && shown(r.id))
@@ -484,9 +499,9 @@ async function main() {
     return;
   }
   if (explain !== null) {
-    if (Object.hasOwn(RENAMED, explain)) { console.error(`${explain} was renamed ${RENAMED[explain].to} in ${RENAMED[explain].since}; waivers, configs and baselines with the old name still work.`); explain = RENAMED[explain].to; }
+    if (Object.hasOwn(RENAMED, explain)) { complain(`${explain} was renamed ${RENAMED[explain].to} in ${RENAMED[explain].since}; waivers, configs and baselines with the old name still work.`); explain = RENAMED[explain].to; }
     const r = Object.hasOwn(INFO, explain) ? INFO[explain] : null;
-    if (!r) { console.error(`no rule called "${explain}". tellsweep --list-rules shows them all.`); process.exitCode = 2; return; }
+    if (!r) { complain(`no rule called "${explain}". tellsweep --list-rules shows them all.`); process.exitCode = 2; return; }
     const fixes = r.fixable === 'removes' ? '--fix removes it' : r.fixable === 'untracks' ? '--fix untracks the file and adds it to .gitignore' : '--fix leaves it to a person';
     console.log(`${explain} (${r.severity}, ${CATEGORIES[r.category]}${r.category === 'local' ? '' : `, since ${r.since}`})\n\n${r.what}\n\nFix: ${r.fix}\n${fixes}.${r.docs ? `\n\n${r.docs}` : ''}`);
     return;
@@ -510,21 +525,26 @@ async function main() {
   if (summaryOutput === undefined || summaryOutput === '') bad = '--summary-output needs a file name';
   if (summaryOutput && writeBaseline) bad = '--write-baseline writes no report, so there is no summary to add';
   if (showDiff && !fix) bad = '--diff shows what --fix changes; use it with --fix (and --dry-run to change nothing)';
+  if (noWaivers && fix) bad = '--fix leaves what a waiver keeps; run it without --no-waivers';
+  if (noWaivers && listWaivers) bad = '--list-waivers lists the waivers --no-waivers ignores; use one';
   if (listWaivers && (fix || writeBaseline || changedRef || staged)) bad = '--list-waivers only lists; run --fix, --changed, --staged or --write-baseline on their own';
-  if (bad) { console.error(`tellsweep: ${bad}\nRun tellsweep --help to see the options.`); process.exit(2); }
+  if (bad) { complain(`tellsweep: ${bad}\nRun tellsweep --help to see the options.`); process.exit(2); }
   if (!targets.length && !stdin) targets.push('.'); // npx tellsweep, with nothing after it, checks the current folder
   const missing = targets.find((t) => !existsSync(t));
-  if (missing) { console.error(`tellsweep: there is no file or folder called ${missing}`); process.exit(2); }
+  if (missing) { complain(`tellsweep: there is no file or folder called ${missing}`); process.exit(2); }
 
   let baseline = null;
   if (baselineFile) {
-    try { baseline = readJson(baselineFile); } catch (e) {
-      console.error(`tellsweep: can't read the baseline ${baselineFile} (${e.code === 'ENOENT' ? 'no such file; make one with --write-baseline' : e.message})`); process.exit(2);
+    let problem = null;
+    try { baseline = readJson(baselineFile); problem = baselineProblem(baseline); } catch (e) {
+      // not e.message for a file that doesn't parse: it quotes the start of the file, which may not be a baseline at all
+      problem = e.code === 'ENOENT' ? 'no such file; make one with --write-baseline' : e instanceof SyntaxError ? 'it isn\'t valid JSON; make one with --write-baseline' : e.message;
     }
+    if (problem) { complain(`tellsweep: can't read the baseline ${baselineFile} (${problem})`); process.exit(2); }
   }
   const known = baseline ? baselineFilter(baseline) : null;
   // the report, kept until the end so --output can send it to a file
-  const lines = [], print = (s) => lines.push(s);
+  const lines = [], print = (s) => lines.push(printable(s));
   // a finding's path as seen from where tellsweep runs: the target folder, then the file inside it
   const prefixOf = (t) => (statSync(t).isDirectory() ? t : join(t, '..')).split('\\').join('/').replace(/^\.\/|\/$/g, '') || '.';
   const all = [], audited = [];
@@ -545,15 +565,17 @@ async function main() {
     // the same cap as a file on disk: a page or stylesheet over 2 MB, anything else over 1 MB, or --max-file-size
     const path = stdinName.split('\\').join('/').replace(/^\.\//, ''), raw = readFileSync(0);
     const cap = maxFileSize !== null ? Math.round(maxFileSize * (1 << 20)) : isSiteFile(path) ? SITE_MAX : CODE_MAX;
-    if (raw.length > cap) { console.error(`tellsweep: standard input is ${(raw.length / (1 << 20)).toFixed(1)} MB, over the ${(cap / (1 << 20)).toFixed(1)} MB cap, so it was not checked. --max-file-size <MB> raises the cap.`); process.exit(2); }
+    if (raw.length > cap) { complain(`tellsweep: standard input is ${(raw.length / (1 << 20)).toFixed(1)} MB, over the ${(cap / (1 << 20)).toFixed(1)} MB cap, so it was not checked. --max-file-size <MB> raises the cap.`); process.exit(2); }
     piped = loadText(path, raw.toString('utf8'));
   }
   const filesOf = (t, staged) => {
-    const listed = piped ? [piped] : targetFiles(t, staged, maxFileSize === null ? undefined : Math.round(maxFileSize * (1 << 20)), ruleset);
+    const listed = piped ? [piped] : targetFiles(t, staged, maxFileSize === null ? undefined : Math.round(maxFileSize * (1 << 20)), ruleset, noIgnoreFile);
+    if (noWaivers) for (const f of listed) f.noWaivers = true;
     // a skipped page is named, on stderr so a JSON or SARIF report stays clean: a file left unchecked shouldn't pass in silence
     if (listed.skipped?.length) {
-      const mb = (n) => `${(n / (1 << 20)).toFixed(1)} MB`, cap = maxFileSize === null ? SITE_MAX : maxFileSize * (1 << 20);
-      console.error(`tellsweep: skipped ${listed.skipped.length} HTML or CSS file${listed.skipped.length === 1 ? '' : 's'} over ${mb(cap)}, not checked: ${listed.skipped.slice(0, 5).map((f) => `${f.path} (${mb(f.size)})`).join(', ')}${listed.skipped.length > 5 ? ', ...' : ''}. --max-file-size <MB> raises the cap.`);
+      const page = listed.skipped.every((f) => isSiteFile(f.path));
+      const mb = (n) => `${(n / (1 << 20)).toFixed(1)} MB`, cap = maxFileSize !== null ? maxFileSize * (1 << 20) : page ? SITE_MAX : CODE_MAX;
+      complain(`tellsweep: skipped ${listed.skipped.length} ${page ? 'HTML or CSS ' : ''}file${listed.skipped.length === 1 ? '' : 's'} over ${mb(cap)}, not checked: ${listed.skipped.slice(0, 5).map((f) => `${f.path} (${mb(f.size)})`).join(', ')}${listed.skipped.length > 5 ? ', ...' : ''}. --max-file-size <MB> raises the cap.`);
     }
     const files = listed.filter((f) => !ignoredByConfig(fromConfig(t, f.path)) && (readSite || !isSiteFile(f.path) || ruleset.some((r) => r.files.test(f.path) && level(r.id, fromConfig(t, f.path)) !== 'off')));
     files.tree = listed.tree?.filter((x) => !ignoredByConfig(fromConfig(t, x.path)));
@@ -580,9 +602,9 @@ async function main() {
         rules: w.ids, reason: w.reason, owner: w.owner, expires: w.expires, status: isExpired(w) ? 'expired' : 'active',
       });
     } catch (e) { cannotRead(e); }
-    if (format === 'json') console.log(JSON.stringify(rows, null, 1));
+    if (format === 'json') console.log(printable(JSON.stringify(rows, null, 1)));
     else {
-      for (const r of rows) console.log(`${r.status === 'expired' ? 'EXPIRED' : 'active '}  ${r.file}:${r.line}${r.scope === 'file' ? ' (whole file)' : ''}  ${r.rules.join(' ')}  owner=${r.owner ?? '-'} expires=${r.expires ?? '-'}  ${r.reason || '(no reason)'}`);
+      for (const r of rows) console.log(printable(`${r.status === 'expired' ? 'EXPIRED' : 'active '}  ${r.file}:${r.line}${r.scope === 'file' ? ' (whole file)' : ''}  ${r.rules.join(' ')}  owner=${r.owner ?? '-'} expires=${r.expires ?? '-'}  ${r.reason || '(no reason)'}`));
       const k = (p) => rows.filter(p).length;
       console.log(`${rows.length ? '\n' : ''}${rows.length} waiver${rows.length === 1 ? '' : 's'}: ${k((r) => r.status === 'expired')} expired, ${k((r) => !r.owner)} without owner=, ${k((r) => !r.expires)} without expires=, ${k((r) => !r.reason)} without a reason.`);
     }
@@ -593,8 +615,8 @@ async function main() {
   for (const t of stdin ? ['.'] : targets) try {
     const label = stdin ? piped.path : t, timings = stats ? new Map() : undefined, started = performance.now();
     const changed = changedRef ? changedLines(t, changedRef) : staged ? changedLines(t, null) : null;
-    if (changedRef && !changed) { console.error(`tellsweep: can't compare ${t} with ${changedRef} (is it a git checkout with that ref fetched?)`); process.exit(2); }
-    if (staged && !changed) { console.error(`tellsweep: can't read what is staged in ${t} (is it a git checkout?)`); process.exit(2); }
+    if (changedRef && !changed) { complain(`tellsweep: can't compare ${t} with ${changedRef} (is it a git checkout with that ref fetched?)`); process.exit(2); }
+    if (staged && !changed) { complain(`tellsweep: can't read what is staged in ${t} (is it a git checkout?)`); process.exit(2); }
     let { files, findings } = scan(t, staged ? indexReader(t, changed) : undefined, timings);
     const only = changed ? onChanged(changed) : () => true;
     findings = findings.filter(only);
@@ -627,7 +649,7 @@ async function main() {
   } catch (e) { cannotRead(e); }
   if (writeBaseline) {
     const b = makeBaseline(all);
-    try { writeFileSync(writeBaseline, JSON.stringify(b, null, 1) + '\n'); } catch (e) { console.error(`tellsweep: can't write ${writeBaseline} (${e.message})`); process.exitCode = 2; return; }
+    try { writeFileSync(writeBaseline, JSON.stringify(b, null, 1) + '\n'); } catch (e) { complain(`tellsweep: can't write ${writeBaseline} (${e.message})`); process.exitCode = 2; return; }
     const n = Object.values(b.findings).reduce((a, c) => a + c, 0), p0 = all.reduce((a, s) => a + s.findings.filter((f) => f.severity === 'P0').length, 0);
     console.log(`wrote ${writeBaseline}: ${n} known finding${n === 1 ? '' : 's'}${p0 ? `. ${p0} P0 finding${p0 === 1 ? ' was' : 's were'} left out: fix ${p0 === 1 ? 'it' : 'them'}, a baseline won't hide ${p0 === 1 ? 'it' : 'them'}` : ''}`);
     process.exitCode = 0;
@@ -645,7 +667,7 @@ async function main() {
   if (format === 'sarif') print(JSON.stringify(sarif(all, INFO, version()), null, 1));
   // --stats in a report that isn't text or JSON goes to stderr, so the SARIF, JUnit or annotations stay clean
   if (stats && format !== 'json') {
-    const say = format === 'text' ? print : (line) => console.error(line);
+    const say = format === 'text' ? print : (line) => complain(line);
     for (const s of all) {
       say(`\n${s.target}: ${s.files} files in ${s.stats.ms} ms (--stats; slowest first)`);
       for (const r of s.stats.rules.filter((r) => r.files)) say(`  ${r.ms.toFixed(1).padStart(8)} ms  ${String(r.files).padStart(6)} files  ${String(r.findings).padStart(5)} found  ${r.id}`);
@@ -663,14 +685,14 @@ async function main() {
     if (readiness) sheets.push(...readinessSheet(audited));
     if (format === 'text') for (const line of sheets) print(line);
     else print(['', '```text', ...sheets.map((l) => l.replace(/```/g, "'''")), '```'].join('\n'));
-  } else if (audit && !quiet) console.error(`tellsweep: the audit checklist${compliance || readiness ? 's are' : ' is'} only printed with --format text or markdown; this ${format} report has the findings alone`);
+  } else if (audit && !quiet) complain(`tellsweep: the audit checklist${compliance || readiness ? 's are' : ' is'} only printed with --format text or markdown; this ${format} report has the findings alone`);
   if (tooMany && format === 'text') print(`\n${warnings} findings below the --fail-on level, more than --max-warnings ${maxWarnings} allows.`);
   // --summary-output: appended, the way GitHub expects $GITHUB_STEP_SUMMARY to be written
   if (summaryOutput) {
-    try { appendFileSync(summaryOutput, summary() + '\n'); } catch (e) { console.error(`tellsweep: can't write ${summaryOutput} (${e.message})`); process.exitCode = 2; return; }
+    try { appendFileSync(summaryOutput, printable(summary()) + '\n'); } catch (e) { complain(`tellsweep: can't write ${summaryOutput} (${e.message})`); process.exitCode = 2; return; }
   }
   if (output) {
-    try { writeFileSync(output, lines.join('\n') + '\n'); } catch (e) { console.error(`tellsweep: can't write ${output} (${e.message})`); process.exitCode = 2; return; }
+    try { writeFileSync(output, lines.join('\n') + '\n'); } catch (e) { complain(`tellsweep: can't write ${output} (${e.message})`); process.exitCode = 2; return; }
     const n = all.reduce((a, s) => a + s.findings.length, 0);
     console.log(`tellsweep: ${n} finding${n === 1 ? '' : 's'} written to ${output}${tooMany ? `; ${warnings} below the --fail-on level, more than --max-warnings ${maxWarnings}` : ''}`);
   } else if (lines.length) console.log(lines.join('\n'));
