@@ -158,7 +158,7 @@ for the tag. `test/version.test.mjs` fails if the pins and `package.json` ever d
 - `src/site.mjs`: the HTML and CSS checks, which share one pass over the whole site.
 - `src/rules/`: every other check, one file per rule, listed in `src/rules/index.mjs`.
 - `src/text.mjs`: helpers the rules share for reading prose and code comments.
-- `src/mcp.mjs`: which files are MCP server configs, and the servers each one starts.
+- `src/mcp.mjs`: which files are MCP server configs, and the servers each one starts. `src/toml.mjs` reads the one that is TOML (Codex).
 - `src/engine.mjs`: runs both kinds and merges the findings.
 - `src/waivers.mjs`: reads `tellsweep-ok` comments.
 - `src/config.mjs`: reads and checks `.tellsweeprc.json`, and the path patterns it shares with `.tellsweepignore`.

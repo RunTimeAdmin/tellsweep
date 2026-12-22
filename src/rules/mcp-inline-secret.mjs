@@ -18,8 +18,8 @@ export default {
   severity: 'P1',
   category: 'mcp',
   since: '0.5.0',
-  what: 'An API key or token written into an MCP server config (.mcp.json, .cursor/mcp.json, .vscode/mcp.json) instead of read from the environment.',
-  fix: 'Revoke the key, then pass it in from the environment: "env": { "API_KEY": "${API_KEY}" } (or ${env:API_KEY} in VS Code).',
+  what: 'An API key or token written into an MCP server config (.mcp.json, .cursor/mcp.json, .vscode/mcp.json, .codex/config.toml) instead of read from the environment.',
+  fix: 'Revoke the key, then pass it in from the environment: "env": { "API_KEY": "${API_KEY}" } (or ${env:API_KEY} in VS Code). Codex takes the variable\'s name instead: env_vars = ["API_KEY"], or bearer_token_env_var or env_http_headers for a server with a url.',
   files: MCP_FILES,
   dotfiles: true,
   check(file) {

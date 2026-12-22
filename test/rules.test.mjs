@@ -934,3 +934,40 @@ test('HTML under a test folder is not the website', async () => {
   assert.ok(!ids('test/fixtures/page.html').includes('no-lang'));
   assert.ok(ids('public/index.html').includes('no-lang'));
 });
+
+test('the MCP rules read Codex servers in .codex/config.toml', () => {
+  const toml = '.codex/config.toml', key = `sk_${rand(30)}7`;
+  const at = (text, id) => lintFiles([{ path: toml, text }]).find((f) => f.id === id);
+  // the same server in each way TOML can write it
+  for (const t of ['[mcp_servers.gh]\ncommand = "npx"\nargs = ["-y", "gh-mcp"]\n', '[mcp_servers]\ngh = { command = "npx", args = ["gh-mcp"] }\n',
+    'mcp_servers.gh.command = "npx"\nmcp_servers.gh.args = ["gh-mcp"]\n', '["mcp_servers".\'gh\']\r\ncommand = \'npx\' # the runner\r\nargs = [\r\n  "-y", # yes\r\n  "gh-mcp@latest",\r\n]\r\n',
+    '[ mcp_servers . gh ]\n"comm\\u0061nd" = """\nnpx"""\nargs = ["gh-mcp"]\n']) {
+    has(toml, t, 'mcp-unpinned-server');
+    assert.match(at(t, 'mcp-unpinned-server').snippet, /^gh: npx gh-mcp/);
+  }
+  assert.equal(at('model = "x"\n\n[mcp_servers.gh]\ncommand = "npx"\nargs = ["gh-mcp"]\n', 'mcp-unpinned-server').line, 3);
+  has(toml, '[mcp_servers.gh]\ncommand = "npx"\nargs = ["gh-mcp@1.2.3"]\n', 'mcp-unfrozen-launcher');
+  hasNot(toml, '[mcp_servers.f]\ncommand = "uvx"\nargs = ["f-mcp==1.2.3"]\n[mcp_servers.f.env]\nUV_EXCLUDE_NEWER = "2026-11-01"\n', 'mcp-unfrozen-launcher');
+  has(toml, '[mcp_servers.gh]\ncommand = "bash"\nargs = ["-lc", "npx gh-mcp"]\n', 'mcp-shell-wrapper');
+  for (const t of [`[mcp_servers.s]\ncommand = "./s"\nenv = { API_KEY = "${key}" }\n`, `[mcp_servers.s]\ncommand = "./s"\n[mcp_servers.s.env]\nAPI_KEY = "${key}"\n`,
+    `[mcp_servers.s]\nurl = "https://example.com/mcp"\nhttp_headers = { Authorization = "Bearer ${key}" }\n`, `[mcp_servers.s]\nurl = "https://example.com/mcp"\nbearer_token = "${key}"\n`,
+    `[mcp_servers.s]\nurl = "https://example.com/mcp"\n[mcp_servers.s.oauth]\nclient_secret = "${key}"\n`]) {
+    has(toml, t, 'mcp-inline-secret');
+    assert.ok(!at(t, 'mcp-inline-secret').snippet.includes(key));
+  }
+  // near misses: names of variables, a pinned program, other tables and other files, a comment, text in a string
+  for (const t of ['[mcp_servers.s]\nurl = "https://example.com/mcp"\nbearer_token_env_var = "SEARCH_MCP_TOKEN_2"\nenv_http_headers = { "X-Api-Key" = "SEARCH_API_KEY_2" }\n',
+    '[mcp_servers.s]\ncommand = "node"\nargs = ["server.js"]\nenv_vars = ["API_KEY"]\n', '[tools.gh]\ncommand = "npx"\nargs = ["gh-mcp"]\n',
+    '# [mcp_servers.gh]\n# command = "npx"\n# args = ["gh-mcp"]\n', 'note = """\n[mcp_servers.gh]\ncommand = "npx"\nargs = ["gh-mcp"]\n"""\n', '[mcp_servers.gh]\ncommand = "npx"\nargs = ["gh-mcp"\n']) assert.deepEqual(found(toml, t), [], t);
+  hasNot('config.toml', '[mcp_servers.gh]\ncommand = "npx"\nargs = ["gh-mcp"]\n', 'mcp-unpinned-server');
+  hasNot(toml, '# tellsweep-ok mcp-unpinned-server: our own package\n[mcp_servers.gh]\ncommand = "npx"\nargs = ["gh-mcp"]\n', 'mcp-unpinned-server');
+});
+
+test('mcp-auto-approve reads Codex approval modes', () => {
+  const s = (rest) => `[mcp_servers.db]\ncommand = "./db"\n${rest}\n`, id = 'mcp-auto-approve';
+  for (const t of ['default_tools_approval_mode = "approve"', '[mcp_servers.db.tools.execute_sql]\napproval_mode = "approve"', 'default_tools_approval_mode = "approve"\nenabled_tools = ["list_tables", "execute_sql"]',
+    'default_tools_approval_mode = "prompt"\ntools = { run_command = { approval_mode = "approve" } }']) has('.codex/config.toml', s(t), id);
+  for (const t of ['default_tools_approval_mode = "auto"', 'default_tools_approval_mode = "writes"', '[mcp_servers.db.tools.list_tables]\napproval_mode = "approve"', '[mcp_servers.db.tools.execute_sql]\napproval_mode = "prompt"',
+    'default_tools_approval_mode = "approve"\nenabled_tools = ["list_tables"]', 'default_tools_approval_mode = "approve"\nenabled_tools = ["execute_sql"]\ntools.execute_sql.approval_mode = "prompt"',
+    'disabled_tools = ["execute_sql"]\ntools.execute_sql.approval_mode = "approve"']) hasNot('.codex/config.toml', s(t), id);
+});

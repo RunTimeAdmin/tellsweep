@@ -12,6 +12,10 @@ release's (scripts/sync-version.mjs).
 
 - `tellsweep` installed with Yarn 1 runs on Linux and macOS again. Releases published from Windows carried a CRLF line
   end after `#!/usr/bin/env node`, which npm and pnpm repair on install and Yarn 1 doesn't.
+- The `mcp-*` rules read Codex's servers too (`[mcp_servers.<name>]` in `.codex/config.toml`): unpinned and unfrozen
+  packages, shell wrappers, keys in `env`, `http_headers` or arguments, and `default_tools_approval_mode = "approve"`
+  or a risky tool with `approval_mode = "approve"`. They read only JSON configs before.
+- An MCP config with an object where a word belongs (`"args": [{"toString": 1}]`) no longer stops the scan with an error.
 
 ## [0.35.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.35.0) - 2026-12-22
 

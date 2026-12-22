@@ -137,17 +137,17 @@ Fix: Rename it without the public prefix and call the API from a server route or
 
 P1, since 0.5.0. `--fix` leaves it to a person.
 
-An API key or token written into an MCP server config (.mcp.json, .cursor/mcp.json, .vscode/mcp.json) instead of read from the environment.
+An API key or token written into an MCP server config (.mcp.json, .cursor/mcp.json, .vscode/mcp.json, .codex/config.toml) instead of read from the environment.
 
-Fix: Revoke the key, then pass it in from the environment: "env": { "API_KEY": "${API_KEY}" } (or ${env:API_KEY} in VS Code).
+Fix: Revoke the key, then pass it in from the environment: "env": { "API_KEY": "${API_KEY}" } (or ${env:API_KEY} in VS Code). Codex takes the variable's name instead: env_vars = ["API_KEY"], or bearer_token_env_var or env_http_headers for a server with a url.
 
 ### mcp-auto-approve
 
 P2, since 0.7.0. `--fix` leaves it to a person.
 
-An MCP server's tools approved in advance in a shared config: "trust": true, a "*" in alwaysAllow or autoApprove, or a pre-approved tool that runs commands or code, executes SQL, or writes files.
+An MCP server's tools approved in advance in a shared config: "trust": true, a "*" in alwaysAllow or autoApprove, default_tools_approval_mode = "approve" in .codex/config.toml, or a pre-approved tool that runs commands or code, executes SQL, or writes files.
 
-Fix: Take the risky tools (or "*", or "trust": true) out of the committed config and keep only read-only tools there. Anyone who wants fewer prompts can approve tools in their own user-level settings.
+Fix: Take the risky tools (or "*", "trust": true, or the "approve" mode) out of the committed config and keep only read-only tools there. Anyone who wants fewer prompts can approve tools in their own user-level settings.
 
 ### mcp-shell-wrapper
 
