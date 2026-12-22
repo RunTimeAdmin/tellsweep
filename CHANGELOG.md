@@ -16,6 +16,12 @@ release's (scripts/sync-version.mjs).
   packages, shell wrappers, keys in `env`, `http_headers` or arguments, and `default_tools_approval_mode = "approve"`
   or a risky tool with `approval_mode = "approve"`. They read only JSON configs before.
 - An MCP config with an object where a word belongs (`"args": [{"toString": 1}]`) no longer stops the scan with an error.
+- `agent-permission-bypass` reports `"defaultMode": "bypassPermissions"` in `.claude/settings.json` and
+  `permissionMode: bypassPermissions` in a subagent as P2, down from P1: Claude Code ignores them there since 2.1.257
+  and 2.1.267, and only older versions obey. `"Bash"` allowed outright, `allowed-tools: Bash` and the Codex, VS Code
+  and Cursor cases still work and stay P1. The advice for keeping bypass to yourself now names
+  `~/.claude/settings.json`, since `.claude/settings.local.json` is ignored too. With `--fail-on P1`, a file with
+  only the mode in it no longer fails; set `"agent-permission-bypass": "P1"` in `.tellsweeprc.json` to keep that.
 
 ## [0.35.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.35.0) - 2026-12-22
 

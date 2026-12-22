@@ -116,7 +116,8 @@ export function lintFiles(given, { rules = defaultRules, requireReason = false, 
       if (!rule.files.test(file.path) || (!rule.dotfiles && inDotFolder(file.path)) || (runs && !runs(rule.id, file.path))) continue;
       read++;
       for (const hit of rule.check(file, ctx) || []) {
-        out.push({ severity: rule.severity, id: rule.id, file: file.path, line: hit.at != null ? lineOf(file, hit.at) : null, snippet: clip(maskSecrets(String(hit.snippet ?? ''))), ...(hit.untrack && { untrack: hit.untrack }) });
+        // a rule can rate one kind of hit below or above its own level (agent-permission-bypass)
+        out.push({ severity: SEVERITIES.includes(hit.severity) ? hit.severity : rule.severity, id: rule.id, file: file.path, line: hit.at != null ? lineOf(file, hit.at) : null, snippet: clip(maskSecrets(String(hit.snippet ?? ''))), ...(hit.untrack && { untrack: hit.untrack }) });
       }
     }
     if (timings) { const t = timings.get(rule.id) || { ms: 0, files: 0 }; t.ms += performance.now() - start; t.files += read; timings.set(rule.id, t); }
