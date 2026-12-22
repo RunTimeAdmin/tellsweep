@@ -27,6 +27,10 @@ release's (scripts/sync-version.mjs).
 - `mcp-unpinned-server` reports ranges (`@^1.0.0`, `@1`, `==1.*`), every dist-tag (`@canary`) and git URLs with no
   commit or version tag, which it used to take for pins. `mcp-unfrozen-launcher` wants a real date that has passed
   after `--before` and `--exclude-newer`.
+- The `mcp-*` rules read Codex's servers too (`[mcp_servers.<name>]` in `.codex/config.toml`): unpinned and unfrozen
+  packages, shell wrappers, keys in `env`, `http_headers` or arguments, and `default_tools_approval_mode = "approve"`
+  or a risky tool with `approval_mode = "approve"`. They read only JSON configs before.
+- An MCP config with an object where a word belongs (`"args": [{"toString": 1}]`) no longer stops the scan with an error.
 - New `--no-waivers` and `--no-ignore-file`, and Action inputs of the same names: with `no-config`, a pull request
   can't waive or ignore its own findings. `--changed` also reads files a `.gitattributes` marks as binary, which it
   used to report as unchanged.
