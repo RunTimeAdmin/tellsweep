@@ -134,16 +134,16 @@ core" were dropped: human docs use them too.
 The agent-settings rules were checked a third way, in December 2026. GitHub code search finds about 1,300 committed
 `.claude/settings.json` files containing `bypassPermissions` and about 500 `.codex/config.toml` files with
 `danger-full-access`; of 40 of the former read by hand, 34 set it as the default mode for everyone who opens the
-repo and 16 also allow every shell command. Claude Code has since stopped honoring the mode there (2.1.257, September
-2026), and in a subagent's front matter (2.1.267), so those two are P2. The rest stays P1: run against a stub API
-that asks for one shell command, five versions from 2.1.252 to 2.1.356 all ran it unasked with `"allow": ["Bash"]` in a trusted
-folder, and 2.1.252, 2.1.267 and 2.1.356 did with `allowed-tools: Bash` in a skill, in a folder nobody had trusted.
-Auto mode drops a blanket Bash rule; Manual mode and `claude -p` don't. A fresh sample of 194 AI-built repos (a committed `CLAUDE.md`,
-`.cursorrules`, `.windsurfrules` or `AGENTS.md`, or `lovable-tagger`) had 20 shared Claude settings files, one of them
-allowing all of Bash. `hidden-instruction-char` found nothing in the 3,476 agent instruction files of those 194 repos,
-which is the point: it's a guard against an injection trick, and a hit deserves a close read. The new `per the task`
-and `per the plan` forms of `prompt-echo-comment` fire in 3 of the 194. None of the three fires in the 13 human
-releases.
+repo and 16 also allow every shell command. Claude Code has since stopped honoring the mode there (2.1.257,
+September 2026), and in a subagent's front matter (2.1.267), so those two are P2. The rest stays P1: run against a
+stub API that asks for one shell command, five versions from 2.1.252 to 2.1.356 all ran it unasked with `"allow":
+["Bash"]` in a trusted folder, and 2.1.252, 2.1.267 and 2.1.356 did with `allowed-tools: Bash` in a skill, in a
+folder nobody had trusted. Auto mode drops a blanket Bash rule; Manual mode and `claude -p` don't. A fresh sample of
+194 AI-built repos (a committed `CLAUDE.md`, `.cursorrules`, `.windsurfrules` or `AGENTS.md`, or `lovable-tagger`)
+had 20 shared Claude settings files, one of them allowing all of Bash. `hidden-instruction-char` found nothing in
+the 3,476 agent instruction files of those 194 repos, which is the point: it's a guard against an injection trick,
+and a hit deserves a close read. The new `per the task` and `per the plan` forms of `prompt-echo-comment` fire in 3
+of the 194. None of the three fires in the 13 human releases.
 
 The VS Code, Cursor and MCP auto-approve checks came from code-search samples later that month. Of 118 committed
 `.vscode/settings.json` files that mention auto-approve, 72 turn it on for every tool (the line the prompt injection
