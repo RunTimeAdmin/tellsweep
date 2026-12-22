@@ -169,7 +169,7 @@ Fix: Freeze the dependencies: add "--before=2026-11-01" to npx or "--exclude-new
 
 P2, since 0.5.0. `--fix` leaves it to a person.
 
-An MCP server launched with npx, uvx or bunx and no version, so each start runs whatever the registry serves that day.
+An MCP server launched with npx, uvx or bunx and no exact version (none, @latest, a range such as @^1.0.0, or a git URL with no commit), so each start runs whatever the registry serves that day.
 
 Fix: Pin the version: "@modelcontextprotocol/server-github@2025.4.8" for npx, "mcp-server-fetch==2025.4.7" for uvx. A version pin does not pin what the package depends on: freeze those too (mcp-unfrozen-launcher says how).
 
@@ -187,7 +187,7 @@ Fix: Don't run it. Remove the skill or file, find out who added it, and if it ma
 
 P1, since 0.6.0. `--fix` leaves it to a person.
 
-A coding agent's permission prompts turned off for everyone who opens the repository: "defaultMode": "bypassPermissions" or "Bash" allowed outright in .claude/settings.json, sandbox_mode = "danger-full-access" in .codex/config.toml, "chat.tools.autoApprove": true or "roo-cline.allowedCommands": ["*"] in .vscode/settings.json, "Shell(*)" in .cursor/cli.json, "allowed-tools: Bash" in a skill or slash command, or "permissionMode: bypassPermissions" in a subagent.
+A coding agent's permission prompts turned off for everyone who opens the repository: "defaultMode": "bypassPermissions" or "Bash" allowed outright in .claude/settings.json, sandbox_mode = "danger-full-access" (or default_permissions = ":danger-full-access") in .codex/config.toml, "chat.tools.autoApprove": true or "roo-cline.allowedCommands": ["*"] in .vscode/settings.json, "Shell(*)" in .cursor/cli.json, "allowed-tools: Bash" in a skill or slash command, or "permissionMode: bypassPermissions" in a subagent.
 
 Fix: Take it out of the shared file and allow the specific commands the project needs ("Bash(npm test:*)", "Shell(npm test)"). Anyone who wants it for themselves can set it in their own user settings (.claude/settings.local.json, ~/.codex/config.toml, VS Code's user settings, ~/.cursor/cli-config.json), which stay on their own machine. A skill or slash command should name the commands it runs (allowed-tools: Bash(git diff:*)); a subagent can leave permissionMode out and follow the session's.
 

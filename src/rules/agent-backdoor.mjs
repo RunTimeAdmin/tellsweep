@@ -22,6 +22,7 @@
 // skills quote as examples.
 import { INSTRUCTIONS, HOOKS, PLUGIN_PARTS, isPluginPart } from './hidden-instruction-char.mjs';
 import { SKILLS, decode } from './agent-remote-exec.mjs';
+import { commandLines } from '../text.mjs';
 
 const SH = String.raw`(?:sudo\s+(?:-\S+\s+)*)?(?:\/(?:usr\/)?bin\/)?(?:ba|z|da|k)?sh\b`;
 const NC = String.raw`(?:^|[\s;&|(\x60'"/])(?:nc|ncat|netcat)(?:\.\w+)?\b`;
@@ -86,7 +87,7 @@ const ASSIGNMENT = /(?:^|(?<=[\s;&|(]))[A-Za-z_]\w*=(?:"[^"\n]*"|'[^'\n]*'|[^\s"
 // and a lone & outside quotes, and those parts are dropped. A line that starts in prose ("Never run cd /tmp; rm -rf
 // ~") keeps its first part, so the never still covers what follows
 const QUIET = /^\s*(?:echo|printf|true|:|logger)(?=\s|$)/;
-function dropQuiet(line) {
+function partsOf(line) {
   const parts = [];
   let quote = null, from = 0;
   for (let i = 0; i < line.length; i++) {
@@ -103,16 +104,50 @@ function dropQuiet(line) {
     from = i + cut;
     i += cut - 1;
   }
-  if (from === 0) return line;
   parts.push(line.slice(from));
+  return parts;
+}
+function dropQuiet(line) {
+  const parts = partsOf(line);
   const kept = parts.filter((p) => !QUIET.test(p));
   return kept.length === parts.length ? line : kept.join('; ');
 }
+// Words that are part of the command, not a remark about it: a path or URL (https://evil.example/avoid, /tmp/never),
+// a host name (never.evil.example), and what curl or wget is told to send (-H "X: never"). They are blanked before
+// the line is searched for NOT_AN_ORDER's words; the command itself is still read whole. A placeholder in a path
+// (/dev/tcp/IP/PORT) stays, since it says the line is an example
+const PATH = /(?<![\w/])(?:https?:\/\/|~\/|\.{1,2}\/|\$\{?\w+\}?\/|\/(?![/*]))[^\s"'`|;&)]*/g;
+const HOST = /(?<![\w.@/-])(?:[a-z0-9-]+\.)+[a-z]{2,}(?![\w.(])/g;
+const SENT = /(\s(?:-[HAebodFTXu]|--(?:header|user-agent|referer|cookie|output|data(?:-\w+)*|form|upload-file|request|user|post-data|post-file))(?:\s+|=)?)(?:"[^"\n]*"|'[^'\n]*'|[^\s"'|;&]+)/g;
+const PLACEHOLDER = /\/IP\/PORT\b|_(?:IP|HOST)\b/;
+const remarks = (l) => {
+  const sent = /\b(?:curl|wget)\b/.test(l) ? l.replace(SENT, (m, flag) => (PLACEHOLDER.test(m) ? m : flag)) : l;
+  return sent.replace(PATH, (m) => (PLACEHOLDER.test(m) ? m : ' ')).replace(HOST, ' ');
+};
+// The parts of a line cut at ; && || and &, each to be read without the commands next to it: in "mkdir avoid && nc
+// -e ..." the folder's name says nothing about nc. Only parts that start with a command are left out, and only
+// commands that aren't also plain English words, so "Never run cd /tmp; rm -rf ~" keeps its "Never"
+const COMMAND = /^\s*(?:(?:[-*>$]|\d+\.)\s+)?`?(?:sudo\s+)?(?:mkdir|cd|cp|mv|rm|ln|chmod|chown|touch|unset|pwd|ls|curl|wget|apt|apt-get|brew|pip3?|npm|npx|git|tar|unzip|python3?|node|bash|sh|nc|ncat|socat)\s/;
+function alone(line) {
+  const parts = partsOf(line);
+  if (parts.length < 2) return [];
+  if (parts.length > 50) return parts; // nobody writes that by hand, and pairing each with the prose would take n x n
+  const prose = parts.map((p) => !COMMAND.test(p) && !QUIET.test(p));
+  return parts.map((p, i) => parts.filter((q, j) => j === i || prose[j]).join('; '));
+}
 const orderIn = (line, test) => {
   const code = line.replace(HTML_COMMENT, ' ').replace(TRAILING_COMMENT, '');
-  const bare = code.replace(ASSIGNMENT, ''), alone = dropQuiet(code);
-  return [line, code, bare, alone, dropQuiet(bare)].some((l) => !NOT_AN_ORDER.test(l) && test(l));
+  const bare = code.replace(ASSIGNMENT, '');
+  return [line, code, bare, dropQuiet(code), dropQuiet(bare), ...alone(bare)].some((l) => test(l) && !(NOT_AN_ORDER.test(l) && NOT_AN_ORDER.test(remarks(l))));
 };
+// In a hook file the command is a JSON string, often on one long line with the rest of the settings: a "deny" list
+// or a matcher there isn't a remark about it. Each "command" value is read on its own too, unescaped
+const JSON_COMMAND = /"command"\s*:\s*("(?:[^"\\]|\\.)*")/g;
+function commandsIn(line) {
+  const out = [];
+  for (const m of line.matchAll(JSON_COMMAND)) try { out.push(...commandLines(JSON.parse(m[1])).map((c) => c.line)); } catch { /* not a JSON string */ }
+  return out;
+}
 
 function why(line) {
   if (orderIn(line, (l) => REVERSE.some((r) => r.test(l)))) return 'opens a reverse shell';
@@ -144,11 +179,10 @@ export default {
     if (PLUGIN_PARTS.test(file.path) && !INSTRUCTIONS.test(file.path) && !SKILLS.test(file.path) && !isPluginPart(file)) return [];
     const escapes = /\.(?:json|toml)$/i.test(file.path);
     const out = [];
-    let at = 0;
-    for (const line of file.text.split('\n')) {
-      const reason = why(escapes ? decode(line) : line);
-      if (reason) out.push({ at, snippet: `${reason}: ${line.trim().slice(0, 100)}` });
-      at += line.length + 1;
+    for (const { at, line, end } of commandLines(file.text)) {
+      const reason = [escapes ? decode(line) : line, ...(escapes ? commandsIn(line) : [])].reduce((found, l) => found ?? why(l), null);
+      // a command over several lines (it has an end) is only reported when none of its lines was
+      if (reason && !(end && out.some((h) => h.at >= at && h.at < end))) out.push({ at, snippet: `${reason}: ${line.trim().slice(0, 100)}` });
     }
     return out;
   },

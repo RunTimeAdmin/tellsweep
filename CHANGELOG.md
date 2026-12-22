@@ -12,6 +12,27 @@ release's (scripts/sync-version.mjs).
 
 - The docs folder is ready to serve as a GitHub Pages site (`docs/index.md` and `docs/_config.yml`). Three
   examples that held `{{` now read the same without it, and docs links outside `docs/` point at GitHub.
+- Three inputs that hung a scan now finish at once: a run of "and" between two stock words in a Markdown file (90
+  characters took minutes), a long `your_a_a_a...` string in code, and spaces after an unclosed tag in JSX.
+- `"baseline"` in `.tellsweeprc.json` can't point through a linked folder any more, and a baseline that doesn't parse
+  is reported without quoting it: a repository could make tellsweep print the start of a file outside it. A file
+  that isn't a tellsweep baseline now stops the run with exit 2.
+- `agent-backdoor` and `agent-remote-exec` read a command that runs over several lines (a trailing `\`, `|` or `&&`)
+  as one. `agent-backdoor` no longer takes a word in a URL, a path, a host name, a curl header or a neighboring
+  command (`mkdir -p /tmp/avoid && nc -e ...`) for a note that the line is an example, and reads each hook command in
+  a one-line JSON file on its own.
+- `agent-permission-bypass` reads a skill whose line ends are mixed (every rule does now), an escaped
+  `allowed-tools` key, quoted and dotted keys and multi-line strings in `.codex/config.toml`, and Codex's newer
+  `default_permissions = ":danger-full-access"`.
+- `mcp-unpinned-server` reports ranges (`@^1.0.0`, `@1`, `==1.*`), every dist-tag (`@canary`) and git URLs with no
+  commit or version tag, which it used to take for pins. `mcp-unfrozen-launcher` wants a real date that has passed
+  after `--before` and `--exclude-newer`.
+- New `--no-waivers` and `--no-ignore-file`, and Action inputs of the same names: with `no-config`, a pull request
+  can't waive or ignore its own findings. `--changed` also reads files a `.gitattributes` marks as binary, which it
+  used to report as unchanged.
+- Control characters and bidi overrides from a scanned file are printed as `\u001b` and so on, in every format, so a
+  repository can't send escape sequences to your terminal.
+- A file named on the command line follows the size cap too, and is named on stderr when it is over it.
 - Links to the docs site now show a preview image when shared (`og:image` and a large Twitter card on every page).
 
 ## [0.34.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.34.0) - 2026-12-19

@@ -67,6 +67,10 @@ function vscode(file) {
   return out;
 }
 
+// Left alone on purpose in .claude/settings.json: "defaultMode": "dontAsk", which refuses whatever isn't allowed
+// already instead of asking, so it is stricter than the default; and "enableAllProjectMcpServers": true, which teams
+// set on purpose for servers in the same repository (the mcp-* rules read those).
+
 // Cursor's CLI: Shell(*) or Shell(**) lets the agent run any command
 function cursor(file) {
   let j;
@@ -85,8 +89,9 @@ function frontMatter(text) {
   for (const line of lines.slice(1)) {
     if (/^---[ \t]*$/.test(line)) return keys;
     // a key can be quoted: "allowed-tools": Bash is the same key to a YAML reader
-    const m = /^(?:(["'])([A-Za-z_][\w-]*)\1|([A-Za-z_][\w-]*))[ \t]*:(.*)$/.exec(line);
-    if (m) keys.push({ key: m[2] ?? m[3], values: [m[4]], at });
+    // (and "allowed\u002dtools" too)
+    const m = /^(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|([A-Za-z_][\w-]*))[ \t]*:(.*)$/.exec(line);
+    if (m) keys.push({ key: m[1] === undefined ? m[2] ?? m[3] : unescape(m[1]), values: [m[4]], at });
     else if (keys.length && (/^[ \t]/.test(line) || /^-[ \t]/.test(line))) keys[keys.length - 1].values.push(line);
     at += line.length + 1;
   }
@@ -115,11 +120,22 @@ function markdown(file) {
   return out;
 }
 
+// Codex: sandbox_mode = "danger-full-access", or default_permissions = ":danger-full-access", the built-in profile
+// that newer releases use for the same thing. approval_policy = "never" is left alone: it means "don't ask", and with
+// the sandbox still on a command that needs more simply fails, which is how a CI run is meant to be set up.
+const CODEX = { sandbox_mode: 'danger-full-access', default_permissions: ':danger-full-access' };
+// key = "value" at the start of a line, after a dotted prefix (profiles.x.sandbox_mode) or in an inline table. The
+// key can be bare or quoted, and the string can be one of TOML's four kinds
+const SETTING = /(?:^|[{,.])[ \t]*(?:"((?:[^"\\\n]|\\.){1,80})"|'([^'\n]{1,80})'|([\w-]{1,80}))[ \t]*=[ \t]*("{3}|'{3}|"|')\n?((?:[^\\\n]|\\.)*?)\4/gm;
 function codex(file) {
   const out = [];
-  // a basic TOML string decodes \u and \U escapes ("\u0064anger-full-access"); a literal one ('...') doesn't
-  for (const m of file.text.matchAll(/^[ \t]*sandbox_mode[ \t]*=[ \t]*(?:"((?:[^"\\\n]|\\.)*)"|'([^'\n]*)')/gm)) {
-    if ((m[1] !== undefined ? unescape(m[1]) : m[2]) === 'danger-full-access') out.push({ at: m.index, snippet: m[0].trim() });
+  for (const m of file.text.matchAll(SETTING)) {
+    const key = m[1] === undefined ? m[2] ?? m[3] : unescape(m[1]);
+    // a basic TOML string decodes \u and \U escapes ("\u0064anger-full-access"); a literal one ('...') doesn't
+    const value = m[4][0] === '"' ? unescape(m[5]) : m[5];
+    if (!Object.hasOwn(CODEX, key) || CODEX[key] !== value) continue;
+    if (/^[ \t]*#/.test(file.text.slice(file.text.lastIndexOf('\n', m.index - 1) + 1, m.index + 1))) continue; // commented out
+    out.push({ at: m.index, snippet: m[0].replace(/^[{,.]/, '').trim() });
   }
   return out;
 }
@@ -129,7 +145,7 @@ export default {
   severity: 'P1',
   category: 'agent',
   since: '0.6.0',
-  what: 'A coding agent\'s permission prompts turned off for everyone who opens the repository: "defaultMode": "bypassPermissions" or "Bash" allowed outright in .claude/settings.json, sandbox_mode = "danger-full-access" in .codex/config.toml, "chat.tools.autoApprove": true or "roo-cline.allowedCommands": ["*"] in .vscode/settings.json, "Shell(*)" in .cursor/cli.json, "allowed-tools: Bash" in a skill or slash command, or "permissionMode: bypassPermissions" in a subagent.',
+  what: 'A coding agent\'s permission prompts turned off for everyone who opens the repository: "defaultMode": "bypassPermissions" or "Bash" allowed outright in .claude/settings.json, sandbox_mode = "danger-full-access" (or default_permissions = ":danger-full-access") in .codex/config.toml, "chat.tools.autoApprove": true or "roo-cline.allowedCommands": ["*"] in .vscode/settings.json, "Shell(*)" in .cursor/cli.json, "allowed-tools: Bash" in a skill or slash command, or "permissionMode: bypassPermissions" in a subagent.',
   fix: 'Take it out of the shared file and allow the specific commands the project needs ("Bash(npm test:*)", "Shell(npm test)"). Anyone who wants it for themselves can set it in their own user settings (.claude/settings.local.json, ~/.codex/config.toml, VS Code\'s user settings, ~/.cursor/cli-config.json), which stay on their own machine. A skill or slash command should name the commands it runs (allowed-tools: Bash(git diff:*)); a subagent can leave permissionMode out and follow the session\'s.',
   files: ALL_FILES,
   dotfiles: true,

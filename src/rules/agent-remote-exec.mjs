@@ -18,6 +18,7 @@
 // from a named host, which is how uv, Bun, Deno and rustup install. Trusting a vendor's installer is a choice a
 // person can make; a bare IP or a paste site isn't a vendor.
 import { INSTRUCTIONS, HOOKS, PLUGIN_PARTS, isPluginPart } from './hidden-instruction-char.mjs';
+import { commandLines } from '../text.mjs';
 
 export const SKILLS = /(?:^|\/)(?:\.[a-z]+\/)?skills\/.+\.(?:md|txt|sh|bash|zsh|ps1|py|js)$/i;
 
@@ -78,11 +79,10 @@ export default {
     if (PLUGIN_PARTS.test(file.path) && !INSTRUCTIONS.test(file.path) && !SKILLS.test(file.path) && !isPluginPart(file)) return [];
     const escapes = /\.(?:json|toml)$/i.test(file.path);
     const out = [];
-    let at = 0;
-    for (const line of file.text.split('\n')) {
+    for (const { at, line, end } of commandLines(file.text)) {
       const reason = why(escapes ? decode(line) : line);
-      if (reason) out.push({ at, snippet: `${reason}: ${line.trim().slice(0, 100)}` });
-      at += line.length + 1;
+      // a command over several lines (it has an end) is only reported when none of its lines was
+      if (reason && !(end && out.some((h) => h.at >= at && h.at < end))) out.push({ at, snippet: `${reason}: ${line.trim().slice(0, 100)}` });
     }
     return out;
   },
