@@ -182,9 +182,10 @@ tellsweep audit [folder]... [options]
   audit runs --preset security, then prints a 14-item app audit checklist: for each item the rules that
   cover it, what to check by hand, and the files to read (docs/audit.md). audit --compliance adds the
   compliance rules and a 6-item legal-risk checklist (GDPR fonts, session replay, CAN-SPAM, auto-renewal,
-  COPPA, DMCA): engineering triage, not legal advice. audit --readiness adds a 12-item operations
+  COPPA, DMCA): engineering triage, not legal advice. audit --readiness adds a 19-item operations
   sheet: tests, e2e, CI, dependency updates, error tracking, a health check, account deletion,
-  migrations, foreign-key indexes, staging, backups and load tests, each found, missing or by hand
+  migrations, foreign-key indexes, staging, backups, load tests, a threat model, invariants, fuzz tests,
+  automated PR review, an incident plan, a key list and admin access, each found, missing or by hand
   with the file that shows it.
 
   With no folder or file it checks the current folder. Exit code 1 when a finding reaches --fail-on,

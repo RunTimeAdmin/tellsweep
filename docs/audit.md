@@ -23,7 +23,7 @@ is safe.
 Most of the rules know the web stacks: JavaScript and TypeScript, Python, and some PHP and Ruby. When a repository
 holds app code in a language they read less (Go, Rust, Java, C#), the sheet says so at the top, with how many of the
 app security rules read it, and an item whose rules never read that language says "rules clean, but none of them read
-Go" instead of "rules clean". Run that language's own scanner too: gosec for Go, Brakeman for Rails, SpotBugs with
+Go" instead of "rules clean". Solidity gets the same note, because no rule here reads contracts. Run that language's own scanner too: gosec for Go, Slither for Solidity, Brakeman for Rails, SpotBugs with
 find-sec-bugs for Java and Kotlin, or Semgrep, which covers most of them.
 
 ## The 14 items
@@ -80,7 +80,7 @@ are measured only by their tests so far.
 
 `tellsweep audit --readiness` prints a third sheet: the operations half of a launch review. The security and
 compliance sheets ask whether the code does something dangerous; this one asks whether the things around the code
-exist at all. Each item is a presence check over the whole project, with the file that shows it, and comes back
+exist at all, and R13 to R19 ask it of the security work around the code. Each item is a presence check over the whole project, with the file that shows it, and comes back
 `found`, `missing`, `by hand` (the answer lives in a dashboard, not the repository) or `n/a` (a library has no
 account deletion to check). It reads dot folders the scan skips, since `.github/workflows` and `.github/dependabot.yml`
 are where CI and dependency updates live. It adds no rules and changes no exit code.
@@ -99,6 +99,13 @@ are where CI and dependency updates live. It adds no rules and changes no exit c
 | R10. A second environment | `.env.staging`, a staging or preview deploy in CI, `vercel.json` or `netlify.toml` (preview deploys) | Never `missing`: a host's branch deploys often leave no file, so it is `by hand` |
 | R11. Backups and disaster recovery | Never `found`: backup schedules live in the database provider's settings | Always `by hand` when there is a database |
 | R12. Load testing | k6, Artillery, Locust or autocannon scripts | `by hand` |
+| R13. Threat model | A file named for one, or a Markdown heading that names one | A server or smart contracts and neither. A page in a wiki counts, and doesn't show here |
+| R14. Written invariants | Foundry `invariant_*` tests, Echidna, Medusa or Certora files, Hypothesis state machines, or a file or heading that names invariants | Smart contracts with none. `by hand` for other apps |
+| R15. Fuzz and property tests | Foundry tests that take arguments, Echidna, Medusa, fast-check, Hypothesis, proptest, Go fuzz targets; says so when no CI file runs on pull requests | Smart contracts with none. `by hand` for other apps |
+| R16. Automated review on pull requests | A CodeRabbit, Greptile, Ellipsis, PR-Agent, Bugbot or Gemini review config, or a pull request workflow that runs an AI reviewer or static analysis (CodeQL, Semgrep, Slither) | Never `missing`: a review bot installed as a GitHub App leaves no file, so it is `by hand` |
+| R17. Incident response plan | A file named for incidents or on-call, or a heading for incident response. Contracts with a pause switch are listed | Never `missing`: many teams keep the plan private on purpose, so it is `by hand` |
+| R18. Key list and rotation | Never `found`: the list doesn't belong in a repository | Always `by hand`, with the names (never the values) of the secrets that the code, CI and `.env` examples mention, to start the list from. `.env` itself is not opened |
+| R19. Admin access and work laptops | Never `found` | Always `by hand`. Contracts that give an owner or role special powers are listed |
 
 "found" means the files show it, not that it works: a test suite can be empty and an alert can go to nobody.
 
@@ -109,6 +116,18 @@ SQL migrations or a Prisma schema have foreign keys with no index (from 2 to 73)
 `register()` and a Blender add-on's taken as sign-ups, `connectedUsers.delete()` taken as account deletion, agent
 spec folders and `__init__.py` taken as tests, `/health` in scripts, and trackers named only in a lockfile, a comment
 or a scanner's own patterns.
+
+R13 to R19 were run on the same 60 repositories, the 13 human-built apps in `bench/apps.json` and 11 smart contract
+projects (Uniswap v4, Aave v3, Morpho Blue, OpenZeppelin, Solady, Solmate, Compound, Maker's dss, ENS, Scaffold-ETH 2 and a
+Foundry template), and every `found` was read. Of 40 AI-built repositories with a server or contracts, 4 name a threat
+model, 3 write down an invariant and 1 has an incident plan. None of the 13 human apps has any of the three, so a
+`missing` here says the work isn't written down, not that an AI skipped it. Of the 11 contract projects, 7 test or
+prove invariants and 8 fuzz. Tuning took out deploy runbooks taken as incident plans, workflows that only read
+`github.event.pull_request`, contract addresses and timeouts taken as secrets (`X_TOKEN_ADDRESS`,
+`AUTH_PASSWORD_TIMEOUT`), and copies of OpenZeppelin listed as the project's own contracts.
+
+Two habits stay out because a pattern can't judge them: writing custom logic where a library would do, and rebuilding
+code the project already has. A clone detector such as jscpd finds copies, and the agent skill below asks both.
 
 ## Hand it to a coding agent
 

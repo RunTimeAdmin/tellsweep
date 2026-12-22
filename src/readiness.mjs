@@ -1,7 +1,9 @@
 // tellsweep audit --readiness: the operations half of a launch-readiness review. The security and compliance sheets
 // ask whether the code does something dangerous; this one asks whether the things around the code exist at all:
 // tests, a CI workflow, automated dependency updates, an error tracker, a health check, account deletion, database
-// migrations, indexes on foreign keys, a second environment, backups.
+// migrations, indexes on foreign keys, a second environment, backups. R13 to R19 ask the same of the security work
+// around the code: a threat model, written invariants, fuzzing, review on pull requests, an incident plan, and who
+// holds which key and which admin right. For the last two the files only show where to start the list.
 //
 // Each item is a presence check over the whole project, the way no-privacy-page is: the answer is a fact the files
 // show (a playwright.config.ts, a .github/dependabot.yml, Sentry.init), with the file that proves it. "missing" means
@@ -19,6 +21,8 @@ const FRAMEWORK = /(?:^|\/)(?:next|nuxt|astro|svelte|remix|gatsby|vite)\.config\
 const MANIFEST = /(?:^|\/)(?:package\.json|requirements[^/]*\.txt|pyproject\.toml|Pipfile|Gemfile|go\.mod|composer\.json|Cargo\.toml|mix\.exs|pom\.xml|build\.gradle(?:\.kts)?)$/;
 const SKIP = /(?:^|\/)(?:node_modules|vendor|dist|build|out|\.next|\.nuxt|\.svelte-kit|coverage|\.venv|venv|__pycache__)\//;
 const TEST_FILE = /(?:^|\/)(?:tests?|__tests__|spec|specs)\/[^/]+\.\w+$|[._-](?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)test_[^/]+\.py$|_test\.(?:py|go|rs|exs)$|_spec\.rb$|Tests?\.(?:cs|java|kt)$/;
+// Foundry and Truffle tests, in any folder
+const TEST_SOL = /(?:\.t|Test)\.sol$|(?:^|\/)Test[A-Z]\w*\.sol$/;
 const SIGNUP = /\bsign_?[uU]p\(|\bsignUpWith\w+\(|auth\.signUp\b|createUserWithEmailAndPassword|\bregisterUser\s*\(|\bregister_user\s*\(|\bcreateAccount\s*\(|\bcreate_account\s*\(|['"`]\/(?:api\/)?(?:v\d\/)?(?:auth\/|users\/|accounts\/)?(?:signup|sign-up|sign_up|register)['"`/]|<SignUp\b|path\(\s*['"]signup|RegisterController|class\s+Register\w*View\b|UserCreationForm/;
 // case matters: DELETE_USER as a constant's name is not a call
 const DELETE_USER = /\b[dD]elete_?[uU]ser\b|\bdelete_user\b|auth\.admin\.deleteUser|\b[dD]elete_?[aA]ccount\b|\bdelete_account\b|\bdestroy_?[aA]ccount\b|\bremove_?[aA]ccount\b|\bclose_?[aA]ccount\b|\b[aA]ccount_?[dD]eletion\b|\busers\.delete\(|\buser\.delete\(\)|\bUser\.destroy\b|\buser\.destroy\b|\b(?:DELETE|delete)\s+(?:FROM|from)\s+["`]?(?:public\.)?(?:auth\.)?users\b|\b[dD]elete\s+(?:my|your)\s+account\b|\/(?:api\/)?(?:account|me|user|users\/me)\/delete\b/;
@@ -33,6 +37,29 @@ const WEB = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|py|rb|php|cs|java|kt|go|ex|exs)$
 const DB = /@prisma\/client|\bprisma\b|drizzle-orm|\bsequelize\b|\btypeorm\b|\bknex\b|\bkysely\b|@supabase\/supabase-js|\bsqlalchemy\b|\bdjango\b|\bactiverecord\b|\brails\b|\bpg\b|\bmysql2?\b|\bpsycopg|\bgorm\b|\bsqlx\b|\bmongoose\b|\bpymongo\b|\bmongodb\b|\bbetter-sqlite3\b|\beloquent\b|laravel\/framework/i;
 const MIGRATIONS = /(?:^|\/)(?:migrations?|migrate|alembic\/versions|db\/migrate|drizzle|supabase\/migrations|prisma\/migrations|database\/migrations)\/[^/]+\.(?:sql|[cm]?[jt]s|py|rb|php|go)$/i;
 const DOWN = /exports\.down\b|export\s+(?:async\s+)?function\s+down\b|async\s+down\s*\(|\bdef\s+down\b|def\s+downgrade\s*\([^)]*\)\s*(?:->\s*None\s*)?:\s*\n\s+(?!pass\b)\S|public\s+function\s+down\s*\(|\.down\.sql$|--\s*\+migrate\s+Down|--\s*\+goose\s+Down/;
+
+// smart contracts: the project's own, not a dependency in lib/, a mock or a deploy script
+const CONTRACT = /\.(?:sol|vy|cairo|move)$|(?:^|\/)Anchor\.toml$/i;
+const NOT_CONTRACT = /(?:^|\/)(?:lib|scripts?|mocks?|interfaces?|dependencies|openzeppelin)\/|\.[st]\.sol$|(?:^|\/)I[A-Z][^/]*\.sol$/;
+// written down: a Markdown file outside dot folders, agent skills and vendored code
+const NOTE = /\.(?:md|mdx|adoc|rst|txt)$/i;
+const NOT_NOTE = /(?:^|\/)(?:\.[^/]+|skills?|agents?|commands?|prompts?|templates?|lib|node_modules|vendor)\//i;
+const INVARIANT_TEST = /\bfunction\s+(?:invariant_?|statefulFuzz_?|echidna_|property_)\w*\s*\(|\bRuleBasedStateMachine\b/;
+// a Foundry test that takes arguments is fed random ones
+const FUZZ_SOL = /\bfunction\s+test\w*\(\s*[A-Za-z]/;
+const FUZZ_DEP = /"(?:fast-check|@fast-check\/[\w-]+|@jazzer\.js\/[\w-]+|jsfuzz)"|(?:^|["'\s])(?:hypothesis|atheris)(?=["'\s=<>~[;,]|$)|^\s*(?:proptest|quickcheck|libfuzzer-sys|arbitrary)\s*=|\bjqwik\b/m;
+// Echidna and Medusa configs, and files or folders named for invariants (Compound's scenario/src/Invariant/)
+const INVARIANT_FILE = /(?:^|\/)(?:echidna[^/]*\.ya?ml|medusa\.json|certora\/.*\.(?:spec|conf)|invariants?\/[^/]+\.(?:sol|[cm]?[jt]s|py|rs)|invariants?\.(?:t\.sol|sol|[cm]?[jt]s|py|rs))$/i;
+const FUZZ_FILE = /(?:^|\/)(?:echidna[^/]*\.ya?ml|medusa\.json|fuzz_targets\/[^/]+\.rs)$/i;
+// a workflow or pipeline that starts on a pull request, not one that only reads github.event.pull_request
+const ON_PR = /^\s*(?:-\s*)?['"]?pull_request(?:_target)?['"]?\s*(?::|#|$)|^\s*['"]?on['"]?\s*:.*\bpull_request(?:_target)?\b|\bmerge_request/m;
+const AI_REVIEW_FILE = /(?:^|\/)(?:\.coderabbit\.ya?ml|greptile\.json|\.greptile\/config\.json|ellipsis\.ya?ml|\.pr_agent\.toml|\.cursor\/BUGBOT\.md|\.gemini\/config\.ya?ml)$/i;
+const AI_REVIEW_CI = /\banthropics\/claude-code-(?:action|security-review)|\bopenai\/codex-action|\bgoogle-github-actions\/run-gemini-cli|\bcoderabbitai\/|\b(?:qodo-ai|codium-ai|the-pr-agent)\/pr-agent/i;
+const STATIC_CI = /\bgithub\/codeql-action|\bsemgrep\b|\bslither\b|\baderyn\b|\bmythril\b|\bbandit\b|\bgosec\b|\bbrakeman\b|\bsonar(?:cloud|qube|source)\b|\btellsweep\b/i;
+const PRIVILEGED = /\bonly(?:Owner|Role|Admin|Governance|Governor|Guardian|Minter|Operator|Authorized)\b|\brequiresAuth\b|\b_checkOwner\(|\bAccessControl\b|\bhas_one\s*=\s*authority\b/;
+const PAUSE = /\bwhenNotPaused\b|\b_pause\(\)|\bfunction\s+pause\w*\s*\(/;
+// a variable whose name says its value is a secret. Browser-side names are public by design
+const SECRET_NAME = /^(?!(?:NEXT_PUBLIC|VITE|REACT_APP|PUBLIC|NUXT_PUBLIC|EXPO_PUBLIC|GATSBY)_)(?!.*(?:PUBLISHABLE|PUBLIC_KEY|ANON_KEY|SITE_KEY|_KEY_ID$|TOKEN_(?:URL|EXPIR|TTL|LIFETIME|LIMIT)|MAX_TOKENS|_TOKENS$|(?:_FILE|_PATH|_LENGTH|_NAME|_EXPIRY|_ENABLED|_ADDRESS|_URI|_ID|_INDEX|_TABLE|_BROKER|_TIMEOUT|_ALLOW_CREDENTIALS|_SYNC)$))\w*(?:SECRET|PRIVATE_KEY|API_?KEY|ACCESS_KEY|AUTH_?KEY|SERVICE_ROLE|_KEY$|TOKEN|PASSWORD|PASSWD|MNEMONIC|SEED_PHRASE|DATABASE_URL|CREDENTIALS)\w*$/;
 
 const where = (list, n = 3) => list.slice(0, n).join(', ') + (list.length > n ? ` and ${list.length - n} more` : '');
 
@@ -84,9 +111,28 @@ function facts({ paths, read }, scanned = []) {
   const routes = code.filter((f) => ROUTE.test(f.text) || /(?:^|\/)(?:app|src\/app)\/.*\/route\.[jt]s$|(?:^|\/)pages\/api\//.test(f.path));
   const pages = app.filter((p) => PAGE.test(p));
   const deps = manifests.map((m) => m.text).join('\n');
-  return { paths, app, code, manifests, ci, routes, pages, deps, read,
+  const contracts = app.filter((p) => CONTRACT.test(p) && !NOT_CONTRACT.test(p));
+  const notes = paths.filter((p) => NOTE.test(p) && !NOT_NOTE.test(p)).slice(0, 1000);
+  return { paths, app, code, manifests, ci, routes, pages, deps, read, contracts, notes,
     server: routes.length > 0 || paths.some((p) => FRAMEWORK.test(p)),
     site: pages.length > 0 || paths.some((p) => FRAMEWORK.test(p)) };
+}
+
+/* where something is written down: a file named for it, or a heading in a Markdown file that names it */
+function writtenDown(x, name, heading) {
+  const named = x.notes.filter((p) => name.test(p.replace(/^.*\//, '')));
+  if (named.length) return named;
+  return x.notes.filter((p) => heading.test(x.read(p).replace(/^(```|~~~)[\s\S]*?^\1/gm, '')));
+}
+
+/* names of the secrets the project uses, from .env examples, CI and the code: names only, and .env itself is never
+   opened. The start of a key list, not the whole of it */
+export function secretNames(x) {
+  const names = new Set(), add = (text, re) => { for (const m of text.matchAll(re)) if (SECRET_NAME.test(m[1]) && m[1] !== 'GITHUB_TOKEN') names.add(m[1]); };
+  for (const p of x.paths.filter((p) => /(?:^|\/)\.?env[^/]*\.(?:example|sample|template|dist)$|(?:^|\/)\.env-(?:example|sample|template)$/i.test(p))) add(x.read(p), /^\s*#?\s*(?:export\s+)?([A-Z][A-Z0-9_]+)\s*=/gm);
+  for (const f of x.ci) add(f.text, /\bsecrets\.([A-Z][A-Z0-9_]+)/g);
+  for (const f of x.code) add(f.text, /(?:\bprocess\.env\.|\bprocess\.env\[['"]|\bos\.environ\[['"]|\bos\.environ\.get\(\s*['"]|\bos\.getenv\(\s*['"]|\bos\.Getenv\(\s*"|\bDeno\.env\.get\(\s*['"]|\bENV(?:\.fetch\(|\[)\s*['"]|\benv\(\s*['"])([A-Z][A-Z0-9_]+)/g);
+  return [...names].sort();
 }
 
 /* each item: n, title, check(facts) -> { status: found | missing | n/a | by hand, evidence?, note? }, ask */
@@ -95,7 +141,7 @@ export const READINESS = [
     ask: 'Do the tests cover the money and auth paths (sign-up, login, checkout, webhooks), and do they run before every deploy?',
     check(x) {
       // test code only: not dot folders (agent specs), fixtures, browser tests (R2), scripts, or __init__.py and READMEs
-      const tests = x.paths.filter((p) => TEST_FILE.test(p) && CODE.test(p) && !/(?:^|\/)(?:\.[^/]+|fixtures?|e2e|playwright|cypress|scripts?)\/|(?:^|\/)__init__\.py$/.test(p));
+      const tests = x.paths.filter((p) => (TEST_FILE.test(p) && CODE.test(p) || TEST_SOL.test(p)) && !/(?:^|\/)(?:\.[^/]+|lib|mocks?|fixtures?|e2e|playwright|cypress|scripts?)\/|(?:^|\/)__init__\.py$/.test(p));
       const pkgs = x.manifests.filter((m) => /package\.json$/.test(m.path));
       // npm init's placeholder script fails on purpose, so it is no test script
       const placeholder = pkgs.find((m) => /"test"\s*:\s*"echo \\"Error: no test specified\\" && exit 1"/.test(m.text));
@@ -117,7 +163,7 @@ export const READINESS = [
     ask: 'Does CI run the tests and a build on every pull request, and does a failing run block the merge (branch protection)?',
     check(x) {
       if (!x.ci.length) return { status: 'missing', note: 'no GitHub Actions, GitLab CI, CircleCI, Azure Pipelines, Jenkinsfile or Bitbucket Pipelines file' };
-      const runs = x.ci.filter((f) => /\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test\b|\bnpx\s+(?:vitest|jest|playwright)|\bvitest\b|\bjest\b|\bpytest\b|python -m (?:pytest|unittest)|\bgo test\b|\bcargo test\b|\bbundle exec (?:rspec|rails test)|\brspec\b|\bphpunit\b|\bdotnet test\b|\bmvn\b[^\n]*\b(?:test|verify)\b|\bgradle\w*\s+(?:test|check|build)\b|\bmix test\b|\bnode --test\b|playwright test|artisan test\b|\bpest\b|\bctest\b|\bxcodebuild\b[^\n]*\btest\b|\bswift test\b|\bflutter test\b|\bdeno test\b|\btox\b|\bnox\b|\bmake test\b|\bjust test\b|codecov|coverallsapp/.test(f.text));
+      const runs = x.ci.filter((f) => /\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test\b|\bnpx\s+(?:vitest|jest|playwright)|\bvitest\b|\bjest\b|\bpytest\b|python -m (?:pytest|unittest)|\bgo test\b|\bcargo test\b|\bbundle exec (?:rspec|rails test)|\brspec\b|\bphpunit\b|\bdotnet test\b|\bmvn\b[^\n]*\b(?:test|verify)\b|\bgradle\w*\s+(?:test|check|build)\b|\bmix test\b|\bnode --test\b|playwright test|artisan test\b|\bpest\b|\bctest\b|\bxcodebuild\b[^\n]*\btest\b|\bswift test\b|\bflutter test\b|\bdeno test\b|\btox\b|\bnox\b|\bmake test\b|\bjust test\b|\bforge (?:test|coverage)\b|\bhardhat (?:test|coverage)\b|\banchor test\b|codecov|coverallsapp/.test(f.text));
       return runs.length ? { status: 'found', evidence: `tests run in ${where(runs.map((f) => f.path))}` }
         : { status: 'found', evidence: where(x.ci.map((f) => f.path)), note: 'none of these files runs a test command this sheet knows (npm test, pytest, go test and the like): check the build steps run the tests' };
     } },
@@ -211,6 +257,69 @@ export const READINESS = [
       const tool = x.paths.find((p) => /(?:^|\/)(?:k6|load|loadtest|load-tests?|perf|stress)\/[^/]+\.(?:[cm]?[jt]s|ya?ml|py|lua)$|(?:^|\/)locustfile\.py$|(?:^|\/)artillery[^/]*\.ya?ml$/i.test(p))
         || (/"(?:k6|artillery|autocannon|loadtest)"|\blocust\b/.exec(x.deps) || [])[0];
       return tool ? { status: 'found', evidence: tool.replace(/"/g, '') } : { status: 'by hand', note: 'no k6, Artillery, Locust or autocannon scripts' };
+    } },
+  { n: 'R13', title: 'Threat model',
+    ask: 'Is it written down who would attack this, what they want and how they get in? Cover the front end, backend, DNS, deploy pipeline and people, not only the contracts or the API, and name anything that takes the whole thing down on its own: one key, one server, one provider, one person. A page in your wiki counts.',
+    check(x) {
+      if (!x.server && !x.contracts.length) return { status: 'n/a', note: 'no server or contracts here' };
+      const docs = writtenDown(x, /threat[-_ ]?model/i, /^#{1,6}\s.*\bthreat[- ]model/im);
+      return docs.length ? { status: 'found', evidence: where(docs) } : { status: 'missing', note: 'no file or heading names a threat model' };
+    } },
+  { n: 'R14', title: 'Written invariants',
+    ask: 'Are the rules that must always hold written down (balances sum to the supply, an order is paid once, nobody reads another tenant\'s rows), along with which calls change state and who may make them? Each one should have a test that fails when it breaks.',
+    check(x) {
+      if (!x.server && !x.contracts.length) return { status: 'n/a', note: 'no server or contracts here' };
+      const tests = x.paths.filter((p) => /\.(?:sol|py)$/i.test(p) && !/(?:^|\/)lib\//.test(p)).slice(0, 3000).filter((p) => INVARIANT_TEST.test(x.read(p)));
+      const specs = x.paths.filter((p) => INVARIANT_FILE.test(p) && !/(?:^|\/)(?:lib|\.[^/]+)\//.test(p) && !tests.includes(p));
+      const docs = writtenDown(x, /\binvariants?\b/i, /^#{1,6}\s.*\binvariants?\b/im);
+      if (tests.length || specs.length || docs.length) return { status: 'found', evidence: where([...tests, ...specs, ...docs]), note: tests.length || specs.length ? undefined : 'written down, with no invariant test seen' };
+      return x.contracts.length ? { status: 'missing', note: 'contracts with no invariant tests (Foundry invariant_*, Echidna, Certora) and no file or heading that lists them' }
+        : { status: 'by hand', note: 'none written down in the files' };
+    } },
+  { n: 'R15', title: 'Fuzz and property tests',
+    ask: 'Do random inputs hit the code that moves money or parses what strangers send, on every pull request and not once before the audit? Foundry fuzzes any test that takes arguments; fast-check and Hypothesis do it for JavaScript and Python.',
+    check(x) {
+      if (!x.server && !x.contracts.length && !x.code.length) return { status: 'n/a', note: 'no code here' };
+      const files = x.paths.filter((p) => FUZZ_FILE.test(p) && !/(?:^|\/)lib\//.test(p));
+      const tests = x.paths.filter((p) => (TEST_SOL.test(p) || /(?:^|\/)tests?\/.*\.sol$/i.test(p) || /_test\.go$/.test(p)) && !/(?:^|\/)lib\//.test(p)).slice(0, 3000)
+        .filter((p) => (/\.go$/.test(p) ? /\bfunc\s+Fuzz\w*\(\s*\w+\s+\*testing\.F\s*\)/ : FUZZ_SOL).test(x.read(p)));
+      const dep = x.manifests.find((m) => FUZZ_DEP.test(m.text));
+      if (files.length || tests.length || dep) return { status: 'found', evidence: where([...files, ...tests, ...(dep ? [`${FUZZ_DEP.exec(dep.text)[0].replace(/["'\s=]/g, '')} in ${dep.path}`] : [])]),
+        note: x.ci.some((f) => ON_PR.test(f.text)) ? undefined : 'no CI file here names pull requests, so check that these run on each one' };
+      return x.contracts.length ? { status: 'missing', note: 'contracts with no fuzz tests (Foundry tests with arguments, Echidna, Medusa)' }
+        : { status: 'by hand', note: 'no fast-check, Hypothesis, proptest, Go fuzz targets or the like' };
+    } },
+  { n: 'R16', title: 'Automated review on pull requests',
+    ask: 'Does something besides the author read every change, before and after any outside audit? An audit covers one commit. A review bot installed as a GitHub App leaves no file, so look at a recent pull request; and give a bot that reads strangers\' pull requests no secrets and no write access.',
+    check(x) {
+      const pr = x.ci.filter((f) => ON_PR.test(f.text));
+      const ai = [...x.paths.filter((p) => AI_REVIEW_FILE.test(p)), ...pr.filter((f) => AI_REVIEW_CI.test(f.text)).map((f) => f.path)];
+      const fixed = pr.filter((f) => STATIC_CI.test(f.text)).map((f) => `${f.path} (static analysis)`);
+      if (ai.length || fixed.length) return { status: 'found', evidence: where([...ai, ...fixed]), note: ai.length ? undefined : 'static analysis only: no AI reviewer in the files' };
+      return { status: 'by hand', note: 'no AI reviewer or static analysis runs on pull requests in the files' };
+    } },
+  { n: 'R17', title: 'Incident response plan',
+    ask: 'If a key leaks or money starts moving at 3 a.m., who gets called, who can shut it off, and what do you tell users? Write it down, keep a copy that doesn\'t depend on the systems that are down, and rehearse it once.',
+    check(x) {
+      if (!x.server && !x.contracts.length) return { status: 'n/a', note: 'no server or contracts here' };
+      const docs = writtenDown(x, /incident|on-?call/i, /^#{1,6}\s.*\bincident[- ](?:response|plan|handling|management)\b/im);
+      const pause = x.contracts.filter((p) => PAUSE.test(x.read(p)));
+      const note = pause.length ? `a pause switch in ${where(pause)}: the plan should say who can use it and how fast` : undefined;
+      return docs.length ? { status: 'found', evidence: where(docs), note } : { status: 'by hand', note: ['none in the files, which is right if yours is kept private', note].filter(Boolean).join('; ') };
+    } },
+  { n: 'R18', title: 'Key list and rotation',
+    ask: 'Is there a list of every key and secret, who holds it, what it can do and when it was last changed? Rotate on a schedule and whenever someone leaves, and try it once before you need it. Keep the list out of the repository.',
+    check(x) {
+      const names = secretNames(x);
+      if (!names.length && !x.server && !x.contracts.length) return { status: 'n/a', note: 'no secrets named here' };
+      return { status: 'by hand', note: names.length ? `start the list with the ${names.length} the files name: ${where(names, 8)}` : 'no secret names seen in the code, CI or .env examples' };
+    } },
+  { n: 'R19', title: 'Admin access and work laptops',
+    ask: 'Who has admin rights today on GitHub, the cloud, the domain registrar, the database, npm and the contracts, and do they all still need them? Remove old ones each quarter. Are the laptops that can deploy or sign encrypted, patched and behind hardware-key logins, with signing keys kept off them?',
+    check(x) {
+      if (!x.server && !x.contracts.length && !x.ci.length) return { status: 'n/a', note: 'nothing deployed from here' };
+      const powers = x.contracts.filter((p) => PRIVILEGED.test(x.read(p)));
+      return { status: 'by hand', note: powers.length ? `an owner or role has special powers in ${where(powers)}: check on chain who holds each one` : 'accounts and devices never show in a repository' };
     } },
 ];
 
