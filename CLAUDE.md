@@ -1,8 +1,9 @@
 # Working on tellsweep
 
-tellsweep is a zero-dependency Node.js CLI (Node 22 or later) and a composite GitHub Action. It finds the tells that
-code, docs or a site were made with AI, and the debris AI tools leave behind. It calls no model and sends nothing
-anywhere: keep it that way, and keep `package.json` free of dependencies.
+tellsweep is a zero-dependency Node.js CLI (Node 22 or later) and a composite GitHub Action. It finds AI slop in
+code, docs and websites, and also checks agent settings, app security and launch readiness. Lead with the slop when
+you describe it; `test/description.test.mjs` keeps the one-line description the same everywhere. It calls no model
+and sends nothing anywhere: keep it that way, and keep `package.json` free of dependencies.
 
 ## Where things are
 

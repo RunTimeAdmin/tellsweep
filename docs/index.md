@@ -3,9 +3,8 @@ layout: home
 title: tellsweep
 ---
 
-tellsweep finds the AI agent settings in your repo that let a prompt injection run commands, and the debris AI tools
-leave behind. It's a free, open source command-line linter and GitHub Action with no dependencies, and it sends
-nothing over the network.
+Finds AI slop in your code, docs and website. Also checks agent settings, app security and launch readiness. It's a
+free, open source command-line linter and GitHub Action with no dependencies, and it sends nothing over the network.
 
 ```
 npx tellsweep
@@ -15,13 +14,13 @@ npx tellsweep
 
 ## What it catches
 
-- Shared Claude Code, Codex, VS Code and Cursor settings that turn off permission prompts for everyone who clones the
-  repo, MCP configs with inline keys or unpinned servers, skills and hooks that download and run hidden code, and
-  invisible characters in `CLAUDE.md` and rule files.
 - Committed AI tool files (`.claude/settings.local.json`, `.aider.chat.history.md`), pasted chat replies, ChatGPT
   citation markers, `// ... existing code ...`, `YOUR_API_KEY` placeholders, live-looking keys and imports of
   packages nothing declares.
 - Stock AI prose in docs, and the generated look and copy in HTML, CSS, Tailwind classes and React components.
+- Shared Claude Code, Codex, VS Code and Cursor settings that turn off permission prompts for everyone who clones the
+  repo, MCP configs with inline keys or unpinned servers, skills and hooks that download and run hidden code, and
+  invisible characters in `CLAUDE.md` and rule files.
 - Opt-in presets for a site's launch checklist (`--preset launch`) and a first security pass over an app
   (`--preset security`).
 

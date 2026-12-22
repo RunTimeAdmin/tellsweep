@@ -1,6 +1,6 @@
 {
   "name": "tellsweep",
-  "description": "The tellsweep skills for Claude Code, installed from the tellsweep repository.",
+  "description": "The skills for tellsweep, the AI slop linter, installed from the tellsweep repository.",
   "owner": {
     "name": "RunTimeAdmin",
     "url": "https://github.com/RunTimeAdmin"

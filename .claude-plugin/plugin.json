@@ -1,7 +1,7 @@
 {
   "name": "tellsweep",
   "version": "0.36.0",
-  "description": "Two skills that drive the tellsweep linter: rewrite the AI-sounding prose it flags in the writer's own voice, and audit a web app for 14 common holes before launch.",
+  "description": "Two skills that drive tellsweep, the AI slop linter: rewrite the AI-sounding prose it flags in the writer's own voice, and audit a web app for 14 common holes before launch.",
   "author": {
     "name": "RunTimeAdmin",
     "url": "https://github.com/RunTimeAdmin"

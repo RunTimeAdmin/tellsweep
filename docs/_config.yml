@@ -1,6 +1,6 @@
 # GitHub Pages settings for runtimeadmin.github.io/tellsweep (Settings > Pages > Deploy from a branch: main, /docs)
 title: tellsweep
-description: A zero-dependency linter for AI agent settings that let a prompt injection run commands, and the debris AI tools leave in repos, docs and sites.
+description: Finds AI slop in your code, docs and website. Also checks agent settings, app security and launch readiness.
 url: https://runtimeadmin.github.io
 baseurl: /tellsweep
 theme: minima

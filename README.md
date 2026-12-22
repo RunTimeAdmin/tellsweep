@@ -7,10 +7,63 @@
 [![dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)](package.json)
 [![checked with tellsweep](https://img.shields.io/badge/checked%20with-tellsweep-brightgreen)](https://github.com/RunTimeAdmin/tellsweep)
 
-Finds the AI agent settings in your repo that let a prompt injection run commands, and the debris AI tools
-leave behind.
+Finds AI slop in your code, docs and website. Also checks agent settings, app security and launch readiness.
 
 ![tellsweep finding 15 AI tells in a sample project, then --fix removing the debris and leaving 8 for a person](https://raw.githubusercontent.com/RunTimeAdmin/tellsweep/main/docs/demo.gif)
+
+tellsweep is a linter for what AI leaves in a project: pasted chatbot replies, code a model left out, placeholder
+keys, stray tool files, stock prose and the generated site look.
+
+**In short:** run `npx tellsweep` in your project. P0 findings (a pasted chatbot reply, code a model left out, a
+live key, placeholder copy) should be fixed before you ship; P1 and P2 are worth a look. `npx tellsweep --fix`
+removes the pure debris and never touches your copy or design. `npx tellsweep init` sets up the config and a
+GitHub Actions workflow in one step.
+
+Useful? A ⭐ on GitHub helps other people find it.
+
+## What it catches
+
+The slop, which is what it's for:
+
+- **AI tool files and leftovers:** committed `.claude/settings.local.json`, `.aider.chat.history.md`, agent session
+  reports such as `IMPLEMENTATION_SUMMARY.md`, `.bak` copies and `.env` files.
+- **Pasted from a chat:** `Certainly! Here is...`, `I hope this helps!`, ChatGPT citation markers, `As an AI
+  language model`.
+- **Code leftovers:** `// ... existing code ...`, `// Simulate API call` delays, `YOUR_API_KEY`, imports of packages
+  nothing declares (JavaScript, TypeScript, Python, Go and Rust), comments written to the chat, live-looking keys
+  (masked in the report), and Trojan Source bidirectional characters in source code.
+- **Prose:** stock phrases, walls of `**Label:**` bullets, emoji headings, em dash clusters.
+- **Sites (HTML and CSS):** the generated look and copy (violet gradients, Tailwind default indigo, "unlock seamless"
+  hero copy, lorem ipsum, "10x faster") plus accessibility and search basics.
+
+And the extras that grew around it:
+
+- **Agent and MCP settings that put everyone at risk:** shared settings that turn off permission prompts (Claude Code,
+  Codex, VS Code, Cursor), MCP configs with inline keys, unpinned `npx` servers or pre-approved shell and SQL tools,
+  invisible characters in `CLAUDE.md` and rule files.
+- **Launch readiness:** `--preset launch` checks a website for what it most often ships without: an AI key with a
+  `VITE_` or `NEXT_PUBLIC_` name, a favicon, a 404 page, a sitemap, share images, privacy and terms pages, broken
+  links and heavy images. [docs/launch.md](docs/launch.md) maps a common launch checklist item by item.
+- **App security:** `--preset security` is a first pass over what the files show: string-built SQL, open CORS, a
+  Firebase database in test mode, Supabase tables with RLS off, unverified Stripe webhooks, weak password hashes,
+  tokens that never expire, secrets in logs, a framework's signing key in the code. Off unless asked for. [docs/security.md](docs/security.md) maps a
+  30-item security checklist item by item, and `tellsweep audit` adds a 14-item app audit sheet (IDOR, price trust,
+  coupon reuse, signup roles) with the files to read for what no rule can judge ([docs/audit.md](docs/audit.md)).
+- **Compliance triage:** `tellsweep audit --compliance` adds a six-item legal-risk sheet: Google Fonts loaded from
+  Google (GDPR), session replay that records typing (California's wiretap law), marketing email with no unsubscribe
+  link (CAN-SPAM), renewal terms by the checkout button, age at signup (COPPA) and a DMCA agent for uploads. Three
+  are rules (`--preset compliance`); the rest are questions with files to read. Engineering triage, not legal advice.
+- **Operations readiness:** `tellsweep audit --readiness` adds a 12-item sheet of what should exist around the code:
+  tests, e2e, CI, dependency updates, error tracking, a health check, account deletion, migrations, foreign-key
+  indexes, staging, backups and load tests. Each comes back found, missing or by hand, with the file that shows it.
+
+That's 47 rules for repos, docs and agent files, 125 for sites (launch checks included), and 31 app security rules
+that run with `--preset security`. [docs/what-it-catches.md](docs/what-it-catches.md) has a line and an example for
+each; [docs/rules.md](docs/rules.md) is the full index. It is not an AI detector (no probability scores, only findings
+you can check), and the security preset is a first pass, not an audit. No dependencies, Node 22 or later, and it
+sends nothing over the network.
+
+### The agent settings check
 
 A committed `.claude/settings.json` applies to everyone who clones the repo. In December 2026, GitHub code search
 found about 1,300 of them that set `bypassPermissions`. Claude Code has ignored that line in a shared file since
@@ -36,58 +89,8 @@ The same goes for MCP servers that run whatever version the registry hands out o
 ```
 
 It reads the shared settings of Claude Code, Codex, VS Code, Cursor, Gemini CLI, Windsurf and Roo, MCP configs, hooks
-and skills, and the invisible characters that hide an instruction in `CLAUDE.md` or a rule file. Then it does the
-cleanup every slop linter does: pasted chatbot replies, code a model left out, placeholder keys, stock prose and the
-generated site look.
-
-```
-npx tellsweep --preset agent       # only the agent, MCP and AI-leftover checks
-npx tellsweep                      # everything but the app security and compliance rules
-```
-
-**In short:** run `npx tellsweep` in your project. P0 findings (a pasted chatbot reply, code a model left out, a
-live key, placeholder copy) should be fixed before you ship; P1 and P2 are worth a look. `npx tellsweep --fix`
-removes the pure debris and never touches your copy or design. `npx tellsweep init` sets up the config and a
-GitHub Actions workflow in one step.
-
-Useful? A ⭐ on GitHub helps other people find it.
-
-## What it catches
-
-- **Agent and MCP settings that put everyone at risk:** shared settings that turn off permission prompts (Claude Code,
-  Codex, VS Code, Cursor), MCP configs with inline keys, unpinned `npx` servers or pre-approved shell and SQL tools,
-  invisible characters in `CLAUDE.md` and rule files.
-- **AI tool files and leftovers:** committed `.claude/settings.local.json`, `.aider.chat.history.md`, agent session
-  reports such as `IMPLEMENTATION_SUMMARY.md`, `.bak` copies and `.env` files.
-- **Pasted from a chat:** `Certainly! Here is...`, `I hope this helps!`, ChatGPT citation markers, `As an AI
-  language model`.
-- **Code leftovers:** `// ... existing code ...`, `// Simulate API call` delays, `YOUR_API_KEY`, imports of packages
-  nothing declares (JavaScript, TypeScript, Python, Go and Rust), comments written to the chat, live-looking keys
-  (masked in the report), and Trojan Source bidirectional characters in source code.
-- **Prose:** stock phrases, walls of `**Label:**` bullets, emoji headings, em dash clusters.
-- **Sites (HTML and CSS):** the generated look and copy (violet gradients, Tailwind default indigo, "unlock seamless"
-  hero copy, lorem ipsum, "10x faster") plus accessibility and search basics.
-- **Launch readiness:** `--preset launch` checks a website for what it most often ships without: an AI key with a
-  `VITE_` or `NEXT_PUBLIC_` name, a favicon, a 404 page, a sitemap, share images, privacy and terms pages, broken
-  links and heavy images. [docs/launch.md](docs/launch.md) maps a common launch checklist item by item.
-- **App security:** `--preset security` is a first pass over what the files show: string-built SQL, open CORS, a
-  Firebase database in test mode, Supabase tables with RLS off, unverified Stripe webhooks, weak password hashes,
-  tokens that never expire, secrets in logs, a framework's signing key in the code. Off unless asked for. [docs/security.md](docs/security.md) maps a
-  30-item security checklist item by item, and `tellsweep audit` adds a 14-item app audit sheet (IDOR, price trust,
-  coupon reuse, signup roles) with the files to read for what no rule can judge ([docs/audit.md](docs/audit.md)).
-- **Compliance triage:** `tellsweep audit --compliance` adds a six-item legal-risk sheet: Google Fonts loaded from
-  Google (GDPR), session replay that records typing (California's wiretap law), marketing email with no unsubscribe
-  link (CAN-SPAM), renewal terms by the checkout button, age at signup (COPPA) and a DMCA agent for uploads. Three
-  are rules (`--preset compliance`); the rest are questions with files to read. Engineering triage, not legal advice.
-- **Operations readiness:** `tellsweep audit --readiness` adds a 12-item sheet of what should exist around the code:
-  tests, e2e, CI, dependency updates, error tracking, a health check, account deletion, migrations, foreign-key
-  indexes, staging, backups and load tests. Each comes back found, missing or by hand, with the file that shows it.
-
-That's 47 rules for repos, docs and agent files, 125 for sites (launch checks included), and 31 app security rules
-that run with `--preset security`. [docs/what-it-catches.md](docs/what-it-catches.md) has a line and an example for
-each; [docs/rules.md](docs/rules.md) is the full index. It is not an AI detector (no probability scores, only findings
-you can check), and the security preset is a first pass, not an audit. No dependencies, Node 22 or later, and it
-sends nothing over the network.
+and skills, and the invisible characters that hide an instruction in `CLAUDE.md` or a rule file. It's part of every
+plain `npx tellsweep` run; `npx tellsweep --preset agent` runs only this and the AI leftovers.
 
 ## Run it
 
