@@ -9,6 +9,16 @@ plugins:
   - jekyll-sitemap
 exclude:
   - demo/
+# The picture shared links show, on every page. jekyll-seo-tag turns it into og:image and a large Twitter card.
+defaults:
+  - scope:
+      path: ""
+    values:
+      image:
+        path: /social-preview.png
+        width: 1280
+        height: 640
+        alt: "tellsweep: finds what your AI left behind. A sample run lists 15 findings by severity."
 minima:
   social_links:
     github: RunTimeAdmin/tellsweep
