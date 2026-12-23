@@ -978,3 +978,35 @@ test('mcp-auto-approve reads Codex approval modes', () => {
     'default_tools_approval_mode = "approve"\nenabled_tools = ["list_tables"]', 'default_tools_approval_mode = "approve"\nenabled_tools = ["execute_sql"]\ntools.execute_sql.approval_mode = "prompt"',
     'disabled_tools = ["execute_sql"]\ntools.execute_sql.approval_mode = "approve"']) hasNot('.codex/config.toml', s(t), id);
 });
+
+test('agents-md-unread', () => {
+  const id = 'agents-md-unread', rules = 'Run the tests with pnpm test.\nMoney is stored in cents.\nNever edit old migrations.\n';
+  const pair = (claude, agents = rules, dir = '') => [`${dir}AGENTS.md`, agents, id, [{ path: `${dir}CLAUDE.md`, text: claude }]];
+  has(...pair('Prefer small commits.\n'));
+  has(...pair('Prefer small commits.\n', rules, 'packages/api/'));
+  has('AGENTS.md', rules, id, [{ path: '.claude/CLAUDE.md', text: 'Prefer small commits.\n' }]);
+  // naming CLAUDE.md is not the same as sending the reader there
+  has(...pair('Prefer small commits.\n', `${rules}Tool-specific files (CLAUDE.md, .cursor/rules) extend this file.\n`));
+  // an email address or a package name is not an import, and an import that never gets to AGENTS.md doesn't help
+  has(...pair('Ask ops@example.md first. Uses @acme/ui.\n'));
+  has('AGENTS.md', rules, id, [{ path: 'CLAUDE.md', text: '@docs/style.md\n' }, { path: 'docs/style.md', text: 'Two spaces.\n' }]);
+
+  has(...pair('Prefer small commits.\n', `# Rules for Codex and Claude Code\n${rules}`));
+
+  // no CLAUDE.md, or one in another folder: Claude Code reads AGENTS.md, or the finding belongs elsewhere
+  hasNot('AGENTS.md', rules, id);
+  hasNot('packages/api/AGENTS.md', rules, id, [{ path: 'CLAUDE.md', text: 'Prefer small commits.\n' }]);
+  hasNot('AGENTS.md', rules, id, [{ path: 'packages/api/CLAUDE.md', text: 'Prefer small commits.\n' }]);
+  // CLAUDE.md names it: an import, a link, a sentence, a symlink checked out as text on Windows
+  for (const c of ['@AGENTS.md\n\nPrefer small commits.\n', 'See [the rules](./AGENTS.md).\n', 'AGENTS.md is for Codex only.\n', 'AGENTS.md']) hasNot(...pair(c));
+  // through an import, a loop of imports, and an import that can't be read
+  hasNot('AGENTS.md', rules, id, [{ path: 'CLAUDE.md', text: '@docs/agents.md\n' }, { path: 'docs/agents.md', text: '@../AGENTS.md\n' }]);
+  has('AGENTS.md', rules, id, [{ path: 'CLAUDE.md', text: '@docs/a.md\n' }, { path: 'docs/a.md', text: '@../CLAUDE.md\n' }]);
+  for (const c of ['@~/.claude/mine.md\n', '@../shared.md\n', '@docs/missing.md\n']) hasNot(...pair(c));
+  // AGENTS.md hands over to CLAUDE.md, copies it, is for other agents, or is empty
+  for (const a of ['See `CLAUDE.md`\n', `${rules}This file is derived from CLAUDE.md. Keep them in sync.\n`, `Entry point for all non-Claude agents.\n${rules}`, `# Rules for Codex and Grok\n${rules}`, '\n']) hasNot(...pair('Prefer small commits.\n', a));
+  hasNot(...pair(`# CLAUDE.md\n${rules}`));
+  // an example, not this repository's own instructions
+  for (const d of ['templates/app/', 'test/fixtures/repo/', 'node_modules/x/']) hasNot(...pair('Prefer small commits.\n', rules, d));
+  hasNot(...pair('Prefer small commits.\n', `<!-- tellsweep-ok-file ${id}: Codex has its own rules -->\n${rules}`));
+});

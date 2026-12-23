@@ -103,3 +103,7 @@ come from `config/gitleaks.toml` in [Gitleaks](https://github.com/gitleaks/gitle
 MIT License). Only rules that match the key's own shape were taken, not the ones that need a keyword nearby. The
 Telegram, Discord and Gemini shapes, the PyPI sample check and the code are new. A copy of the license is in
 `LICENSES/`.
+
+The idea of `agents-md-unread` is the `agents-md-shadowed` rule in [AsItIs](https://github.com/Katta041/asitis-agent-tools)
+(commit a920c3a, MIT License). The code is new and reports fewer cases: only a pair in one folder that says nothing about
+each other.

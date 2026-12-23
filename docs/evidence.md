@@ -48,6 +48,7 @@ turn the "before" into exactly the "after". Run `node bench/samples.mjs` for thi
 | `mcp-auto-approve` | `mcp-auto-approve` | yes | no (a person decides) |
 | `agent-permission-bypass` | `agent-permission-bypass` | yes | no (a person decides) |
 | `hidden-instruction-char` | `hidden-instruction-char` | yes | no (a person decides) |
+| `agents-md-unread` | `agents-md-unread` | yes | no (a person decides) |
 | `agent-remote-exec` | `agent-remote-exec` | yes | no (a person decides) |
 | `agent-backdoor` | `agent-backdoor` | yes | no (a person decides) |
 | `mojibake-text` | `mojibake-text` | yes | no (a person decides) |
@@ -55,7 +56,7 @@ turn the "before" into exactly the "after". Run `node bench/samples.mjs` for thi
 | `react-copy` | `purple-gradient`, `emoji-icon`, `slop-copy`, `invented-metric`, `unverified-claim`, `filler-copy` | yes | no (a person decides) |
 | `swallowed-promise` | `swallowed-promise` | yes | no (a person decides) |
 
-44 of 44 samples pass.
+45 of 45 samples pass.
 
 `secret-in-code` and `mcp-inline-secret` aren't in the set because a key-shaped string in a public repo trips every secret scanner. Its tests
 build fake keys at run time instead.

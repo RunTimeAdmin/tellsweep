@@ -41,6 +41,7 @@ import mcpShellWrapper from './mcp-shell-wrapper.mjs';
 import mcpAutoApprove from './mcp-auto-approve.mjs';
 import agentPermissionBypass from './agent-permission-bypass.mjs';
 import hiddenInstructionChar from './hidden-instruction-char.mjs';
+import agentsMdUnread from './agents-md-unread.mjs';
 import bidiControlInCode from './bidi-control-in-code.mjs';
 import goUndeclaredImport from './go-undeclared-import.mjs';
 import rustUndeclaredCrate from './rust-undeclared-crate.mjs';
@@ -109,6 +110,7 @@ export default [
   // agent settings and instruction files
   agentPermissionBypass,
   hiddenInstructionChar,
+  agentsMdUnread,
   agentRemoteExec,
   agentBackdoor,
   // code

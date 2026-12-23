@@ -87,6 +87,9 @@ rarer, higher-stakes things, and their evidence comes from targeted code searche
 under "How well it works": for example 16 of 40 `.claude/settings.json` files with `bypassPermissions` that also
 allow every shell command, and 72 of 118 `.vscode/settings.json` files that auto-approve every tool.
 
+`agents-md-unread` came later (0.39.0) and isn't in the table. Run on the same 200 repos, it fires in 7. 33 have both
+`AGENTS.md` and `CLAUDE.md` at the root; the rest link the two, name one in the other, or say they're separate on purpose.
+
 ## Site rules
 
 The site rules read HTML and CSS, and (since 0.12.0) the Tailwind classes in `.jsx`, `.tsx`, `.vue`, `.svelte` and

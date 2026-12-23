@@ -40,7 +40,7 @@ And the extras that grew around it:
 
 - **Agent and MCP settings that put everyone at risk:** shared settings that turn off permission prompts (Claude Code,
   Codex, VS Code, Cursor), MCP configs with inline keys, unpinned `npx` servers or pre-approved shell and SQL tools,
-  invisible characters in `CLAUDE.md` and rule files.
+  invisible characters in `CLAUDE.md` and rule files, and an `AGENTS.md` that Claude Code never loads.
 - **Launch readiness:** `--preset launch` checks a website for what it most often ships without: an AI key with a
   `VITE_` or `NEXT_PUBLIC_` name, a favicon, a 404 page, a sitemap, share images, privacy and terms pages, broken
   links and heavy images. [docs/launch.md](docs/launch.md) maps a common launch checklist item by item.
@@ -61,7 +61,7 @@ And the extras that grew around it:
   website, an app with a backend, or something that holds keys or value) and which items to start with. Each comes
   back found, missing, by hand or not applicable, with the file that shows it.
 
-That's 47 rules for repos, docs and agent files, 125 for sites (launch checks included), and 31 app security rules
+That's 48 rules for repos, docs and agent files, 125 for sites (launch checks included), and 31 app security rules
 that run with `--preset security`. [docs/what-it-catches.md](docs/what-it-catches.md) has a line and an example for
 each; [docs/rules.md](docs/rules.md) is the full index. It is not an AI detector (no probability scores, only findings
 you can check), and the security preset is a first pass, not an audit. No dependencies, Node 22 or later, and it
