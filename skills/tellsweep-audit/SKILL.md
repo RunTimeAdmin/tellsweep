@@ -52,12 +52,17 @@ engineering triage, not legal advice.
 ## 3c. Launch readiness (only when asked)
 
 If the person asks whether the app is ready to launch, add `--readiness` (`npx tellsweep audit --readiness`, with
-`--compliance` too if they want the legal items). After the other sheets it prints R1 to R12: tests, e2e, CI,
+`--compliance` too if they want the legal items). After the other sheets it prints R1 to R23: tests, e2e, CI,
 dependency updates, error tracking, a health check, account deletion, migrations, foreign-key indexes, staging,
-backups and load tests, each found, missing, by hand or not applicable, with the file that shows it. Copy that
+backups, load tests, a threat model, written invariants, fuzz tests, automated review on pull requests, an incident
+plan, a key list, admin access, a package install delay, pinned Actions, secret scanning and an AI spending cap, each found, missing, by hand or not applicable, with the file that shows it. Copy that
 evidence into the report rather than working it out again. For "found", check it does the job (the tests cover
 sign-up and payments, the workflow runs them); for "by hand", say what to open (the database provider's backup
-settings, the uptime monitor) instead of guessing.
+settings, the uptime monitor) instead of guessing. R18 lists the names of the secrets the files mention: use it to start
+the person's key list, never print a value, and tell them to keep the finished list out of the repository. The line under the title says what
+kind of project it looks like and which items matter first; correct it if the guess is wrong. Then answer
+two things no pattern can: does the app hand-write something its framework or a well-known library already does (auth,
+sessions, crypto, payments, token standards), and is the same helper written twice? Name the files.
 
 ## 4. Report
 

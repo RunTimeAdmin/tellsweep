@@ -1,7 +1,8 @@
 // tellsweep audit --readiness: the presence checks, fed a made-up project (names and a reader) instead of a folder.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readinessSheet, READINESS, unindexedSql, unindexedPrisma } from '../src/readiness.mjs';
+import { auditSheet } from '../src/audit.mjs';
+import { readinessSheet, READINESS, unindexedSql, unindexedPrisma, releaseAges } from '../src/readiness.mjs';
 
 const project = (files) => ({ paths: Object.keys(files), read: (p) => files[p] ?? '' });
 const sheet = (files, scanned = []) => readinessSheet([{ prefix: '.', files: scanned, project: project(files) }]).join('\n');
@@ -15,13 +16,13 @@ const APP = {
 
 test('readiness: an app with none of it', () => {
   const t = sheet(APP);
-  for (const n of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8']) assert.equal(status(t, n), 'missing', n);
+  for (const n of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R13']) assert.equal(status(t, n), 'missing', n);
   assert.match(t, /R1\.[^\n]*\n\s+note: package\.json still has npm's placeholder test script/);
   assert.match(t, /R4\.[\s\S]*?no lockfile for package\.json/);
   assert.match(t, /R7\.[\s\S]*?sign-up in src\/server\.js, and nothing here deletes a user/);
   assert.match(t, /R8\.[\s\S]*?no migrations folder/);
   assert.equal(status(t, 'R11'), 'by hand');
-  assert.match(t, /^\s+\d+ found, 8 missing, \d+ by hand, \d+ not applicable$/m);
+  assert.match(t, /^\s+\d+ found, 9 missing, \d+ by hand, \d+ not applicable$/m);
   assert.match(t, /"found" means the files show it, not that it works/);
 });
 
@@ -74,6 +75,99 @@ test('readiness: near misses', () => {
   assert.match(sheet({ '.github/workflows/deploy.yml': 'jobs:\n  d:\n    steps:\n      - run: npx vercel --prod' }), /R3\.[^\n]*\[found\]\n[^\n]*\n\s+note: none of these files runs a test command/);
 });
 
+test('readiness: contracts with none of the security work around them', () => {
+  const t = sheet({ 'src/Vault.sol': 'contract Vault is Ownable { function pause() external onlyOwner { _pause(); } }', 'lib/oz/Pausable.sol': 'function pause() onlyOwner', 'lib/oz/THREAT_MODEL.md': '' });
+  for (const n of ['R1', 'R13', 'R14', 'R15']) assert.equal(status(t, n), 'missing', n);
+  for (const n of ['R16', 'R17', 'R18', 'R19']) assert.equal(status(t, n), 'by hand', n);
+  assert.match(t, /R17\.[\s\S]*?a pause switch in src\/Vault\.sol:/);
+  assert.match(t, /R19\.[\s\S]*?special powers in src\/Vault\.sol:/);
+});
+
+test('readiness: the same contracts with the security work in place', () => {
+  const t = sheet({
+    'src/Vault.sol': 'contract Vault {}',
+    'test/Vault.t.sol': 'contract VaultTest { function testFuzz_deposit(uint256 amount) public {} function invariant_solvent() public {} }',
+    'docs/security.md': '# Security\n\n## Threat model\n\n## Incident response\n',
+    '.github/workflows/ci.yml': 'on: [push, pull_request]\njobs:\n  t:\n    steps:\n      - run: forge test\n      - uses: crytic/slither-action@v0.4.0',
+    '.coderabbit.yaml': '',
+  });
+  for (const n of ['R1', 'R13', 'R14', 'R15', 'R16', 'R17']) assert.equal(status(t, n), 'found', n);
+  assert.match(t, /R3\.[^\n]*\n\s+seen: tests run in/);
+  assert.match(t, /R16\.[^\n]*\n\s+seen: \.coderabbit\.yaml, \.github\/workflows\/ci\.yml \(static analysis\)/);
+});
+
+test('readiness: near misses for R13 to R18', () => {
+  const app = { 'src/server.js': "app.get('/', h);" };
+  // a threat model skill for an agent, or a heading in a code sample, is not the project's own threat model
+  assert.equal(status(sheet({ ...app, '.claude/skills/threat-model/SKILL.md': '# Threat model', 'skills/threat-model/README.md': '# Threat model', 'docs/a.md': '```\n# Threat model\n```\n' }), 'R13'), 'missing');
+  // a deploy runbook is not an incident plan
+  assert.equal(status(sheet({ ...app, 'docs/deploy-runbook.md': '# Deploy' }), 'R17'), 'by hand');
+  // a Foundry test with no arguments is not fuzzed
+  assert.equal(status(sheet({ 'src/A.sol': '', 'test/A.t.sol': 'function testDeposit() public {}' }), 'R15'), 'missing');
+  // an agent that answers comments reads the pull request but does not run on each one
+  assert.equal(status(sheet({ ...app, '.github/workflows/claude.yml': "on:\n  issue_comment:\njobs:\n  a:\n    if: github.event.pull_request\n    steps:\n      - uses: anthropics/claude-code-action@v1" }), 'R16'), 'by hand');
+  assert.equal(status(sheet({ ...app, '.github/workflows/review.yml': "on:\n  pull_request:\n    types: [opened]\njobs:\n  a:\n    steps:\n      - uses: anthropics/claude-code-action@v1" }), 'R16'), 'found');
+});
+
+test('readiness: the key item names secrets and never prints a value', () => {
+  const t = sheet({
+    'src/server.js': "app.get('/', h); pay(process.env.STRIPE_SECRET_KEY); call(process.env.NEXT_PUBLIC_API_KEY, process.env.PORT);",
+    '.env': 'HIDDEN_API_KEY=abc123',
+    '.env.example': 'DATABASE_URL=postgres://u:hunter2@h/db\nUSDC_TOKEN_ADDRESS=0x1\nMAX_TOKENS=100\nVITE_ANON_KEY=x\n',
+    '.github/workflows/ci.yml': 'env:\n  A: ${{ secrets.NPM_TOKEN }}\n  B: ${{ secrets.GITHUB_TOKEN }}',
+  });
+  assert.match(t, /start the list with the 3 the files name: DATABASE_URL, NPM_TOKEN, STRIPE_SECRET_KEY\n/);
+  assert.doesNotMatch(t, /hunter2|HIDDEN_API_KEY|abc123/);
+});
+
+test('readiness: the kind of project, and which items to start with', () => {
+  assert.match(sheet({ 'index.html': '', 'vite.config.ts': '' }), /Looks like a website with no backend seen/);
+  assert.match(sheet(APP), /Looks like an app with a backend\. Start with R1/);
+  assert.match(sheet({ 'src/Vault.sol': '' }), /Looks like smart contracts, or code that signs transactions/);
+  const wallet = { 'package.json': '{ "dependencies": { "viem": "^2" } }', 'bot.js': 'sign(process.env.PRIVATE_KEY)' };
+  assert.match(sheet(wallet), /code that signs transactions/);
+  // a wallet library that only reads the chain holds no key
+  assert.doesNotMatch(sheet({ ...wallet, 'bot.js': 'read(process.env.RPC_URL)' }), /signs transactions/);
+  assert.doesNotMatch(sheet({ 'index.js': '' }), /Looks like/);
+});
+
+test('readiness: release age, by each tool\'s own unit', () => {
+  const pkg = { 'package.json': '{}' };
+  const ages = (files) => releaseAges(project(files)).map((a) => a.minutes);
+  assert.deepEqual(ages({ '.npmrc': 'min-release-age=7' }), [10080]);
+  assert.deepEqual(ages({ 'pnpm-workspace.yaml': 'minimumReleaseAge: 7' }), [7]);
+  assert.deepEqual(ages({ '.yarnrc.yml': 'npmMinimalAgeGate: 7d' }), [10080]);
+  assert.deepEqual(ages({ 'bunfig.toml': '[install]\nminimumReleaseAge = 259200' }), [4320]);
+  assert.equal(status(sheet({ ...pkg, '.npmrc': 'min-release-age=7' }), 'R20'), 'found');
+  assert.match(sheet({ ...pkg, 'pnpm-workspace.yaml': 'minimumReleaseAge: 7' }), /R20\.[^\n]*\[missing\]\n[^\n]*under a day: check the unit/);
+  assert.equal(status(sheet({ ...pkg, '.npmrc': '# min-release-age=7\nignore-scripts=true' }), 'R20'), 'by hand');
+  assert.equal(status(sheet({ 'main.py': '' }), 'R20'), 'n/a');
+});
+
+test('readiness: pinned Actions, secret scanning, AI spend', () => {
+  const sha = 'a'.repeat(40);
+  const wf = (...uses) => ({ '.github/workflows/ci.yml': uses.map((u) => `      - uses: ${u}`).join('\n') });
+  assert.match(sheet(wf('actions/checkout@v4', 'someone/thing@main', `other/x@${sha} # v2`)), /R21\.[^\n]*\[missing\]\n\s+note: 2 of 3 run from a tag or branch: someone\/thing@main, actions\/checkout@v4/);
+  assert.equal(status(sheet(wf(`actions/checkout@${sha}`)), 'R21'), 'found');
+  // the repository's own actions, a container and a commented line have no tag to move
+  assert.equal(status(sheet(wf('./.github/actions/setup', 'docker://alpine:3')), 'R21'), 'n/a');
+  assert.equal(status(sheet({ '.github/workflows/ci.yml': '# - uses: a/b@v1' }), 'R21'), 'n/a');
+  assert.equal(status(sheet({ '.pre-commit-config.yaml': 'repos:\n  - repo: https://github.com/gitleaks/gitleaks' }), 'R22'), 'found');
+  assert.equal(status(sheet({ '.pre-commit-config.yaml': 'repos:\n  - repo: https://github.com/psf/black' }), 'R22'), 'by hand');
+  assert.match(sheet({ 'api/chat.js': 'await openai.chat.completions.create({ model })' }), /R23\.[^\n]*\[by hand\]\n\s+note: model calls in api\/chat\.js; none of these files sets a token limit/);
+  assert.equal(status(sheet({ 'a.py': 'import anthropic\nclient = anthropic.Anthropic()\nclient.messages.create(max_tokens=100)' }), 'R23'), 'by hand');
+  // Twilio's messages, a mailer's generateContent and a CSP entry are not model calls
+  assert.equal(status(sheet({ 'a.js': "client.messages.create({ to }); mail.generateContent({ html }); csp = 'https://api.openai.com';" }), 'R23'), 'n/a');
+});
+
+test('audit: a contracts-only repository is told that no rule read it', () => {
+  const rules = [{ id: 'sql-string-built', category: 'security', files: /\.js$/ }];
+  const lines = auditSheet([{ files: [{ path: 'src/Vault.sol', text: '' }], findings: [] }], 8, rules).join('\n');
+  assert.match(lines, /Solidity \(1 file\): 0 of the 1 app security rules read it[^\n]*Run Slither too/);
+  const js = auditSheet([{ files: [{ path: 'src/a.js', text: '' }], findings: [] }], 8, rules).join('\n');
+  assert.doesNotMatch(js, /rules read it/);
+});
+
 test('unindexedSql: inline and table-level keys, indexes in a later file, primary and unique keys', () => {
   const files = [
     { path: 'm/1.sql', text: 'create table public.orders (\n  id uuid primary key,\n  user_id uuid not null references auth.users(id) on delete cascade,\n  product_id uuid references products (id),\n  coupon_id uuid,\n  constraint orders_coupon_fk foreign key (coupon_id) references coupons(id)\n);\ncreate table likes (user_id uuid references users(id), post_id uuid references posts(id), primary key (user_id, post_id));' },
@@ -92,6 +186,6 @@ test('unindexedPrisma: relation fields need an index that leads with them', () =
 test('readiness: every item has a question and a status for an empty project', () => {
   for (const item of READINESS) {
     assert.ok(item.ask.length > 40, item.n);
-    assert.ok(['found', 'missing', 'n/a', 'by hand'].includes(item.check({ paths: [], app: [], code: [], manifests: [], ci: [], routes: [], pages: [], deps: '', read: () => '', server: false, site: false }).status), item.n);
+    assert.ok(['found', 'missing', 'n/a', 'by hand'].includes(item.check({ paths: [], app: [], code: [], manifests: [], ci: [], routes: [], pages: [], contracts: [], notes: [], deps: '', read: () => '', server: false, site: false }).status), item.n);
   }
 });

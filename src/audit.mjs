@@ -98,10 +98,11 @@ export const LANGUAGES = [
   ['Rust', /\.rs$/i, 'x.rs'], ['Java', /\.java$/i, 'x.java'], ['Kotlin', /\.kts?$/i, 'x.kt'], ['C#', /\.cs$/i, 'x.cs'],
   ['Ruby', /\.rb$/i, 'x.rb'], ['PHP', /\.php$/i, 'x.php'], ['Swift', /\.swift$/i, 'x.swift'], ['Elixir', /\.exs?$/i, 'x.ex'],
   ['Scala', /\.scala$/i, 'x.scala'], ['Dart', /\.dart$/i, 'x.dart'], ['C/C++', /\.(?:c|cc|cpp|cxx|h|hpp)$/i, 'x.c'],
+  ['Solidity', /\.sol$/i, 'x.sol'],
 ];
 
 // the language's own security scanner, for the code the rules here do not read
-const SCANNER = { Go: 'gosec', Ruby: 'Brakeman', Java: 'SpotBugs with find-sec-bugs', Kotlin: 'SpotBugs with find-sec-bugs', PHP: 'Psalm\'s taint analysis', Rust: 'cargo audit', 'C#': 'Security Code Scan' };
+const SCANNER = { Go: 'gosec', Ruby: 'Brakeman', Java: 'SpotBugs with find-sec-bugs', Kotlin: 'SpotBugs with find-sec-bugs', PHP: 'Psalm\'s taint analysis', Rust: 'cargo audit', 'C#': 'Security Code Scan', Solidity: 'Slither' };
 
 /* the languages a scan holds app code in: [{ name, count, probe }], tests, docs and vendored code left out */
 export function languagesOf(scanned) {
@@ -120,12 +121,14 @@ export function auditSheet(scanned, max = 8, rules = [], { list = CHECKLIST, tit
   // the language note is about the security rules; the compliance sheet that follows would only repeat it
   if (list === CHECKLIST) for (const l of langs) {
     const n = codeRules.filter((r) => r.files.test(l.probe)).length;
-    if (n < best) lines.push(`  ${l.name} (${l.count} file${l.count === 1 ? '' : 's'}): ${n} of the ${codeRules.length} app security rules read it, so a clean item below says little about that code.${SCANNER[l.name] ? ` Run ${SCANNER[l.name]} too.` : ''}`);
+    // a repository of only contracts or only Go has no better-read language to compare with, so few rules count too
+    if (n < best || n <= codeRules.length / 4) lines.push(`  ${l.name} (${l.count} file${l.count === 1 ? '' : 's'}): ${n} of the ${codeRules.length} app security rules read it, so a clean item below says little about that code.${SCANNER[l.name] ? ` Run ${SCANNER[l.name]} too.` : ''}`);
   }
   for (const item of list) {
     const hits = findings.filter((f) => item.rules.includes(f.id));
     // a language none of the item's rules read; an item whose rules read no code at all (file names, settings) is left as it is
-    const unread = item.rules.length && langs.some((l) => reads(item.rules, l.probe)) ? langs.filter((l) => !reads(item.rules, l.probe)).map((l) => l.name) : [];
+    // (nor Solidity: XSS and login limits are not questions about a contract, and the note at the top covers it)
+    const unread = item.rules.length && langs.some((l) => reads(item.rules, l.probe)) ? langs.filter((l) => l.name !== 'Solidity' && !reads(item.rules, l.probe)).map((l) => l.name) : [];
     const status = !item.rules.length ? 'by hand' : hits.length ? `${hits.length} finding${hits.length === 1 ? '' : 's'} above` : unread.length ? `rules clean, but none of them read ${unread.join(' or ')}` : 'rules clean';
     lines.push('', `${String(item.n).padStart(2)}. ${item.title}  [${status}]`);
     if (item.rules.length) lines.push(`    rules: ${item.rules.join(', ')}`);
