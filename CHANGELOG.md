@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.38.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.38.0) - 2026-12-23
+
 - `tellsweep audit --readiness` has eleven more items, R13 to R23: a threat model, written invariants, fuzz and property
   tests, automated review on pull requests, an incident response plan, a key list and rotation, admin access and work
   laptops, a wait before new package releases install, GitHub Actions pinned to a commit, secret scanning, and a cap
