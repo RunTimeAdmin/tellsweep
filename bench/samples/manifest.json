@@ -244,6 +244,13 @@
     "fix": false,
     "note": "No auto-fix: which tools are safe to pre-approve is a person's call."
   },
+  "agents-md-unread": {
+    "expect": [
+      "agents-md-unread"
+    ],
+    "fix": false,
+    "note": "No auto-fix: a team may keep the two files separate on purpose."
+  },
   "agent-permission-bypass": {
     "expect": [
       "agent-permission-bypass"
