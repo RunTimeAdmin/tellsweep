@@ -7,6 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RULE_INFO, CATEGORIES } from '../src/engine.mjs';
+import { isMain } from './is-main.mjs';
 
 export const INDEX_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'rules.md');
 const FIX = { removes: '`--fix` removes it', untracks: '`--fix` untracks the file and adds it to `.gitignore`', false: '`--fix` leaves it to a person' };
@@ -39,7 +40,7 @@ export function ruleIndex() {
 // GitHub's heading anchors: lowercase, spaces to hyphens, most punctuation dropped
 const anchor = (s) => s.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s/g, '-');
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   writeFileSync(INDEX_PATH, ruleIndex());
   console.log('wrote docs/rules.md');
 }

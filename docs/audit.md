@@ -26,6 +26,11 @@ app security rules read it, and an item whose rules never read that language say
 Go" instead of "rules clean". Solidity gets the same note, because no rule here reads contracts. Run that language's own scanner too: gosec for Go, Slither for Solidity, Brakeman for Rails, SpotBugs with
 find-sec-bugs for Java and Kotlin, or Semgrep, which covers most of them.
 
+For a script, `tellsweep audit --json` has the same sheets as data: each target in the report gains an `audit` object with
+`checklist`, and `compliance` and `readiness` when those flags are on. Every item has its `id`, `status`, the question to
+check and the files to read. [tellsweep-report.schema.json](https://github.com/RunTimeAdmin/tellsweep/blob/main/tellsweep-report.schema.json)
+describes them.
+
 ## The 14 items
 
 | # | Item | tellsweep | Rules | Still yours to check |

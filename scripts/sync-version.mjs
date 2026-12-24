@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './is-main.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const FILES = ['README.md', 'docs/usage.md', 'examples/tellsweep.yml', '.pre-commit-hooks.yaml'];
@@ -42,8 +43,7 @@ export function stale(version = JSON.parse(readFileSync(join(root, 'package.json
   return out;
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
-if (isMain) {
+if (isMain(import.meta.url)) {
   const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
   if (process.argv.includes('--check')) {
     const s = stale(version);

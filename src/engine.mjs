@@ -78,7 +78,7 @@ RULES['waiver-expired'] = WAIVER_EXPIRED;
 export const RULE_INFO = ruleInfo();
 function bareWaivers(files, rules) {
   const known = (id) => SITE_RULES[id] || rules.some((r) => r.id === id);
-  const out = waivers(files).filter((w) => w.ids.some(known) && !hasReason(w)).map((w) => ({
+  const out = waivers(files).filter((w) => !w.example && w.ids.some(known) && !hasReason(w)).map((w) => ({
     severity: 'P1', id: 'waiver-no-reason', file: w.path, line: lineOf(w.file, w.at), snippet: clip(w.file.text.slice(w.at).split('\n')[0]),
   }));
   // a file of tests about waivers can say so, with a reason: tellsweep-ok-file waiver-no-reason: <why>
@@ -90,7 +90,7 @@ function bareWaivers(files, rules) {
    --require-reason, since the date was the waiver's own condition */
 function expiredWaivers(files, rules) {
   const known = (id) => SITE_RULES[id] || rules.some((r) => r.id === id);
-  const out = waivers(files).filter((w) => w.ids.some(known) && isExpired(w)).map((w) => ({
+  const out = waivers(files).filter((w) => !w.example && w.ids.some(known) && isExpired(w)).map((w) => ({
     severity: 'P1', id: 'waiver-expired', file: w.path, line: lineOf(w.file, w.at),
     snippet: clip(`${validDate(w.expires) ? `expired ${w.expires}` : `expires=${w.expires} is not a date (YYYY-MM-DD)`}: ${w.file.text.slice(w.at).split('\n')[0]}`),
   }));

@@ -29,7 +29,7 @@ Every option, CI setup, shared settings, your own rules and waivers. The [README
 | `--stdin --stdin-filename <path>` | Check text piped in instead of files on disk, for editors and other tools. The path (it needn't exist) decides which rules read it and which `.tellsweeprc.json` overrides apply: `cat draft.md \| tellsweep --stdin --stdin-filename docs/draft.md` |
 | `--no-waivers` / `--no-ignore-file` | Count findings a `tellsweep-ok` comment would keep, and don't read `.tellsweepignore`. For a gate on code you didn't write; see [What a pull request can change](#what-a-pull-request-can-change-about-its-own-check) |
 | `--list-rules` | Every rule with its severity, category and what it catches. `--category mcp` (or `chat`, `tool-files`, `secrets`, `agent`, `code`, `prose`, `site`, `waivers`) lists one kind. `--format json` adds whether `--fix` handles it, the release that added it and a docs link |
-| `--list-waivers` | Every `tellsweep-ok` waiver in the folders, with its file, line, rules, reason, `owner=`, `expires=` and whether it has expired. `--format json` for a script. It checks nothing else and exits 0. See [Keeping something on purpose](#keeping-something-on-purpose) |
+| `--list-waivers` | Every `tellsweep-ok` waiver in the folders, with its file, line, rules, reason, `owner=`, `expires=` and whether it has expired. `--format json` for a script. It checks nothing else and exits 0; to fail CI on a lapsed waiver, set `"rules": { "waiver-expired": "P0" }` in `.tellsweeprc.json`. See [Keeping something on purpose](#keeping-something-on-purpose) |
 | `--explain <rule>` | What one rule catches, how to fix it, what `--fix` does with it, and its entry in [docs/rules.md](rules.md) |
 | `--staged` | Report only what the next commit adds: staged lines, read from git's index. For a pre-commit hook; see [Before each commit](#before-each-commit) |
 | `--require-reason` | For strict CI: a `tellsweep-ok` waiver keeps a finding only when it says why, in three words or more. One that doesn't keeps nothing and is reported as `waiver-no-reason` (P1). See [Keeping something on purpose](#keeping-something-on-purpose) |
@@ -69,7 +69,8 @@ Leave `fail-on` out to use the `failOn` in your `.tellsweeprc.json` (or P0 if th
 `preset: security` the default is P1 instead, since every app security rule is P1 or P2 and a P0 gate would pass
 them all; set `fail-on: P0` to keep the old behavior. In a monorepo, run
 the step once per package, with that package's folder as `path` and its own file as `config`; paths in a config
-file are read from the folder it sits in.
+file are read from the folder it sits in. `tellsweep init packages/api` sets that up: the config goes in the package,
+and a workflow for it, `tellsweep-packages-api.yml`, in the `.github/workflows` at the top of the checkout.
 
 `summary: true` adds a summary to the run's summary page (`$GITHUB_STEP_SUMMARY`): the counts by level, a table of
 the rules found, the first 20 findings and, with a baseline, how many are new. The annotations still show as
@@ -105,15 +106,22 @@ Two ways to keep the gate in your hands:
 Either way, read new `tellsweep-ok` comments in review the way you would read a disabled test. P0 findings are
 never hidden by a baseline.
 
-For GitHub code scanning, write SARIF and upload it. The upload step needs `security-events: write` in the job's
-`permissions`:
+For GitHub code scanning, have the Action write SARIF and upload it. The upload step needs `security-events: write`
+in the job's `permissions`:
 
 ```yaml
-- run: npx tellsweep . --format sarif --fail-on none > tellsweep.sarif   # SARIF needs 0.5.0 or later
-- uses: github/codeql-action/upload-sarif@v3
+- uses: RunTimeAdmin/tellsweep@v0.38.0
+  with:
+    format: sarif          # these two inputs need the release after 0.38.0
+    output: tellsweep.sarif
+- uses: github/codeql-action/upload-sarif@v4
+  if: always()             # upload the findings when they fail the step above, too
   with:
     sarif_file: tellsweep.sarif
 ```
+
+`format` takes anything `--format` does, and `max-file-size` is `--max-file-size`. Outside the Action,
+`npx tellsweep . --format sarif --output tellsweep.sarif` writes the same file.
 
 Findings show as annotations on the pull request. A full workflow is in
 [examples/tellsweep.yml](https://github.com/RunTimeAdmin/tellsweep/blob/main/examples/tellsweep.yml).
@@ -251,8 +259,10 @@ To keep something on purpose, put a comment holding `tellsweep-ok <rule>: <why>`
 reason) on the finding's line or the line above it, or `tellsweep-ok-file <rule>: <why>` anywhere in a file to pass
 those rules in the whole file (for a document that lists tells on purpose): `/* tellsweep-ok gradient-text: the house neon fade */`
 in CSS, `<!-- tellsweep-ok slop-copy: a real door is unlocked here -->` in HTML. It passes only the rules it names. The
-older `deslop-ok` spelling still works. In JSON, which has no comments, a string does the job (`"//": "tellsweep-ok-file mcp-unpinned-server: tracks our own beta"`). In a code file the waiver has to sit in a comment: one inside a string keeps
-nothing, since a reviewer reads a string as data.
+older `deslop-ok` spelling still works. In JSON, which has no comments, a string does the job (`"//": "tellsweep-ok-file mcp-unpinned-server: tracks our own beta"`). In code, CSS and HTML the waiver has to sit in a comment (in HTML, a template
+comment such as `{# #}` or one in a `<script>` or `<style>` counts too): one inside a string keeps nothing, since a
+reviewer reads a string as data. In Markdown, one in inline code is an example and keeps nothing. One in a code block
+can keep the line it is on and the next, such as a sample key, but not the whole file.
 
 The reason is optional by default. With `--require-reason` (or `require-reason: true` in the Action, or `"requireReason": true` in `.tellsweeprc.json`) a waiver keeps
 a finding only when its reason runs to three words or more, so a reviewer can see why the rule was switched off.

@@ -14,6 +14,7 @@ import { readdirSync, readFileSync, lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { NOT_APP, codeOf } from './security.mjs';
+import { behindLink } from './links.mjs';
 
 const CODE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|py|rb|php|go|java|kt|cs|ex|exs|rs|swift|dart|scala)$/i;
 const PAGE = /\.(?:html?|[jt]sx|vue|svelte|astro|erb|ejs|hbs|njk|liquid|twig|blade\.php)$/i;
@@ -96,8 +97,9 @@ export function projectOf(dir) {
     walk(dir, '');
   }
   paths = paths.filter((p) => !SKIP.test(p));
+  // git also lists a file that has since moved behind a linked folder, so every folder on the way is checked
   const read = (rel) => {
-    try { const p = join(dir, rel), st = lstatSync(p); return st.isSymbolicLink() || !st.isFile() || st.size > 512 * 1024 ? '' : readFileSync(p, 'utf8'); } catch { return ''; }
+    try { const p = join(dir, rel), st = lstatSync(p); return behindLink(dir, rel) || !st.isFile() || st.size > 512 * 1024 ? '' : readFileSync(p, 'utf8'); } catch { return ''; }
   };
   return { paths, read };
 }
@@ -445,6 +447,16 @@ export function unindexedPrisma(files) {
 
 export const READINESS_TITLE = 'Readiness checklist (tellsweep audit --readiness; docs/audit.md)';
 export const READINESS_FOOTER = ['"found" means the files show it, not that it works: a test suite can be empty and an alert can go to nobody.', '"missing" means none of the files this sheet knows was there; set up in a dashboard, it would not show.'];
+
+/* the readiness items for one scanned target, for the JSON report: { kind, items: [{ id, title, status, check, seen,
+   note }] }; kind is what the project looks like, or null */
+export function readinessItems({ project, files }) {
+  const x = facts(project, files);
+  return { kind: kindOf(x) || null, items: READINESS.map((item) => {
+    const r = item.check(x);
+    return { id: item.n, title: item.title, status: r.status, check: item.ask, seen: r.evidence || null, note: r.note || null };
+  }) };
+}
 
 /* the readiness sheet for the scanned targets: [{ prefix, dir, files }] */
 export function readinessSheet(targets) {

@@ -40,10 +40,11 @@ export function makeBaseline(scans) {
   return { tool: 'tellsweep', version: 1, note: 'Known findings, by fingerprint. Regenerate with --write-baseline.', findings: counts };
 }
 
-/* a filter that drops findings the baseline already knows, up to the count it recorded; P0 always stays */
+/* a filter that drops findings the baseline already knows, up to the count it recorded; P0 always stays. Its copy()
+   is a filter with the same counts left, to go back to when a target is scanned again */
 export function baselineFilter(baseline) {
   const left = { ...(baseline?.findings || {}) };
-  return (f, prefix) => {
+  const filter = (f, prefix) => {
     if (f.severity === 'P0') return true;
     // a baseline written before a rule was renamed holds the fingerprint under its old id
     for (const id of [f.id, ...formerIds(f.id)]) {
@@ -52,6 +53,8 @@ export function baselineFilter(baseline) {
     }
     return true;
   };
+  filter.copy = () => baselineFilter({ findings: left });
+  return filter;
 }
 
 /* SARIF 2.1.0 for a set of scans ([{ target, prefix, findings }]); uri is relative to where tellsweep ran */

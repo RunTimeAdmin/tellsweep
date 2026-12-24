@@ -56,7 +56,8 @@ Fill in `.github/pull_request_template.md`. Adding a rule has its own steps in `
 - A value-taking option followed by another option exits 2 ("needs a value after it"). `--output=--json` is how
   to name a file like that.
 - `tellsweep init` writes a workflow pinned to a release tag, not a commit SHA, because a release can't name its
-  own commit. The generated file carries the `git ls-remote` command to pin it.
+  own commit. The generated file carries the `git ls-remote` command to pin it. For a package in a monorepo the
+  workflow goes to the top of the checkout, the only place GitHub reads one.
 
 ## Releases
 
