@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.39.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.39.0) - 2026-12-24
+
 - New rule `agents-md-unread` (P2, on by default and in `--preset agent`): an `AGENTS.md` next to a `CLAUDE.md` that never
   mentions it. Claude Code reads `AGENTS.md` only when there is no `CLAUDE.md`, so by default it never loads those
   instructions. Put `@AGENTS.md` in `CLAUDE.md` to load both. A pair that points to each other, or has the same text, passes.
