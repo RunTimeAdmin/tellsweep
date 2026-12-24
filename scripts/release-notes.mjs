@@ -4,6 +4,7 @@
 //   node scripts/release-notes.mjs 0.22.0
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './is-main.mjs';
 
 export function notesFor(changelog, version) {
   const lines = changelog.replace(/\r\n/g, '\n').split('\n');
@@ -13,7 +14,7 @@ export function notesFor(changelog, version) {
   return lines.slice(start + 1, end < 0 ? undefined : end).join('\n').trim() + '\n';
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   const version = (process.argv[2] || '').replace(/^v/, '');
   const notes = notesFor(readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8'), version);
   if (!notes) { console.error(`CHANGELOG.md has no section for ${version || '(no version given)'}`); process.exit(1); }

@@ -32,8 +32,9 @@ import { PRESETS, inPreset } from './src/presets.mjs';
 import { RENAMED } from './src/renamed.mjs';
 import { siteRoot } from './src/site-root.mjs';
 import { init } from './src/init.mjs';
-import { auditSheet, COMPLIANCE, COMPLIANCE_TITLE, COMPLIANCE_FOOTER } from './src/audit.mjs';
-import { readinessSheet, projectOf } from './src/readiness.mjs';
+import { isLink, behindLink } from './src/links.mjs';
+import { auditSheet, auditItems, languageNotes, COMPLIANCE, COMPLIANCE_TITLE, COMPLIANCE_FOOTER } from './src/audit.mjs';
+import { readinessSheet, readinessItems, projectOf } from './src/readiness.mjs';
 
 export { RULES, lint, lintSite, lintFiles, fixFiles, ignoreMatcher };
 
@@ -57,9 +58,6 @@ export function loadText(path, raw) {
 }
 export const saveText = (file, text) => (file?.bom ? '\uFEFF' : '') + (file?.crlf ? text.replace(/\n/g, '\r\n') : text);
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
-/* a symbolic link, which tellsweep never reads or writes through: a repository can commit .gitignore or robots.txt
-   as a link to a file outside itself, and reading or appending through it would reach that file */
-const isLink = (p) => { try { return lstatSync(p).isSymbolicLink(); } catch { return false; } };
 
 /* size caps, in bytes: a page or stylesheet over SITE_MAX is skipped and named in a note (a 16 MB page holds
    hundreds of thousands of repeated findings and a SARIF file ten times its size); another file over CODE_MAX is
@@ -69,6 +67,9 @@ const SITE_MAX = 2 << 20, CODE_MAX = 1 << 20;
 /* a folder of someone else's code, copied in (cargo vendor, Go modules, Composer, a jQuery plugin): what it holds
    was not written in this project, so it is not read. .tellsweepignore can't bring it back; check it upstream. */
 const VENDORED = /^(?:vendor|vendored|third[_-]party)$/i;
+
+/* minified scripts, also with a content hash in the name (jquery.min.dc5e7f18c8d3.js, as Django's collectstatic writes) */
+const MINIFIED = /\.min(?:[.-][0-9a-f]{6,64})?\.[cm]?js$/i;
 
 function targetFiles(target, staged, maxBytes, rules = fileRules, noIgnoreFile = false) {
   const stat = statSync(target), isDir = stat.isDirectory(), root = isDir ? target : join(target, '..');
@@ -107,7 +108,7 @@ function targetFiles(target, staged, maxBytes, rules = fileRules, noIgnoreFile =
         else list.push(read(p, rel));
         continue;
       }
-      if (/\.min\.[cm]?js$/i.test(name) || (committed && !committed.has(rel))) continue;
+      if (MINIFIED.test(name) || (committed && !committed.has(rel))) continue;
       const reads = rules.filter((r) => r.files.test(rel) && (!dot || r.dotfiles));
       const classes = !dot && isClassFile(rel); // Tailwind class lists, read by src/site-classes.mjs
       if (!reads.length && !classes) continue;
@@ -489,7 +490,7 @@ async function main() {
     // read a file elsewhere on the machine
     baselineFile = resolve(configDir, config.baseline);
     const rel = relative(configDir, baselineFile);
-    if (!rel || rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel) || rel.split(sep).some((_, i, parts) => isLink(join(configDir, ...parts.slice(0, i + 1))))) bad = `"baseline" in ${configPath} is ${config.baseline}: it has to be a file in ${configDir}, not a link or behind one`;
+    if (!rel || rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel) || behindLink(configDir, rel)) bad = `"baseline" in ${configPath} is ${config.baseline}: it has to be a file in ${configDir}, not a link or behind one`;
   }
   if (!['text', 'json', 'github', 'sarif', 'junit', 'markdown'].includes(format)) bad = `--format is text, json, github, sarif, junit or markdown, not ${format || 'empty'}`;
   if (category !== null && !Object.hasOwn(CATEGORIES, category)) { complain(`--category is one of ${Object.keys(CATEGORIES).join(', ')}, not ${category}`); process.exit(2); }
@@ -544,7 +545,9 @@ async function main() {
     }
     if (problem) { complain(`tellsweep: can't read the baseline ${baselineFile} (${problem})`); process.exit(2); }
   }
-  const known = baseline ? baselineFilter(baseline) : null;
+  // one count for the whole run: a finding that two targets both hold (tellsweep . docs) uses up what the baseline
+  // recorded once
+  let known = baseline ? baselineFilter(baseline) : null;
   // the report, kept until the end so --output can send it to a file
   const lines = [], print = (s) => lines.push(printable(s));
   // a finding's path as seen from where tellsweep runs: the target folder, then the file inside it
@@ -622,12 +625,15 @@ async function main() {
     let { files, findings } = scan(t, staged ? indexReader(t, changed) : undefined, timings);
     const only = changed ? onChanged(changed) : () => true;
     findings = findings.filter(only);
+    // --fix scans the target again, so that scan starts from the counts this one started with
+    const startOf = known?.copy();
     let dropped = 0;
-    if (known) { const before = findings.length; findings = findings.filter((f) => known(f, prefixOf(t))); dropped = before - findings.length; }
+    const dropKnown = () => { if (!known) return; const n = findings.length; findings = findings.filter((f) => known(f, prefixOf(t))); dropped = n - findings.length; };
+    dropKnown();
     let fixed = [], diffs = showDiff ? [] : undefined;
     if (fix) {
       fixed = applyFixes(t, files, findings, dryRun, requireReason, (path) => rulesOn(t, path), diffs, stdin ? '.' : prefixOf(t), ruleset);
-      if (!dryRun && fixed.length) { ({ files, findings } = scan(t)); findings = findings.filter(only); if (known) { const k = baselineFilter(baseline); findings = findings.filter((f) => k(f, prefixOf(t))); } }
+      if (!dryRun && fixed.length) { ({ files, findings } = scan(t)); findings = findings.filter(only); known = startOf; dropKnown(); }
     }
     let ruleStats;
     if (stats) {
@@ -635,7 +641,13 @@ async function main() {
       ruleStats = { ms: Math.round(performance.now() - started), rules: [...timings].map(([id, v]) => ({ id, ms: +v.ms.toFixed(1), files: v.files, findings: id === '(site checks)' ? findings.filter((f) => SITE_IDS.has(f.id)).length : found.get(id) || 0 })).sort((a, b) => b.ms - a.ms) };
     }
     if (audit) audited.push({ prefix: prefixOf(t), files, findings, ...(readiness && { project: stdin ? { paths: [piped.path], read: () => '' } : statSync(t).isDirectory() ? projectOf(t) : { paths: [basename(t)], read: () => '' } }) });
-    all.push({ target: label, prefix: prefixOf(t), files: files.length, findings, ...(fix ? { fixed } : {}), ...(diffs ? { diffs } : {}), ...(known ? { inBaseline: dropped } : {}), ...(stats ? { stats: ruleStats } : {}) });
+    // with JSON each target carries its own checklists, paths relative to it like its findings'
+    const own = [{ files, findings }];
+    const sheets = audit && format === 'json' ? { audit: {
+      languages: languageNotes(own, ruleset), checklist: auditItems(own, ruleset),
+      ...(compliance && { compliance: auditItems(own, ruleset, COMPLIANCE) }), ...(readiness && { readiness: readinessItems(audited.at(-1)) }),
+    } } : {};
+    all.push({ target: label, prefix: prefixOf(t), files: files.length, findings, ...(fix ? { fixed } : {}), ...(diffs ? { diffs } : {}), ...(known ? { inBaseline: dropped } : {}), ...(stats ? { stats: ruleStats } : {}), ...sheets });
     if (writeBaseline) continue;
     if (format === 'text') {
       if (fixed.length) { print(`\n${t}  --fix${dryRun ? ' --dry-run' : ''}`); for (const n of fixed) print(`  ${n}`); }
@@ -679,15 +691,15 @@ async function main() {
     const seen = [...new Set(all.flatMap((s) => s.findings.map((f) => f.id)))];
     if (seen.length) { print('\nWhat they mean:'); for (const id of Object.keys(RULES_).filter((k) => seen.includes(k))) print(`  ${id}: ${RULES_[id][1]} ${RULES_[id][2]}`); }
   }
-  // tellsweep audit's checklists are text. --format markdown carries them in a text block after the findings; the
-  // machine formats (JSON, SARIF, JUnit, annotations) stay as their schema says, and stderr says the sheets were left out
+  // tellsweep audit's checklists are text. --format markdown carries them in a text block after the findings, and JSON
+  // has them as data (audit, on each target); SARIF, JUnit and annotations have no place for them, and stderr says so
   if (audit && (format === 'text' || format === 'markdown')) {
     const sheets = [...auditSheet(audited, 8, ruleset)];
     if (compliance) sheets.push(...auditSheet(audited, 8, ruleset, { list: COMPLIANCE, title: COMPLIANCE_TITLE, footer: COMPLIANCE_FOOTER }));
     if (readiness) sheets.push(...readinessSheet(audited));
     if (format === 'text') for (const line of sheets) print(line);
     else print(['', '```text', ...sheets.map((l) => l.replace(/```/g, "'''")), '```'].join('\n'));
-  } else if (audit && !quiet) complain(`tellsweep: the audit checklist${compliance || readiness ? 's are' : ' is'} only printed with --format text or markdown; this ${format} report has the findings alone`);
+  } else if (audit && format !== 'json' && !quiet) complain(`tellsweep: the audit checklist${compliance || readiness ? 's are' : ' is'} only printed with --format text, markdown or json; this ${format} report has the findings alone`);
   if (tooMany && format === 'text') print(`\n${warnings} findings below the --fail-on level, more than --max-warnings ${maxWarnings} allows.`);
   // --summary-output: appended, the way GitHub expects $GITHUB_STEP_SUMMARY to be written
   if (summaryOutput) {

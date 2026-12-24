@@ -52,14 +52,20 @@ test('--json output matches tellsweep-report.schema.json, with --fix --diff, --b
       run(dir, '--json', '--fail-on', 'none', '--stats'),
       run('--stdin', '--stdin-filename', 'notes.md', '--json', '--fail-on', 'none'),
     ];
+    put('server.js', 'app.post("/signup", async (req, res) => { const { role } = req.body; await User.create({ role }); });\napp.get("/orders/:id", async (req, res) => res.json(await Order.findById(req.params.id)));\n');
+    const sheets = run('audit', dir, '--no-config', '--compliance', '--readiness', '--json', '--fail-on', 'none');
+    rmSync(join(dir, 'server.js'));
     spawnSync(process.execPath, [cli, dir, '--write-baseline', join(dir, 'base.json')], { encoding: 'utf8' });
     put('more.md', 'I hope this helps! Let me know if you have any questions.\n');
     reports.push(run(dir, '--json', '--fail-on', 'none', '--baseline', join(dir, 'base.json')));
-    for (const r of reports) {
+    for (const r of [...reports, sheets]) {
       assert.equal(r.status, 0, r.stderr);
       const out = JSON.parse(r.stdout);
       assert.deepEqual(check(out, schema), []);
     }
+    const { audit } = JSON.parse(sheets.stdout)[0];
+    assert.deepEqual([audit.checklist.length, audit.compliance.length, audit.readiness.items.length], [14, 6, 23]);
+    assert.deepEqual([audit.checklist[7].status, audit.checklist[7].findings, audit.checklist[1].status, audit.checklist[1].read], ['findings', 1, 'by hand', ['server.js']]);
     const all = reports.map((r) => JSON.parse(r.stdout)[0]);
     assert.ok(all[0].findings.length >= 3, 'the sample has findings to check');
     assert.ok(all[0].findings.some((f) => f.file === null || f.line === null || f.untrack), 'a finding without a line is covered');

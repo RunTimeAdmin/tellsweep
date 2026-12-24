@@ -61,6 +61,67 @@
             }
           }
         }
+      },
+      "audit": {
+        "type": "object",
+        "description": "With tellsweep audit: the checklists for this target. Since 0.39.0.",
+        "required": ["languages", "checklist"],
+        "properties": {
+          "languages": { "type": "array", "items": { "type": "string" }, "description": "A sentence for each language here that few of the app security rules read." },
+          "checklist": { "type": "array", "description": "The 14-item app audit.", "items": {
+                "type": "object",
+                "required": ["id", "title", "status", "findings", "rules", "check", "unread", "note", "read"],
+                "properties": {
+                  "id": { "type": "string", "description": "The item's number on the sheet: 1 to 14, or C1 to C6." },
+                  "title": { "type": "string" },
+                  "status": { "enum": ["findings", "clean", "partly read", "by hand"], "description": "findings: the item's rules found something. clean: they found nothing. partly read: they found nothing, and none of them read one of the languages here. by hand: no rule covers it." },
+                  "findings": { "type": "integer", "minimum": 0, "description": "How many of this target's findings come from the item's rules." },
+                  "rules": { "type": "array", "items": { "type": "string" } },
+                  "check": { "type": "string", "description": "What a person still has to check." },
+                  "unread": { "type": "array", "items": { "type": "string" }, "description": "Languages in this target that none of the item's rules read." },
+                  "note": { "type": ["string", "null"] },
+                  "read": { "type": "array", "items": { "type": "string" }, "description": "Files where the answer lives, relative to the target. Leads, not findings." }
+                }
+              } },
+          "compliance": { "type": "array", "description": "With --compliance: the 6 legal-risk items.", "items": {
+                "type": "object",
+                "required": ["id", "title", "status", "findings", "rules", "check", "unread", "note", "read"],
+                "properties": {
+                  "id": { "type": "string", "description": "The item's number on the sheet: 1 to 14, or C1 to C6." },
+                  "title": { "type": "string" },
+                  "status": { "enum": ["findings", "clean", "partly read", "by hand"], "description": "findings: the item's rules found something. clean: they found nothing. partly read: they found nothing, and none of them read one of the languages here. by hand: no rule covers it." },
+                  "findings": { "type": "integer", "minimum": 0, "description": "How many of this target's findings come from the item's rules." },
+                  "rules": { "type": "array", "items": { "type": "string" } },
+                  "check": { "type": "string", "description": "What a person still has to check." },
+                  "unread": { "type": "array", "items": { "type": "string" }, "description": "Languages in this target that none of the item's rules read." },
+                  "note": { "type": ["string", "null"] },
+                  "read": { "type": "array", "items": { "type": "string" }, "description": "Files where the answer lives, relative to the target. Leads, not findings." }
+                }
+              } },
+          "readiness": {
+            "type": "object",
+            "description": "With --readiness: the operations sheet.",
+            "required": ["kind", "items"],
+            "properties": {
+              "kind": { "type": ["string", "null"], "description": "What the project looks like, or null." },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "title", "status", "check", "seen", "note"],
+                  "properties": {
+                    "id": { "type": "string", "description": "R1 to R23." },
+                    "title": { "type": "string" },
+                    "status": { "enum": ["found", "missing", "by hand", "n/a"] },
+                    "check": { "type": "string" },
+                    "seen": { "type": ["string", "null"], "description": "What shows it, when found." },
+                    "note": { "type": ["string", "null"] }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   }

@@ -110,36 +110,49 @@ export function languagesOf(scanned) {
   return LANGUAGES.map(([name, re, probe]) => ({ name, probe, count: paths.filter((p) => re.test(p)).length })).filter((l) => l.count);
 }
 
-/* the audit sheet for the scanned targets: [{ files, findings }] as the CLI keeps them. rules: the file rules that
-   ran, so an item can say which of the scan's languages none of its rules read */
-export function auditSheet(scanned, max = 8, rules = [], { list = CHECKLIST, title = 'Audit checklist (tellsweep audit; docs/audit.md explains each item)', footer = FOOTER } = {}) {
-  const findings = scanned.flatMap((s) => s.findings), lines = ['', title];
-  const langs = languagesOf(scanned), byId = new Map(rules.map((r) => [r.id, r]));
+const languageNote = (l, n, of) => `${l.name} (${l.count} file${l.count === 1 ? '' : 's'}): ${n} of the ${of} app security rules read it, so a clean item below says little about that code.${SCANNER[l.name] ? ` Run ${SCANNER[l.name]} too.` : ''}`;
+
+/* the languages the security rules read little or nothing of, as sentences */
+export function languageNotes(scanned, rules = []) {
+  const langs = languagesOf(scanned), codeRules = rules.filter((r) => r.category === 'security' && r.files && !r.pathOnly);
+  const read = (l) => codeRules.filter((r) => r.files.test(l.probe)).length, best = Math.max(0, ...langs.map(read));
+  // a repository of only contracts or only Go has no better-read language to compare with, so few rules count too
+  return langs.filter((l) => read(l) < best || read(l) <= codeRules.length / 4).map((l) => languageNote(l, read(l), codeRules.length));
+}
+
+/* each checklist item for the scanned targets ([{ files, findings }] as the CLI keeps them): { id, title, status,
+   findings, rules, check, unread, note, read }. rules: the file rules that ran, so an item can say which of the scan's
+   languages none of its rules read. status: 'findings' (its rules found something), 'clean', 'partly read' (clean, and
+   none of its rules read one of the languages here, named in unread) or 'by hand' (no rule covers it) */
+export function auditItems(scanned, rules = [], list = CHECKLIST) {
+  const findings = scanned.flatMap((s) => s.findings), langs = languagesOf(scanned), byId = new Map(rules.map((r) => [r.id, r]));
   const reads = (ids, probe) => ids.some((id) => byId.get(id)?.files?.test(probe) && !byId.get(id).pathOnly);
-  const codeRules = rules.filter((r) => r.category === 'security' && r.files && !r.pathOnly);
-  const best = Math.max(0, ...langs.map((l) => codeRules.filter((r) => r.files.test(l.probe)).length));
-  // the language note is about the security rules; the compliance sheet that follows would only repeat it
-  if (list === CHECKLIST) for (const l of langs) {
-    const n = codeRules.filter((r) => r.files.test(l.probe)).length;
-    // a repository of only contracts or only Go has no better-read language to compare with, so few rules count too
-    if (n < best || n <= codeRules.length / 4) lines.push(`  ${l.name} (${l.count} file${l.count === 1 ? '' : 's'}): ${n} of the ${codeRules.length} app security rules read it, so a clean item below says little about that code.${SCANNER[l.name] ? ` Run ${SCANNER[l.name]} too.` : ''}`);
-  }
-  for (const item of list) {
-    const hits = findings.filter((f) => item.rules.includes(f.id));
+  return list.map((item) => {
+    const hits = findings.filter((f) => item.rules.includes(f.id)).length;
     // a language none of the item's rules read; an item whose rules read no code at all (file names, settings) is left as it is
     // (nor Solidity: XSS and login limits are not questions about a contract, and the note at the top covers it)
     const unread = item.rules.length && langs.some((l) => reads(item.rules, l.probe)) ? langs.filter((l) => l.name !== 'Solidity' && !reads(item.rules, l.probe)).map((l) => l.name) : [];
-    const status = !item.rules.length ? 'by hand' : hits.length ? `${hits.length} finding${hits.length === 1 ? '' : 's'} above` : unread.length ? `rules clean, but none of them read ${unread.join(' or ')}` : 'rules clean';
-    lines.push('', `${String(item.n).padStart(2)}. ${item.title}  [${status}]`);
-    if (item.rules.length) lines.push(`    rules: ${item.rules.join(', ')}`);
-    lines.push(`    check: ${item.ask}`);
+    const status = !item.rules.length ? 'by hand' : hits ? 'findings' : unread.length ? 'partly read' : 'clean';
     // a note on what the whole scan shows (or lacks) for this item, such as uploads with no DMCA page anywhere
-    const note = item.note?.(scanned.flatMap((s) => s.files.filter((f) => f.text && !NOT_APP.test(f.path))));
-    if (note) lines.push(`    note: ${note}`);
-    if (!item.lead) continue;
+    const note = item.note?.(scanned.flatMap((s) => s.files.filter((f) => f.text && !NOT_APP.test(f.path)))) || null;
     const readable = item.pages ? (p) => CODE.test(p) || PAGE.test(p) : (p) => CODE.test(p);
-    const leads = [...new Set(scanned.flatMap((s) => s.files.filter((f) => f.text && readable(f.path) && !NOT_APP.test(f.path) && item.lead(f)).map((f) => (s.prefix && s.prefix !== '.' ? `${s.prefix}/` : '') + f.path)))];
-    if (leads.length) lines.push(`    read: ${leads.slice(0, max).join(', ')}${leads.length > max ? ` and ${leads.length - max} more` : ''}`);
+    const read = item.lead ? [...new Set(scanned.flatMap((s) => s.files.filter((f) => f.text && readable(f.path) && !NOT_APP.test(f.path) && item.lead(f)).map((f) => (s.prefix && s.prefix !== '.' ? `${s.prefix}/` : '') + f.path)))] : [];
+    return { id: String(item.n), title: item.title, status, findings: hits, rules: item.rules, check: item.ask, unread, note, read };
+  });
+}
+
+/* the same as text, for the report a person reads; max: how many files to name under each item */
+export function auditSheet(scanned, max = 8, rules = [], { list = CHECKLIST, title = 'Audit checklist (tellsweep audit; docs/audit.md explains each item)', footer = FOOTER } = {}) {
+  const lines = ['', title];
+  // the language note is about the security rules; the compliance sheet that follows would only repeat it
+  if (list === CHECKLIST) for (const note of languageNotes(scanned, rules)) lines.push(`  ${note}`);
+  for (const x of auditItems(scanned, rules, list)) {
+    const status = { 'by hand': 'by hand', findings: `${x.findings} finding${x.findings === 1 ? '' : 's'} above`, 'partly read': `rules clean, but none of them read ${x.unread.join(' or ')}`, clean: 'rules clean' }[x.status];
+    lines.push('', `${x.id.padStart(2)}. ${x.title}  [${status}]`);
+    if (x.rules.length) lines.push(`    rules: ${x.rules.join(', ')}`);
+    lines.push(`    check: ${x.check}`);
+    if (x.note) lines.push(`    note: ${x.note}`);
+    if (x.read.length) lines.push(`    read: ${x.read.slice(0, max).join(', ')}${x.read.length > max ? ` and ${x.read.length - max} more` : ''}`);
   }
   lines.push('', ...footer);
   return lines;

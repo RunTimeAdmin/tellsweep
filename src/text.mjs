@@ -25,23 +25,69 @@ export function proseOf(text) {
   return lines.join('\n');
 }
 
+// JavaScript and TypeScript, alone or in a component file: the languages with regex literals and ${...} in a template
+const SCRIPT = /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/i;
+const REGEX_START = /(?:=>|[=(,:[!&|?{;]|(?:^|[^\w$.])(?:return|typeof|case))$/;
+const REGEX_BODY = /^\/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[a-z]*/;
+const MAX_REGEX = 500;
+/* where the regex literal that starts at i ends, or -1 when the / there is not one. prev is where the last code
+   character before it sits. A regex never runs past its line, and a / after a value is a division, so a wrong guess
+   here costs one line, not the rest of the file; after a ) it could be either, and is left as it was. */
+function regexEnd(text, i, prev) {
+  if (prev >= 0 && !REGEX_START.test(text.slice(Math.max(0, prev - 9), prev + 1))) return -1;
+  const m = REGEX_BODY.exec(text.slice(i, i + MAX_REGEX));
+  return m ? i + m[0].length : -1;
+}
+
+/* where the template literal that starts at i ends, following ${...} and the strings, templates and comments in it
+   (`${https ? `https://${host}` : ''}`), or -1 when it never closes */
+function templateEnd(text, start) {
+  const open = ['`'];
+  let i = start + 1, prev = -1;
+  while (i < text.length) {
+    const c = text[i], two = c + text[i + 1];
+    if (open[open.length - 1] === '`') {
+      if (c === '\\') i += 2;
+      else if (two === '${') { open.push('{'); prev = i + 1; i += 2; }
+      else if (c === '`') { open.pop(); prev = i++; if (!open.length) return i; }
+      else i++;
+      continue;
+    }
+    if (two === '//') { const e = text.indexOf('\n', i); if (e < 0) return -1; i = e; continue; }
+    if (two === '/*') { const e = text.indexOf('*/', i + 2); if (e < 0) return -1; i = e + 2; continue; }
+    if (c === '/') { const e = regexEnd(text, i, prev); if (e > 0) { prev = e - 1; i = e; continue; } }
+    if (c === '"' || c === "'") {
+      let j = i + 1;
+      while (j < text.length && text[j] !== c && text[j] !== '\n') j += text[j] === '\\' ? 2 : 1;
+      prev = j; i = j + 1; continue;
+    }
+    if (c === '`' || c === '{') open.push(c); else if (c === '}') open.pop();
+    if (!/\s/.test(c)) prev = i;
+    i++;
+  }
+  return -1;
+}
+
 /* the comments in a code file, as [{ at, text }]; at is where the comment starts in the file. A small scanner,
    not a regex, so that "// in a string" or 'http://x' is not taken for a comment. */
 export function commentsOf(path, text) {
-  const hash = HASH.test(path), dashes = DASHES.test(path), markup = MARKUP.test(path), python = /\.pyi?$/i.test(path);
+  const hash = HASH.test(path), dashes = DASHES.test(path), markup = MARKUP.test(path), python = /\.pyi?$/i.test(path), script = SCRIPT.test(path);
   const out = [];
-  let i = 0;
+  let i = 0, prev = -1; // prev: the last character that was code, for telling a regex from a division
+  let nested = script; // off after a template that never closes, so a broken file isn't read to its end over and over
   const toEnd = (from) => { const e = text.indexOf('\n', from); return e < 0 ? text.length : e; };
   while (i < text.length) {
     const c = text[i], two = text.slice(i, i + 2);
     if (python && (text.startsWith('"""', i) || text.startsWith("'''", i))) { // docstrings are strings
       const q = text.slice(i, i + 3), e = text.indexOf(q, i + 3); i = e < 0 ? text.length : e + 3; continue;
     }
+    if (c === '`' && nested) { const e = templateEnd(text, i); if (e > 0) { prev = e - 1; i = e; continue; } nested = false; }
     if (c === '"' || c === "'" || (c === '`' && !hash && !dashes)) {
       let j = i + 1;
       while (j < text.length && text[j] !== c && (c === '`' || text[j] !== '\n')) j += text[j] === '\\' ? 2 : 1;
-      i = j + 1; continue;
+      prev = j; i = j + 1; continue;
     }
+    if (script && c === '/') { const e = regexEnd(text, i, prev); if (e > 0) { prev = e - 1; i = e; continue; } }
     if (markup && text.startsWith('<!--', i)) { const e = text.indexOf('-->', i); const end = e < 0 ? text.length : e + 3; out.push({ at: i, text: text.slice(i, end) }); i = end; continue; }
     if (hash ? c === '#' && text[i + 1] !== '!' && text[i + 1] !== '{' : dashes ? two === '--' : two === '//') {
       const end = toEnd(i); out.push({ at: i, text: text.slice(i, end) }); i = end; continue;
@@ -49,6 +95,7 @@ export function commentsOf(path, text) {
     if (!hash && two === '/*') {
       const e = text.indexOf('*/', i + 2), end = e < 0 ? text.length : e + 2; out.push({ at: i, text: text.slice(i, end) }); i = end; continue;
     }
+    if (script && !/\s/.test(c)) prev = i;
     i++;
   }
   return out;
@@ -176,7 +223,8 @@ export function dropLines(text, offsets) {
   for (const at of offsets) {
     const a = text.lastIndexOf('\n', at - 1) + 1;
     let b = text.indexOf('\n', at); b = b < 0 ? text.length : b + 1;
-    if (text.slice(b).match(/^[ \t]*\n/)) b = text.indexOf('\n', b) + 1;
+    // \r?: a file with mixed line ends comes to --fix as it is on disk
+    if (text.slice(b).match(/^[ \t]*\r?\n/)) b = text.indexOf('\n', b) + 1;
     spans.push([a, b]);
   }
   return cut(text, spans);

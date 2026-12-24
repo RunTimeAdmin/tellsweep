@@ -6,6 +6,7 @@ import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RULES } from '../src/engine.mjs';
+import { isMain } from './is-main.mjs';
 import { PRESETS } from '../src/presets.mjs';
 import { RENAMED } from '../src/renamed.mjs';
 
@@ -47,7 +48,7 @@ export function schema() {
   };
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   writeFileSync(SCHEMA_PATH, JSON.stringify(schema(), null, 2) + '\n');
   console.log('wrote .tellsweeprc.schema.json');
 }

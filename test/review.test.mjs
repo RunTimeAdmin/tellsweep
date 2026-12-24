@@ -228,13 +228,16 @@ test('an option that takes a value, last with nothing after it, exits 2', () => 
   assert.equal(run('--no-config', '--fail-on=', dir).status, 2);
 });
 
-test('tellsweep audit: the checklist comes with --format markdown; other formats say on stderr it was left out', () => {
+test('tellsweep audit: the checklist comes with --format markdown; JSON has it as data, and the rest say on stderr it was left out', () => {
   const dir = folder({ 'a.js': 'export const a = 1;\n' });
   const md = run('audit', '--no-config', '--readiness', '--format', 'markdown', dir);
   assert.match(md.stdout, /```text\n[\s\S]*Audit checklist[\s\S]*```/);
   const json = run('audit', '--no-config', '--json', dir);
-  assert.doesNotThrow(() => JSON.parse(json.stdout));
-  assert.match(json.stderr, /only printed with --format text or markdown/);
+  assert.equal(JSON.parse(json.stdout)[0].audit.checklist.length, 14);
+  assert.equal(json.stderr, '');
+  const sarif = run('audit', '--no-config', '--format', 'sarif', dir);
+  assert.doesNotThrow(() => JSON.parse(sarif.stdout));
+  assert.match(sarif.stderr, /only printed with --format text, markdown or json/);
 });
 
 test('a rule that is off is not run (--stats lists only the rules that ran)', () => {

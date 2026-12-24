@@ -14,6 +14,23 @@ release's (scripts/sync-version.mjs).
   mentions it. Claude Code reads `AGENTS.md` only when there is no `CLAUDE.md`, so by default it never loads those
   instructions. Put `@AGENTS.md` in `CLAUDE.md` to load both. A pair that points to each other, or has the same text, passes.
 
+- The Action takes `format`, `output` and `max-file-size`, so it can write SARIF for GitHub code scanning.
+- `tellsweep audit --json` carries the checklists as data, in a new `audit` object on each target. Before, JSON had the
+  findings alone.
+- `tellsweep init packages/api` writes the workflow at the top of the checkout, pointed at the package. It used to write it
+  inside the package, where GitHub never reads it. `init` with two folders now exits 2; it set up the last one in silence.
+- In HTML and CSS a `tellsweep-ok` waiver counts only in a comment, as in code. One in a script's string or a `content:`
+  value kept findings.
+- A waiver shown as an example in Markdown (inline code, or `tellsweep-ok-file` in a code block) no longer keeps the
+  document's findings, and an example with a past `expires=` is no longer reported as `waiver-expired`.
+- JavaScript and TypeScript comments are found after a regex literal holding a quote (`/['"]/`) and after a template
+  inside a template. A waiver or a finding after one could be missed, sometimes to the end of the file.
+- `--fix` with `--baseline` over overlapping folders (`tellsweep . docs --fix`) counts known findings as a plain run does.
+  It could hide a finding the baseline had recorded only once.
+- `--fix` on a file with mixed line ends removes the blank line after a chat preamble, as in other files.
+- Minified scripts with a hash in the name (`jquery.min.dc5e7f18c8d3.js`) are skipped like `jquery.min.js`.
+- The readiness sheet reads nothing through a linked folder.
+
 ## [0.38.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.38.0) - 2026-12-23
 
 - `tellsweep audit --readiness` has eleven more items, R13 to R23: a threat model, written invariants, fuzz and property

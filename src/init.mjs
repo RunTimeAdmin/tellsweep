@@ -1,17 +1,20 @@
 // tellsweep init: set a repository up in one step.
 //   tellsweep init [folder] [--preset agent|site|launch|security|compliance]
 // Writes .tellsweeprc.json and .github/workflows/tellsweep.yml (the second only in a git checkout), never over a
-// file that is already there, then runs a first check and says what to do next. Exit 0 when it set things up, 2
-// for a usage mistake.
-import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync, lstatSync } from 'node:fs';
-import { join } from 'node:path';
+// file that is already there. For a folder inside a checkout (a package in a monorepo) the workflow goes to the top of
+// the checkout, the only place GitHub reads one, named for the folder and pointed at it. Then it runs a first check
+// and says what to do next. Exit 0 when it set things up, 2 for a usage mistake.
+import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync, realpathSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { PRESETS } from './presets.mjs';
+import { behindLink } from './links.mjs';
 
 const version = () => JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
-export const workflow = (v) => `# Written by tellsweep init. Runs tellsweep on pull requests and on pushes to main.
-name: tellsweep
+/* sub: the package's folder inside the checkout (packages/api), or '' for the whole checkout. JSON's quoting is YAML's */
+export const workflow = (v, sub = '') => `# Written by tellsweep init. Runs tellsweep on pull requests and on pushes to main.
+name: ${sub ? JSON.stringify(`tellsweep ${sub}`) : 'tellsweep'}
 on:
   pull_request:
   push:
@@ -31,9 +34,11 @@ jobs:
       # a tag, since a release can't name its own commit; to pin one like the steps above, run
       # git ls-remote https://github.com/RunTimeAdmin/tellsweep refs/tags/v${v} and put the SHA in place of v${v}
       - uses: RunTimeAdmin/tellsweep@v${v}
-        with:
+        with:${sub ? `
+          path: ${JSON.stringify(sub)}
+          config: ${JSON.stringify(`${sub}/.tellsweeprc.json`)}` : ''}
           changed-only: true      # on pull requests, only the lines they change
-          # Everything else (failOn, preset, ignore, rule levels) comes from .tellsweeprc.json.
+          # Everything else (failOn, preset, ignore, rule levels) comes from ${sub ? 'that config' : '.tellsweeprc.json'}.
 `;
 
 export function config(preset) {
@@ -47,31 +52,41 @@ export function config(preset) {
 
 /* returns the exit code */
 export function init(args, { cli, log = console.log, error = console.error } = {}) {
-  let dir = '.', preset = null;
+  let dir = null, preset = null;
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
-    if (a === '--preset' || a.startsWith('--preset=')) preset = a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[++i];
+    if (a === '--preset' || a.startsWith('--preset=')) {
+      if (!a.includes('=') && (i + 1 >= args.length || /^--?[A-Za-z]/.test(args[i + 1]))) { error('tellsweep init: --preset needs a value after it\nRun tellsweep init --help to see the options.'); return 2; }
+      preset = a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[++i];
+    }
     else if (a === '--help' || a === '-h') { log('tellsweep init [folder] [--preset agent|site|launch|security|compliance]\n\nWrites .tellsweeprc.json and .github/workflows/tellsweep.yml, keeps any that are already there,\nand runs a first check.'); return 0; }
     else if (/^-./.test(a)) { error(`tellsweep init: unknown option ${a}\nRun tellsweep init --help to see the options.`); return 2; }
+    else if (dir !== null) { error(`tellsweep init: one folder at a time, not ${dir} and ${a}`); return 2; }
     else dir = a;
   }
+  dir ??= '.';
   if (preset !== null && !Object.hasOwn(PRESETS, preset)) { error(`tellsweep init: --preset is ${Object.keys(PRESETS).join(' or ')}, not ${preset || 'empty'}`); return 2; }
   if (!existsSync(dir) || !statSync(dir).isDirectory()) { error(`tellsweep init: there is no folder called ${dir}`); return 2; }
 
-  const wrote = [], kept = [];
-  const put = (rel, text) => {
-    const path = join(dir, rel);
+  const wrote = [], kept = [], add = []; // add: what was written, as paths from dir, for git add
+  // .native: git gives the long form of a Windows path, and the current folder can be in the short one (RUNNER~1)
+  const from = (base, path) => relative(realpathSync.native(base), realpathSync.native(path)).split('\\').join('/');
+  // under: the folder rel is in; a file outside dir is named by its path from here
+  const put = (rel, text, under = dir) => {
+    const path = join(under, rel), shown = under === dir ? rel : `${from('.', under) || '.'}/${rel}`.replace(/^\.\//, '');
     // a link (even one that points nowhere yet) counts as there: writing through it would reach a file outside
     // the folder, and so would a link among the folders on the way
-    const linked = (p) => { try { return lstatSync(p).isSymbolicLink(); } catch { return false; } };
-    const parts = rel.split('/');
-    if (existsSync(path) || parts.some((_, i) => linked(join(dir, ...parts.slice(0, i + 1))))) { kept.push(rel); return; }
+    if (existsSync(path) || behindLink(under, rel)) { kept.push(shown); return; }
     mkdirSync(join(path, '..'), { recursive: true });
-    writeFileSync(path, text); wrote.push(rel);
+    writeFileSync(path, text); wrote.push(shown); add.push(from(dir, path));
   };
   put('.tellsweeprc.json', config(preset));
-  const isGit = spawnSync('git', ['-C', dir, 'rev-parse', '--is-inside-work-tree'], { encoding: 'utf8' }).stdout?.trim() === 'true';
-  if (isGit) put('.github/workflows/tellsweep.yml', workflow(version()));
+  const git = (what) => { const r = spawnSync('git', ['-C', dir, 'rev-parse', what], { encoding: 'utf8' }); return r.status === 0 ? r.stdout.replace(/\r?\n$/, '') : ''; };
+  const isGit = git('--is-inside-work-tree') === 'true';
+  const sub = isGit ? git('--show-prefix').replace(/\/$/, '') : '';
+  if (isGit && !sub) put('.github/workflows/tellsweep.yml', workflow(version()));
+  // one workflow a package, so running init in the next one doesn't find the first one's file and stop there
+  else if (isGit) put(`.github/workflows/tellsweep-${sub.replace(/[^A-Za-z0-9._-]+/g, '-')}.yml`, workflow(version(), sub), git('--show-toplevel'));
 
   for (const f of wrote) log(`wrote ${f}`);
   for (const f of kept) log(`kept ${f} (already there)`);
@@ -87,7 +102,8 @@ export function init(args, { cli, log = console.log, error = console.error } = {
   log('\nNext:');
   if (findings.length) log(`  npx tellsweep ${dir === '.' ? '' : dir + ' '}to see them${n('P0') ? '. Fix the P0 ones first: they fail the build' : ''}`);
   if (findings.length - n('P0') > 20) log('  npx tellsweep --write-baseline .tellsweep-baseline.json, then add "baseline": ".tellsweep-baseline.json"\n  to .tellsweeprc.json, to fail only on new findings while you work through the old ones');
-  if (wrote.length) log(`  git add ${wrote.join(' ')} and commit`);
+  const quoted = (p) => (/^[\w./@+-]+$/.test(p) ? p : JSON.stringify(p));
+  if (add.length) log(`  git ${dir === '.' ? '' : `-C ${quoted(dir)} `}add ${add.map(quoted).join(' ')} and commit`);
   log('  A pre-commit hook too? See https://github.com/RunTimeAdmin/tellsweep#before-each-commit');
   return 0;
 }
