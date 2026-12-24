@@ -68,7 +68,12 @@ jobs:
         run: |
           # A tarball published elsewhere can differ byte for byte from the one packed here, so attach the one on npm.
           rm -f "tellsweep-$VERSION.tgz" "tellsweep-$VERSION.tgz.sha256"
-          npm pack "tellsweep@$VERSION"
+          # npm can list a new version some time before it serves the tarball (404), so try for up to 5 minutes.
+          for i in $(seq 1 20); do
+            if npm pack "tellsweep@$VERSION"; then break; fi
+            if [ "$i" = 20 ]; then echo "::error::npm lists tellsweep $VERSION but its tarball did not download. Re-run this job."; exit 1; fi
+            sleep 15
+          done
           sha256sum "tellsweep-$VERSION.tgz" > "tellsweep-$VERSION.tgz.sha256"
       - name: GitHub Release
         env:
