@@ -69,7 +69,8 @@ export function init(args, { cli, log = console.log, error = console.error } = {
   if (!existsSync(dir) || !statSync(dir).isDirectory()) { error(`tellsweep init: there is no folder called ${dir}`); return 2; }
 
   const wrote = [], kept = [], add = []; // add: what was written, as paths from dir, for git add
-  const from = (base, path) => relative(realpathSync(base), realpathSync(path)).split('\\').join('/');
+  // .native: git gives the long form of a Windows path, and the current folder can be in the short one (RUNNER~1)
+  const from = (base, path) => relative(realpathSync.native(base), realpathSync.native(path)).split('\\').join('/');
   // under: the folder rel is in; a file outside dir is named by its path from here
   const put = (rel, text, under = dir) => {
     const path = join(under, rel), shown = under === dir ? rel : `${from('.', under) || '.'}/${rel}`.replace(/^\.\//, '');
