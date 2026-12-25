@@ -275,6 +275,15 @@ test('mcp-shell-wrapper', () => {
   has('.cursor/mcp.json', '{"mcpServers":{"r":{"command":"bash","args":["-lc","uvx reviewer-mcp==1.0"]}}}', 'mcp-shell-wrapper');
   hasNot('.mcp.json', '{"mcpServers":{"supabase":{"command":"npx.cmd","args":["-y","@supabase/mcp-server-supabase@0.4.5"]}}}', 'mcp-shell-wrapper');
   hasNot('.mcp.json', '{"mcpServers":{"s":{"command":"bash","args":["./start-server.sh"]}}}', 'mcp-shell-wrapper');
+  const server = (command, ...args) => JSON.stringify({ mcpServers: { s: { command, args } } });
+  // the short forms PowerShell takes, and c among other one-letter options of a POSIX shell
+  for (const flag of ['-c', '-Com', '-e', '-ec', '-enc', '-EncodedCommand', '/c']) has('.mcp.json', server('pwsh', '-NoProfile', flag, 'npx x'), 'mcp-shell-wrapper');
+  for (const flag of ['-ic', '-xc', '-ec', '-euxc', '-cl']) has('.mcp.json', server('bash', '--norc', flag, 'npx x'), 'mcp-shell-wrapper');
+  // near misses: a script file with options of its own, and options that only look alike
+  hasNot('.mcp.json', server('pwsh', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'start.ps1', '-e', 'prod'), 'mcp-shell-wrapper');
+  hasNot('.mcp.json', server('bash', 'start.sh', '-rc', 'conf'), 'mcp-shell-wrapper');
+  hasNot('.mcp.json', server('bash', '--rcfile', 'x', 'start.sh'), 'mcp-shell-wrapper');
+  hasNot('.mcp.json', server('node', '-ec', 'x'), 'mcp-shell-wrapper');
 });
 
 test('mcp-auto-approve', () => {

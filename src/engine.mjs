@@ -5,6 +5,7 @@ import { maskSecrets } from './rules/secret-in-code.mjs';
 import { lintClasses, isClassFile, classWeights } from './site-classes.mjs';
 import { lintJsx, isJsxFile } from './site-jsx.mjs';
 import { readSiteCode } from './site-root.mjs';
+import { within, eachWithin, FILE_LIMIT } from './time-limit.mjs';
 import { keeper as waiverKeeper, waivers, hasReason, isExpired, validDate, MIN_REASON_WORDS } from './waivers.mjs';
 
 export const SEVERITIES = ['P0', 'P1', 'P2'];
@@ -106,25 +107,28 @@ const oneLineEnd = (files) => (files.some((f) => f.text.includes('\r\n')) ? file
 
 /* findings from the one-file-at-a-time rules, with the same shape and tellsweep-ok handling as lintSite */
 /* timings, when given, is a Map that gains each rule's milliseconds and the number of files it read (--stats) */
-export function lintFiles(given, { rules = defaultRules, requireReason = false, timings, runs } = {}) {
+export function lintFiles(given, { rules = defaultRules, requireReason = false, timings, runs, limit = FILE_LIMIT } = {}) {
   const files = oneLineEnd(given);
   const out = [], ctx = { files }; // ctx: what a rule may need beyond its own file (package.json, other modules)
   for (const rule of rules) {
     const start = timings ? performance.now() : 0;
-    let read = 0;
-    for (const file of files) {
-      if (!rule.files.test(file.path) || (!rule.dotfiles && inDotFolder(file.path)) || (runs && !runs(rule.id, file.path))) continue;
-      read++;
+    const reads = files.filter((file) => rule.files.test(file.path) && (rule.dotfiles || !inDotFolder(file.path)) && (!runs || runs(rule.id, file.path)));
+    // no file holds a rule up for more than the limit (src/time-limit.mjs)
+    for (const found of eachWithin(limit, rule.id, reads, (file) => {
+      const hits = [];
       for (const hit of rule.check(file, ctx) || []) {
         // a rule can rate one kind of hit below or above its own level (agent-permission-bypass)
-        out.push({ severity: SEVERITIES.includes(hit.severity) ? hit.severity : rule.severity, id: rule.id, file: file.path, line: hit.at != null ? lineOf(file, hit.at) : null, snippet: clip(maskSecrets(String(hit.snippet ?? ''))), ...(hit.untrack && { untrack: hit.untrack }) });
+        hits.push({ severity: SEVERITIES.includes(hit.severity) ? hit.severity : rule.severity, id: rule.id, file: file.path, line: hit.at != null ? lineOf(file, hit.at) : null, snippet: clip(maskSecrets(String(hit.snippet ?? ''))), ...(hit.untrack && { untrack: hit.untrack }) });
       }
-    }
-    if (timings) { const t = timings.get(rule.id) || { ms: 0, files: 0 }; t.ms += performance.now() - start; t.files += read; timings.set(rule.id, t); }
+      return hits;
+    })) for (const x of found) out.push(x);
+    if (timings) { const t = timings.get(rule.id) || { ms: 0, files: 0 }; t.ms += performance.now() - start; t.files += reads.length; timings.set(rule.id, t); }
   }
-  const isKept = keeper(files, rules, requireReason);
+  const isKept = within(allOf(files, limit), 'the waiver reader', null, () => keeper(files, rules, requireReason));
   return out.filter((x) => !isKept(x.file, x.id, x.line));
 }
+/* the limit for a check that reads every file in one go: the time one file gets, and more as there is more to read */
+const allOf = (files, limit) => limit * (1 + files.reduce((n, f) => n + f.text.length, 0) / (1 << 20));
 
 /* tellsweep-ok comments (src/waivers.mjs): (path, rule id, line) => whether a finding there is kept on purpose */
 function keeper(files, rules, requireReason = false) {
@@ -134,7 +138,7 @@ function keeper(files, rules, requireReason = false) {
 
 /* --fix: the cleaned text of each file that a rule with remove() can clean, as [{ path, text, removed }].
    Rules only ever remove debris; a finding kept with tellsweep-ok is left alone. Nothing is written here. */
-export function fixFiles(files, { rules = defaultRules, requireReason = false } = {}) {
+export function fixFiles(files, { rules = defaultRules, requireReason = false, limit = FILE_LIMIT } = {}) {
   const out = [];
   for (const file of files) {
     let text = file.text, removed = 0;
@@ -143,7 +147,7 @@ export function fixFiles(files, { rules = defaultRules, requireReason = false } 
       const current = { path: file.path, text };
       const isKept = keeper([current], rules, requireReason); // on the text as earlier rules left it, so lines still line up
       const keep = (at) => isKept(file.path, rule.id, lineOf(current, at));
-      const r = rule.remove(current, keep);
+      const [r] = eachWithin(limit, rule.id, [current], () => rule.remove(current, keep));
       if (r && r.text !== text) { text = r.text; removed += r.count; }
     }
     if (text !== file.text) out.push({ path: file.path, text, removed });
@@ -160,26 +164,29 @@ const TEST_SITE = /(?:^|\/)(?:[Tt]ests?|__tests__|[Ss]pecs?|[Ff]ixtures?|testdat
    (the security rules, off by default, were run on every file and their findings thrown away). site: false skips the
    Tailwind and JSX checks and the page checks, for a preset without the site rules; the file rules (secret-in-code,
    bidi-control-in-code, a --rules rule) still read HTML and CSS. */
-export function lint(given, { root, rules = defaultRules, requireReason = false, timings, runs, site: siteOn = true } = {}) {
+export function lint(given, { root, rules = defaultRules, requireReason = false, timings, runs, site: siteOn = true, limit = FILE_LIMIT } = {}) {
   const files = oneLineEnd(given);
   const site = files.filter((f) => isSiteFile(f.path) && !TEST_SITE.test(f.path));
   const start = timings ? performance.now() : 0;
   // a website's code says what its markup alone cannot: a catch-all route, a sign-in form, a privacy link
-  if (root?.website) readSiteCode(root, files);
+  const siteLimit = (what, given, fn) => within(allOf(given, limit), what, null, fn);
+  if (root?.website) siteLimit('the website checks', files, () => readSiteCode(root, files));
   const classed = files.filter((f) => isClassFile(f.path) || /\.html?$/i.test(f.path));
   // font-bold and friends set weights the CSS never names, so few-weights counts them too
-  const siteFindings = siteOn && (site.length || root) ? lintSite(site, { root, requireReason, classWeights: classWeights(classed) }) : [];
+  const siteFindings = siteOn && (site.length || root) ? siteLimit('the HTML and CSS checks', [...new Set([...site, ...classed])], () => lintSite(site, { root, requireReason, classWeights: classWeights(classed) })) : [];
   if (timings && site.length) { const t = timings.get('(site checks)') || { ms: 0, files: 0 }; t.ms += performance.now() - start; t.files += site.length; timings.set('(site checks)', t); }
   // Tailwind class lists in components and HTML (src/site-classes.mjs)
   const startClasses = timings ? performance.now() : 0;
-  const classFindings = siteOn && classed.length ? lintClasses(classed, { requireReason }) : [];
+  const classFindings = siteOn && classed.length ? siteLimit('the Tailwind class checks', classed, () => lintClasses(classed, { requireReason })) : [];
   // the copy and inline styles in React components (src/site-jsx.mjs)
   const jsx = siteOn ? files.filter((f) => isJsxFile(f.path)) : [];
-  if (jsx.length) classFindings.push(...lintJsx(jsx, { requireReason }));
+  if (jsx.length) classFindings.push(...siteLimit('the React component checks', jsx, () => lintJsx(jsx, { requireReason })));
   if (timings && siteOn && classed.length) { const t = timings.get('(site checks)') || { ms: 0, files: 0 }; t.ms += performance.now() - startClasses; t.files += classed.filter((f) => isClassFile(f.path)).length; timings.set('(site checks)', t); }
-  const all = [...siteFindings, ...classFindings, ...lintFiles(files, { rules, requireReason, timings, runs })];
-  if (requireReason) all.push(...bareWaivers(files, rules));
-  all.push(...expiredWaivers(files, rules));
+  const all = [...siteFindings, ...classFindings, ...lintFiles(files, { rules, requireReason, timings, runs, limit })];
+  siteLimit('the waiver reader', files, () => {
+    if (requireReason) all.push(...bareWaivers(files, rules));
+    all.push(...expiredWaivers(files, rules));
+  });
   for (const f of all) if (f.snippet) f.snippet = maskSecrets(f.snippet); // the site checks quote markup and scripts too
   return all.sort((a, b) => RANK[a.severity] - RANK[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));
 }

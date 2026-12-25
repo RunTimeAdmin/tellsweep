@@ -10,6 +10,26 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+Security fixes, from an outside review of 0.39.0. If `--changed`, `changed-only: true` or `--staged` gates code you didn't
+write, upgrade.
+
+- `--changed` and `--staged` could be made to report nothing. An added line such as `++ b/app.js` in one file read as a
+  diff header and hid what changed in `app.js`, a P0 key included, and so did a file name holding a quote, a backslash or
+  a tab. Both are now read right.
+- A file can no longer hang a scan. A rule that spends 10 seconds on one file is stopped (the page checks get 10 seconds,
+  and 10 more for each MB they read), and the run ends with exit code 2 and says what stopped it. The page checks and
+  `chat-signoff` patterns that were easiest to slow down are rewritten: a 2 MB stylesheet that would have taken most of an
+  hour takes under a second.
+- Named pipes and sockets in a folder are skipped; one used to stop the scan for good. A `.tellsweepignore` or `robots.txt`
+  over 1 MB is not read.
+- `--stdin` stops reading at the size cap, where it used to load all of the input first.
+- SARIF paths are percent-encoded, so a file name with a space, `#`, `?` or `%` points at the right file.
+- `mcp-shell-wrapper` also catches PowerShell's short flags (`-e`, `-enc`, `-com`) and `c` joined to other shell options
+  (`bash -xc`).
+- The Action takes a path or a setting that starts with a hyphen.
+- The release job checks that a package published by hand holds the same files as the tag before attaching it to the
+  GitHub Release.
+
 ## [0.39.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.39.0) - 2026-12-24
 
 - New rule `agents-md-unread` (P2, on by default and in `--preset agent`): an `AGENTS.md` next to a `CLAUDE.md` that never

@@ -10,7 +10,7 @@ import { PROSE, CODE, wordsOf, hits, dropLines, onlyCommentLine, quoted } from '
 const LEAD = /(?:I hope this helps|Hope this helps|I hope that helps|Let me know if you|Would you like me to|Shall I (?:also|go ahead|continue)|Is there anything else|(?:That['’]s an? )?(?:Great|Excellent|Good) (?:question|point)[!.]|Happy coding[!.]|You['’]re absolutely right\b|I apologi[sz]e for (?:the|any) (?:confusion|oversight|misunderstanding)|(?:My )?apologies for (?:the|any) confusion|Sorry for the confusion|Want me to [^\n?]{1,80}\?)/;
 const SIGNOFF = /\b(?:I hope this helps|Hope this helps|I hope that helps|Let me know if you(?:'d| would)? (?:have any (?:other |more |further )?questions|need (?:any )?(?:more|further|anything|help)|want me to|would like (?:me to|any))|Would you like me to|Shall I (?:also|go ahead|continue)|Is there anything else (?:I can|you(?:'d| would) like)|(?:That['’]s an? )?(?:Great|Excellent|Good) (?:question|point)(?=[!.])|You['’]re absolutely right(?=[!.,:]| (?:that|about)\b)|I apologi[sz]e for (?:the|any) (?:confusion|oversight|misunderstanding)|(?:My )?apologies for (?:the|any) confusion|Sorry for the confusion)\b[^\n]{0,60}/gi;
 // a line that holds only the offer, capital W: "Want me to pull the logs too?"
-const OFFER = /^(?:[ \t]*(?:[-*>]|\/\/+|#+)?[ \t]*)Want me to [^\n?]{1,80}\?[ \t]*$/gm;
+const OFFER = /^[ \t]*(?:(?:[-*>]|\/\/+|#+)[ \t]*)?Want me to [^\n?]{1,80}\?[ \t]*$/gm;
 
 export default {
   id: 'chat-signoff',

@@ -307,15 +307,73 @@ const lifts = (prop, v) => (prop === 'transform' && /\bscale(?:3d)?\(\s*(?:1\.(?
   || (prop === 'scale' && /^(?:1\.(?:0[2-9]|[1-9])|[2-9])/.test(v.trim())) || (prop === 'translate' && /^\S+\s+-\s*\d/.test(v.trim()));
 
 const blank = (s) => s.replace(/[^\n]/g, ' ');
+/* The next four read a file once from start to end. The regular expressions they replace (<!--[\s\S]*?-->,
+   ([^{}]*)\{([^{}]*)\}) started over at every "<!--" or character when the closing part never came, and a 2 MB file
+   made to do that took the better part of an hour. */
+const blankCssComments = (css) => { const e = css.lastIndexOf('*/') + 2; return e < 2 ? css : css.slice(0, e).replace(/\/\*[\s\S]*?\*\//g, blank) + css.slice(e); };
+/* each part of a page that opens and closes: opening is what the pattern matched, inner and close are where its content
+   starts and ends, end is after its closing tag or mark. opens: a g pattern for <!--, a CSS comment or a tag; the tag's
+   name is group 1, or tag when every match is the same one. One that never closes is left out */
+function* parts(text, opens, tag) {
+  const never = new Set(); // what has no closing part from here on, so none is looked for again
+  opens.lastIndex = 0;
+  for (let m; (m = opens.exec(text));) {
+    const name = tag ?? m[1]?.toLowerCase() ?? m[0], inner = m.index + m[0].length;
+    if (!never.has(name)) {
+      const closes = name === '<!--' ? /-->/g : name === '/*' ? /\*\//g : new RegExp(`</${name}\\s*>`, 'gi');
+      closes.lastIndex = inner;
+      const c = closes.exec(text);
+      if (c) { yield { opening: m, at: m.index, inner, close: c.index, end: closes.lastIndex }; opens.lastIndex = closes.lastIndex; continue; }
+      never.add(name);
+    }
+    opens.lastIndex = m.index + 1; // the next opening can sit inside this one's tag
+  }
+}
+/* the elements a pattern opens, as matches of open + (content) + close: [whole, ...the opening's groups, content] */
+const elements = (text, opens, tag) => Array.from(parts(text, opens, tag), (p) => Object.assign([text.slice(p.at, p.end), ...p.opening.slice(1), text.slice(p.inner, p.close)], { index: p.at }));
+/* the text with each of those parts blanked, or with keepTags only their content */
+function blankBlocks(text, opens, keepTags = false) {
+  let out = '', done = 0;
+  for (const p of parts(text, opens)) {
+    const [a, b] = keepTags ? [p.inner, p.close] : [p.at, p.end];
+    out += text.slice(done, a) + blank(text.slice(a, b)); done = b;
+  }
+  return out + text.slice(done);
+}
+/* a page without the < of any tag still open where it ends. No browser shows those, and every check for <a ...> or
+   <img ...> would read to the end of the page from each one, looking for its > */
+function noOpenTags(html) {
+  const e = html.lastIndexOf('>') + 1, tail = html.slice(e);
+  return tail.includes('<') ? html.slice(0, e) + tail.replace(/</g, ' ') : html;
+}
+/* each innermost { } block of a stylesheet: start (of its selector), open and end (its braces), and whether it sits in
+   an @media that only applies where a pointer can hover */
+function* cssBlocks(text) {
+  const inside = []; // for each block still open: whether it is such an @media
+  let hovers = 0, start = 0, open = -1, lead = 0; // open: the last {, when no brace came after it; lead: where its selector starts
+  for (const { index: i, 0: brace } of text.matchAll(/[{}]/g)) {
+    if (brace === '{') {
+      const before = text.slice(start, i), at = before.search(/@media/i);
+      const hover = at >= 0 && /\((?:any-)?(?:hover\s*:\s*hover|pointer\s*:\s*fine)\)/i.test(before.slice(at));
+      inside.push(hover); hovers += hover;
+      lead = start; open = i; start = i + 1;
+      continue;
+    }
+    hovers -= inside.pop() ?? 0;
+    if (open >= 0) yield { start: lead, open, end: i, hoverGated: hovers > 0 };
+    open = -1; start = i + 1;
+  }
+}
 export const clip = (s) => { const t = String(s).replace(/\s+/g, ' ').trim(); return t.length > 90 ? t.slice(0, 87) + '...' : t; };
 /* a page made to be screenshotted, not served: html or body pinned to a fixed size in pixels (a 1200x630 share
    image template that a script renders to PNG). Phones, search engines and share cards never see it, so the page
    frame checks (viewport, title, description, canonical, og:image) leave it alone. */
 export function renderCanvas(text) {
   const fixed = (decl) => /(?:^|[;\s{])width\s*:\s*\d{3,4}px/i.test(decl) && /(?:^|[;\s{])height\s*:\s*\d{3,4}px/i.test(decl);
-  for (const s of text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)) {
-    for (const r of s[1].replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      if (r[1].split(',').some((sel) => /^(?:html|body|:root)$/i.test(sel.trim())) && fixed(r[2])) return true;
+  for (const s of elements(text, /<style\b[^>]*>/gi, 'style')) {
+    const css = blankCssComments(s[1]);
+    for (const { start, open, end } of cssBlocks(css)) {
+      if (css.slice(start, open).split(',').some((sel) => /^(?:html|body|:root)$/i.test(sel.trim())) && fixed(css.slice(open + 1, end))) return true;
     }
   }
   const body = /<body\b[^>]*\sstyle\s*=\s*(["'])([^"']*)\1/i.exec(text);
@@ -346,17 +404,10 @@ function splitDecls(body, at) {
   return out;
 }
 function collectCss(file, css, offset, list) {
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, blank);
-  const hoverOnly = []; // @media blocks that only apply where a pointer can hover
-  for (const m of text.matchAll(/@media[^{]*\((?:any-)?(?:hover\s*:\s*hover|pointer\s*:\s*fine)\)[^{]*\{/gi)) {
-    let depth = 1, i = m.index + m[0].length;
-    while (i < text.length && depth) { if (text[i] === '{') depth++; else if (text[i] === '}') depth--; i++; }
-    hoverOnly.push([m.index, i]);
-  }
-  for (const m of text.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
-    const lead = m[1].length - m[1].trimStart().length;
-    list.push({ file, sel: m[1].trim().replace(/\s+/g, ' '), at: offset + m.index + lead, decls: splitDecls(m[2], offset + m.index + m[1].length + 1),
-      hoverGated: hoverOnly.some(([a, b]) => m.index > a && m.index < b) });
+  const text = blankCssComments(css);
+  for (const { start, open, end, hoverGated } of cssBlocks(text)) {
+    const raw = text.slice(start, open), lead = raw.length - raw.trimStart().length;
+    list.push({ file, sel: raw.trim().replace(/\s+/g, ' '), at: offset + start + lead, decls: splitDecls(text.slice(open + 1, end), offset + open + 1), hoverGated });
   }
 }
 function gradients(v) {
@@ -385,7 +436,7 @@ const shorthandFamily = (v) => { const m = /(?:^|\s)[\d.]+(?:px|rem|em|%|pt|vw|v
 
 /* Text a reader sees: tags, scripts, styles and code blanked out in place, so positions still give line numbers */
 function visibleText(html) {
-  const s = html.replace(/<!--[\s\S]*?-->|<(script|style|pre|code|svg|template|textarea)\b[\s\S]*?<\/\1\s*>/gi, blank);
+  const s = blankBlocks(html, /<!--|<(script|style|pre|code|svg|template|textarea)\b/gi);
   return s.replace(/<[^>]*>/g, (tag) => {
     const b = blank(tag).split('');
     for (const k of tag.matchAll(/\s(?:alt|title|aria-label|placeholder|content)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
@@ -396,14 +447,17 @@ function visibleText(html) {
   });
 }
 
+const MAX_DEPTH = 200; // open tags kept while a page is read, the nearest ones: far deeper than real pages nest
+
 // root (folder targets only): { robots: text of robots.txt or null, sitemap: whether a sitemap*.xml sits at the root }
-export function lintSite(files, { root, requireReason = false, classWeights = [] } = {}) {
+export function lintSite(given, { root, requireReason = false, classWeights = [] } = {}) {
+  const files = given.map((f) => (/\.html?$/i.test(f.path) ? { ...f, text: noOpenTags(f.text) } : f));
   const out = [], rules = [];
   const add = (id, file, at, snippet) => out.push({ severity: SITE_RULES[id][0], id, file: file ? file.path : null, line: file && at != null ? lineOf(file, at) : null, snippet: clip(snippet) });
 
   for (const f of files) {
     if (/\.css$/i.test(f.path)) { collectCss(f, f.text, 0, rules); continue; }
-    for (const m of f.text.matchAll(/(<style\b[^>]*>)([\s\S]*?)<\/style>/gi)) collectCss(f, m[2], m.index + m[1].length, rules);
+    for (const m of elements(f.text, /(<style\b[^>]*>)/gi, 'style')) collectCss(f, m[2], m.index + m[1].length, rules);
     for (const m of f.text.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
       const body = m[1] ?? m[2];
       rules.push({ file: f, sel: '[style]', at: m.index + 1, inline: true, decls: splitDecls(body, m.index + m[0].length - body.length - 1) });
@@ -619,8 +673,8 @@ export function lintSite(files, { root, requireReason = false, classWeights = []
     for (const m of text.matchAll(/(?:url\(\s*|@import\s+)["']?(http:\/\/[^"')\s;]+)/gi)) if (INSECURE.test(m[1])) add('mixed-content', f, m.index, m[0]);
   };
   for (const f of files) {
-    if (/\.css$/i.test(f.path)) insecureCss(f, f.text.replace(/\/\*[\s\S]*?\*\//g, blank));
-    else if (/\.html?$/i.test(f.path)) insecureCss(f, f.text.replace(/<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script\s*>|\/\*[\s\S]*?\*\//gi, blank));
+    if (/\.css$/i.test(f.path)) insecureCss(f, blankCssComments(f.text));
+    else if (/\.html?$/i.test(f.path)) insecureCss(f, blankBlocks(f.text, /<!--|\/\*|<(script)\b/gi));
   }
 
   /* links between pages are checked against the folder's files, on a website not built by a site generator */
@@ -650,9 +704,9 @@ export function lintSite(files, { root, requireReason = false, classWeights = []
     // a shortened address or hash ("CA 6b7KQs...", ".../web/...") is a truncation mark, not prose
     const ellipses = [...v.matchAll(/(?<![./])\.\.\.(?!\.)/g)].filter((m) => !/(?:^|\s)(?=\S*\d)[A-Za-z0-9]{5,}$/.test(v.slice(Math.max(0, m.index - 40), m.index)));
     if (ellipses.length) add('three-dot-ellipsis', f, ellipses[0].index, `${ellipses.length} time${ellipses.length > 1 ? 's' : ''}: ${v.slice(Math.max(0, ellipses[0].index - 30), ellipses[0].index + 3)}`);
-    const html = f.text.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi, blank);
+    const html = blankBlocks(f.text, /<!--|<(script|style|template)\b/gi);
     for (const m of html.matchAll(/<img\b[^>]*>/gi)) if (!/\salt(?:\s*=|(?=[\s/>]))/i.test(m[0])) add('img-no-alt', f, m.index, m[0]);
-    for (const m of html.matchAll(/<(h[1-3])\b[^>]*>([\s\S]*?)<\/\1\s*>/gi)) {
+    for (const m of elements(html, /<(h[1-3])\b[^>]*>/gi)) {
       const it = /<(em|i)\b[^>]*>([^<]{1,40})<\/\1\s*>|<span\b[^>]*(?:\sclass\s*=\s*["'][^"']*(?<![\w-])(?:italic|ital|it)(?![\w-])[^"']*["']|\sstyle\s*=\s*["'][^"']*font-style\s*:\s*italic)[^>]*>([^<]{1,40})<\/span\s*>/i.exec(m[2]);
       if (!it) continue;
       const rest = m[2].replace(it[0], ' ').replace(/<[^>]*>/g, ' ').trim().split(/\s+/).filter((w) => /\w/.test(w));
@@ -687,7 +741,7 @@ export function lintSite(files, { root, requireReason = false, classWeights = []
     // a form a script handles (onsubmit, novalidate, a submit listener on the page) is checked by that script;
     // a GET form is a search or a filter, where an empty field is fine
     const scripted = /addEventListener\(\s*["']submit|\.onsubmit\s*=|\.on\(\s*["']submit|\.submit\(\s*function|\bfetch\(|XMLHttpRequest/.test(f.text);
-    for (const m of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form\s*>/gi)) {
+    for (const m of elements(html, /<form\b([^>]*)>/gi, 'form')) {
       if (scripted || /\s(?:novalidate|onsubmit|x-on:submit|@submit|v-on:submit|hx-(?:post|get|put))\b|\srole\s*=\s*["']?search/i.test(m[1]) || /^get$/i.test(attr(m[1], 'method') || 'get')) continue;
       const fields = [...m[2].matchAll(/<(input|textarea)\b[^>]*>/gi)].filter((x) => x[1].toLowerCase() === 'textarea'
         || !/^(?:hidden|submit|button|reset|image|checkbox|radio|range|color|file|search)$/i.test(attr(x[0], 'type') || 'text'));
@@ -722,7 +776,7 @@ export function lintSite(files, { root, requireReason = false, classWeights = []
     let level = 0;
     for (const m of html.matchAll(/<h([1-6])\b[^>]*>/gi)) { if (level && +m[1] > level + 1) add('heading-skip', f, m.index, `h${level} then ${m[0]}`); level = +m[1]; }
     for (const m of html.matchAll(/<[a-z][\w-]*\b[^>]*\sonpaste\s*=\s*(?:"[^"]*(?:return\s+false|preventDefault)[^"]*"|'[^']*(?:return\s+false|preventDefault)[^']*')[^>]*>/gi)) add('paste-blocked', f, m.index, m[0]);
-    for (const m of html.matchAll(/<(button|a)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi)) {
+    for (const m of elements(html, /<(button|a)\b([^>]*)>/gi)) {
       if (m[1].toLowerCase() === 'a' && attr(m[2], 'href') == null) continue;
       if (['aria-label', 'aria-labelledby', 'title'].some((n) => (attr(m[2], n) || '').trim())) continue;
       if (/<img\b[^>]*\salt\s*=\s*(?:"[^"]*\S[^"]*"|'[^']*\S[^']*')/i.test(m[3]) || /<title\b[^>]*>\s*\S/i.test(m[3]) || /\saria-label\s*=\s*["'][^"']*\S/i.test(m[3])) continue;
@@ -775,12 +829,12 @@ export function lintSite(files, { root, requireReason = false, classWeights = []
         }
       }
     }
-    for (const m of f.text.matchAll(/<script\b[^>]*\stype\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
+    for (const m of elements(f.text, /<script\b[^>]*\stype\s*=\s*["']?application\/ld\+json["']?[^>]*>/gi, 'script')) {
       try { JSON.parse(m[1]); } catch (e) { add('bad-json-ld', f, m.index, String(e.message)); }
     }
     for (const m of html.matchAll(/<meta\b[^>]*http-equiv\s*=\s*["']?refresh\b[^>]*>/gi)) add('meta-refresh', f, m.index, m[0]);
     // what the page loads, not where it links: <a href> and rel="canonical" are fine over http
-    const loads = f.text.replace(/<!--[\s\S]*?-->/g, blank).replace(/(<(script|style)\b[^>]*>)([\s\S]*?)(?=<\/\2\s*>)/gi, (all, open, name, body) => open + blank(body));
+    const loads = blankBlocks(blankBlocks(f.text, /<!--/g), /<(script|style)\b[^>]*>/gi, true);
     for (const m of loads.matchAll(/<(img|script|iframe|source|video|audio|track|embed|object|input|link)\b[^>]*>/gi)) {
       const tag = m[0], name = m[1].toLowerCase();
       if (name === 'link' && !/(?:^|\s)(?:stylesheet|icon|apple-touch-icon|mask-icon|preload|modulepreload|manifest)(?:\s|$)/i.test(attr(tag, 'rel') || '')) continue;
@@ -796,7 +850,7 @@ export function lintSite(files, { root, requireReason = false, classWeights = []
       if (firstImg && /^lazy$/i.test(attr(m[0], 'loading') || '')) add('lazy-first-image', f, m.index, m[0]);
       firstImg = false;
     }
-    for (const m of html.matchAll(/<(h[1-6])\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi)) {
+    for (const m of elements(html, /<(h[1-6])\b([^>]*)>/gi)) {
       // a heading a script fills (an id or data- hook, or aria-live) is left alone
       if (/\s(?:id\s*=|aria-live\s*=|data-[\w-]+(?:\s*=|\s|\/|$))/i.test(m[2]) || /<img\b[^>]*\salt\s*=\s*["'][^"']*\S/i.test(m[3]) || /\saria-label\s*=\s*["'][^"']*\S/i.test(m[2])) continue;
       if (!m[3].replace(/<[^>]*>/g, '').replace(/&nbsp;|&#160;|\s/g, '')) add('empty-heading', f, m.index, m[0]);
@@ -868,6 +922,7 @@ export function lintSite(files, { root, requireReason = false, classWeights = []
       if (/^h[1-6]$/.test(name) || /^heading$/i.test(role)) { const sec = [...open].reverse().find((e) => e.name === 'section'); if (sec) sec.named = true; }
       if (!VOID.has(name) && !/\/\s*$/.test(m[3])) open.push({ name, card, classes, silenced, gone, at: m.index, tag: m[0],
         host: name === 'button' || (name === 'a' && href != null), named: /\saria-label(?:ledby)?\s*=\s*["'][^"']*\S/i.test(m[3]) });
+      if (open.length > MAX_DEPTH) open.shift(); // each tag is checked against everything it sits in
     }
     if (navs > 1 && unnamedNav) add('unlabelled-navs', f, unnamedNav.index, `${navs} <nav> elements, first unnamed ${unnamedNav[0]}`);
     if (newTabs) add('new-tab-unannounced', f, firstNewTab.index, `${newTabs} link${newTabs > 1 ? 's' : ''}, first ${firstNewTab[0]}`);
@@ -909,7 +964,7 @@ export function lintSite(files, { root, requireReason = false, classWeights = []
   }
 
   /* kept on purpose: a tellsweep-ok comment (src/waivers.mjs) */
-  const isKept = keeper(files, (id) => !!SITE_RULES[id], { lineOf, requireReason });
+  const isKept = keeper(given, (id) => !!SITE_RULES[id], { lineOf, requireReason });
   const rank = { P0: 0, P1: 1, P2: 2 };
   return out.filter((x) => !isKept(x.file, x.id, x.line)).sort((a, b) => rank[a.severity] - rank[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line || 0) - (b.line || 0));
 }

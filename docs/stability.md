@@ -59,7 +59,7 @@ The test suite checks every field tellsweep prints against the schema, in plain,
 ## Exit codes
 
 `0` nothing at or above `--fail-on` (and no more than `--max-warnings` below it), `1` there is, `2` tellsweep could
-not run: a bad flag, a config it can't read, a target that isn't there. These do not change.
+not finish: a bad flag, a config it can't read, a target that isn't there, a file made to hold a rule up. These do not change.
 
 ## Fingerprints
 

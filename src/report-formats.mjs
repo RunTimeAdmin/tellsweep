@@ -57,18 +57,25 @@ export function baselineFilter(baseline) {
   return filter;
 }
 
+/* a path as the URI SARIF asks for: a space, %, # or ? in a file name is percent-encoded, and so is a colon in the
+   first folder's name, which would read as a scheme (a Windows drive letter stays) */
+const uriOf = (path) => {
+  const [first, ...rest] = encodeURI(path.toWellFormed()).replace(/[?#]/g, encodeURIComponent).split('/');
+  return [/^[A-Za-z]:$/.test(first) ? first : first.replace(/:/g, '%3A'), ...rest].join('/');
+};
+
 /* SARIF 2.1.0 for a set of scans ([{ target, prefix, findings }]); uri is relative to where tellsweep ran */
 export function sarif(scans, rules, version) {
   const ids = [...new Set(scans.flatMap((s) => s.findings.map((f) => f.id)))].sort();
   const index = new Map(ids.map((id, i) => [id, i]));
   const results = scans.flatMap(({ prefix, findings }) => findings.map((f) => {
-    const uri = f.file ? (prefix && prefix !== '.' ? `${prefix}/${f.file}` : f.file) : prefix || '.';
+    const path = f.file ? (prefix && prefix !== '.' ? `${prefix}/${f.file}` : f.file) : prefix || '.';
     return {
       ruleId: f.id,
       ruleIndex: index.get(f.id),
       level: LEVEL[f.severity],
       message: { text: `${f.snippet || rules[f.id]?.what || f.id}` },
-      locations: [{ physicalLocation: { artifactLocation: { uri }, ...(f.line ? { region: { startLine: f.line } } : {}) } }],
+      locations: [{ physicalLocation: { artifactLocation: { uri: uriOf(path) }, ...(f.line ? { region: { startLine: f.line } } : {}) } }],
       partialFingerprints: { 'tellsweep/v1': fingerprint(f, prefix) },
     };
   }));
