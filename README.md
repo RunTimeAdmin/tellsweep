@@ -133,7 +133,7 @@ Exit code 1 when a finding reaches the `--fail-on` level (P0 unless you say othe
 - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
   with:
     fetch-depth: 0      # changed-only compares the pull request with its base branch
-- uses: RunTimeAdmin/tellsweep@v0.39.0
+- uses: RunTimeAdmin/tellsweep@v0.40.0
   with:
     fail-on: P0         # P1 or P2 to be stricter, none to only annotate
     changed-only: true  # on pull requests, only the lines they change
@@ -150,7 +150,7 @@ staged:
 
 ```yaml
 - repo: https://github.com/RunTimeAdmin/tellsweep
-  rev: v0.39.0
+  rev: v0.40.0
   hooks:
     - id: tellsweep
 ```

@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.40.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.40.0) - 2026-12-25
+
 Security fixes, from an outside review of 0.39.0. If `--changed`, `changed-only: true` or `--staged` gates code you didn't
 write, upgrade.
 
