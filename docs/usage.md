@@ -35,8 +35,8 @@ Every option, CI setup, shared settings, your own rules and waivers. The [README
 | `--require-reason` | For strict CI: a `tellsweep-ok` waiver keeps a finding only when it says why, in three words or more. One that doesn't keeps nothing and is reported as `waiver-no-reason` (P1). See [Keeping something on purpose](#keeping-something-on-purpose) |
 
 Exit code 1 when a finding reaches the `--fail-on` level (or there are more than `--max-warnings`), 2 when it
-couldn't check (a usage mistake, a path that doesn't exist, a bad config file, or a folder it has no permission to
-read), 0 otherwise, so it can gate a deploy or a CI step.
+couldn't check (a usage mistake, a path that doesn't exist, a bad config file, a folder it has no permission to
+read, or a file that keeps one rule busy for more than 10 seconds), 0 otherwise, so it can gate a deploy or a CI step.
 
 The `--json` report's shape is in [tellsweep-report.schema.json](https://github.com/RunTimeAdmin/tellsweep/blob/main/tellsweep-report.schema.json), which ships with
 the package. What a release may and may not change (report fields, rule ids and renames, exit codes, fingerprints)

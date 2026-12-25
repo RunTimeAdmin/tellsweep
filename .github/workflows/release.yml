@@ -2,7 +2,8 @@
 # the package to this workflow run and commit, then a GitHub Release with the CHANGELOG section, the tarball and its
 # SHA-256. A version already on npm (published by hand) is skipped, and so is a Release that already exists, so
 # running it after a manual publish only fills in what is missing. With no npm credentials set up, the publish step
-# waits up to 15 minutes for a hand publish instead of failing, then attaches the tarball from npm.
+# waits up to 15 minutes for a hand publish instead of failing, then attaches the tarball from npm
+# if it holds the same files as the tag.
 #
 # npm needs a one-time setup before the publish step works: either a trusted publisher on npmjs.com (package
 # settings > Trusted publishing > GitHub Actions, repository RunTimeAdmin/tellsweep, workflow release.yml), which
@@ -67,6 +68,9 @@ jobs:
         if: env.FROM_NPM == '1'
         run: |
           # A tarball published elsewhere can differ byte for byte from the one packed here, so attach the one on npm.
+          # First it has to hold the same files as the tag: whoever can publish to npm can't put other code in the Release.
+          mkdir -p "$RUNNER_TEMP/tag" "$RUNNER_TEMP/npm"
+          tar -xzf "tellsweep-$VERSION.tgz" -C "$RUNNER_TEMP/tag"
           rm -f "tellsweep-$VERSION.tgz" "tellsweep-$VERSION.tgz.sha256"
           # npm can list a new version some time before it serves the tarball (404), so try for up to 5 minutes.
           for i in $(seq 1 20); do
@@ -74,6 +78,11 @@ jobs:
             if [ "$i" = 20 ]; then echo "::error::npm lists tellsweep $VERSION but its tarball did not download. Re-run this job."; exit 1; fi
             sleep 15
           done
+          tar -xzf "tellsweep-$VERSION.tgz" -C "$RUNNER_TEMP/npm"
+          # A package made on Windows has CRLF line ends, and those are allowed to differ.
+          if ! diff -r --strip-trailing-cr "$RUNNER_TEMP/tag" "$RUNNER_TEMP/npm"; then
+            echo "::error::tellsweep $VERSION on npm doesn't hold the same files as tag $GITHUB_REF_NAME (differences above). If you didn't publish that, treat the npm account as compromised."; exit 1
+          fi
           sha256sum "tellsweep-$VERSION.tgz" > "tellsweep-$VERSION.tgz.sha256"
       - name: GitHub Release
         env:

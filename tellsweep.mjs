@@ -16,7 +16,7 @@
 // it couldn't check: a usage mistake, a bad config file, or a file or folder it can't read.
 // The checks live in src/: site.mjs holds the HTML and CSS checks, src/rules/ holds the ones that read one file
 // at a time. CONTRIBUTING.md says how to add one.
-import { readFileSync, readdirSync, statSync, lstatSync, writeFileSync, appendFileSync, existsSync, realpathSync } from 'node:fs';
+import { readFileSync, readSync, readdirSync, statSync, lstatSync, writeFileSync, appendFileSync, existsSync, realpathSync } from 'node:fs';
 import { join, relative, basename, resolve, dirname, sep, isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -30,9 +30,10 @@ import { lineOf } from './src/site.mjs';
 import { ignoreMatcher, configProblems, levelFor } from './src/config.mjs';
 import { PRESETS, inPreset } from './src/presets.mjs';
 import { RENAMED } from './src/renamed.mjs';
+import { within } from './src/time-limit.mjs';
 import { siteRoot } from './src/site-root.mjs';
 import { init } from './src/init.mjs';
-import { isLink, behindLink } from './src/links.mjs';
+import { isLink, behindLink, readPlain } from './src/links.mjs';
 import { auditSheet, auditItems, languageNotes, COMPLIANCE, COMPLIANCE_TITLE, COMPLIANCE_FOOTER } from './src/audit.mjs';
 import { readinessSheet, readinessItems, projectOf } from './src/readiness.mjs';
 
@@ -64,6 +65,26 @@ const readJson = (path) => JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEF
    taken to be generated and skipped quietly, unless it was named on the command line. --max-file-size <MB> sets both. */
 const SITE_MAX = 2 << 20, CODE_MAX = 1 << 20;
 
+/* standard input as bytes, or null once it passes the cap: it stops reading there, so a stream that never ends
+   can't fill the memory */
+function readStdin(cap) {
+  const parts = [], buf = Buffer.alloc(1 << 16);
+  let size = 0;
+  for (;;) {
+    let n;
+    try { n = readSync(0, buf, 0, buf.length, null); } catch (e) {
+      if (e.code === 'EOF') break; // Windows, for a pipe that has closed
+      if (e.code !== 'EAGAIN') throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10); // nothing written yet
+      continue;
+    }
+    if (!n) break;
+    if ((size += n) > cap) return null;
+    parts.push(Buffer.from(buf.subarray(0, n)));
+  }
+  return Buffer.concat(parts);
+}
+
 /* a folder of someone else's code, copied in (cargo vendor, Go modules, Composer, a jQuery plugin): what it holds
    was not written in this project, so it is not read. .tellsweepignore can't bring it back; check it upstream. */
 const VENDORED = /^(?:vendor|vendored|third[_-]party)$/i;
@@ -85,8 +106,7 @@ function targetFiles(target, staged, maxBytes, rules = fileRules, noIgnoreFile =
   list.skipped = []; // pages and stylesheets over the size cap
   // every file's name and size, for the whole-site checks (src/site-root.mjs): a favicon, a 404 page, heavy images
   list.tree = [];
-  const ignoreFile = join(target, '.tellsweepignore');
-  const ignored = !noIgnoreFile && existsSync(ignoreFile) && !isLink(ignoreFile) ? ignoreMatcher(readFileSync(ignoreFile, 'utf8')) : () => false;
+  const ignored = ignoreMatcher((!noIgnoreFile && readPlain(join(target, '.tellsweepignore'))) || '');
   // names are read as bytes: a name that is not UTF-8 (a Windows code page en dash) would not survive the round trip
   // through a string, and the file would look gone. Such a path is kept as bytes for the reads; its shown name has
   // a replacement character
@@ -102,6 +122,7 @@ function targetFiles(target, staged, maxBytes, rules = fileRules, noIgnoreFile =
       // folder points at a file the walk reads anyway
       if (st.isSymbolicLink()) continue;
       if (st.isDirectory()) { if (!VENDORED.test(name)) walk(p, dot, rel); continue; }
+      if (!st.isFile()) continue; // a named pipe or a socket: reading one waits for something to write to it
       if (!dot) list.tree.push({ path: rel, size: st.size, tracked: !committed || committed.has(rel) });
       if (!dot && isSiteFile(rel)) {
         if (st.size > (maxBytes ?? SITE_MAX)) list.skipped.push({ path: rel, size: st.size });
@@ -125,7 +146,7 @@ function targetFiles(target, staged, maxBytes, rules = fileRules, noIgnoreFile =
    that is not a website still has its robots.txt read, for a robots.txt that blocks every crawler. */
 function rootOf(target, files) {
   if (!statSync(target).isDirectory()) return undefined;
-  const read = (rel) => { try { return isLink(join(target, rel)) ? null : readFileSync(join(target, rel), 'utf8'); } catch { return null; } };
+  const read = (rel) => readPlain(join(target, rel));
   const site = siteRoot(files.tree || [], read);
   if (site) return site;
   const robots = readdirSync(target).find((n) => n.toLowerCase() === 'robots.txt');
@@ -259,6 +280,31 @@ tellsweep audit [folder]... [options]
   --help, -h       this list`;
 
 
+/* a file name as git writes it in a diff header: plain, with a tab after it when it holds a space, or in double quotes
+   with C escapes when it holds a quote, a backslash or a control character ("b/we\\"ird.js") */
+const ESCAPES = { a: '\x07', b: '\b', t: '\t', n: '\n', v: '\v', f: '\f', r: '\r' };
+const diffName = (s) => (s.startsWith('"') ? s.slice(1, s.lastIndexOf('"')).replace(/\\([0-7]{3}|.)/g, (_, e) => (e.length === 3 ? String.fromCharCode(parseInt(e, 8)) : ESCAPES[e] ?? e)) : s.replace(/\t$/, ''));
+/* the lines each file gains in a git diff, as path => Set of line numbers. Each @@ header says how many lines follow,
+   and those are stepped over unread: an added line that says "++ b/app.js" shows in the diff as "+++ b/app.js", and
+   taken for a file header it would hide what the pull request changes in app.js */
+function diffLines(text) {
+  const out = new Map();
+  let file = null, removed = 0, added = 0;
+  for (const line of text.split('\n')) {
+    if (removed > 0 || added > 0) {
+      if (line[0] === '-') removed--; else if (line[0] === '+') added--; else if (line[0] !== '\\') { removed--; added--; } // a context line counts on both sides
+      continue;
+    }
+    if (line.startsWith('diff --git ')) { file = null; continue; }
+    if (line.startsWith('+++ ')) { const name = diffName(line.slice(4)); file = name.startsWith('b/') ? name.slice(2) : null; if (file && !out.has(file)) out.set(file, new Set()); continue; }
+    const m = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);
+    if (!m) continue;
+    removed = m[1] === undefined ? 1 : +m[1]; added = m[3] === undefined ? 1 : +m[3];
+    if (file) for (let i = 0; i < added; i++) out.get(file).add(+m[2] + i);
+  }
+  return out;
+}
+
 /* --changed: the lines each file gained since ref (its merge base with HEAD), counting uncommitted work, keyed by
    path relative to the target. A new file maps to null: every line counts. Returns null when git can't answer. */
 /* --staged (ref null): the lines each file gains in the next commit, from git's index; new files count whole */
@@ -268,7 +314,7 @@ function changedLines(target, ref) {
   // diff.mnemonicPrefix say, so the "+++ b/" line always parses
   const git = (...a) => spawnSync('git', ['-C', dir, '-c', 'core.quotePath=false', ...a], { encoding: 'utf8', maxBuffer: 1 << 28 });
   // --text: a .gitattributes in the pull request can mark a file as binary, and git then lists no changed lines
-  const DIFF = ['--text', '--no-textconv', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', '-U0', '--no-color', '--no-renames', '--relative'];
+  const DIFF = ['--text', '--no-textconv', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', '-U0', '--inter-hunk-context=0', '--no-color', '--no-renames', '--relative'];
   let diff;
   if (ref === null) {
     diff = git('diff', '--cached', ...DIFF);
@@ -279,13 +325,7 @@ function changedLines(target, ref) {
     diff = git('diff', ...DIFF, base.stdout.trim(), '--');
     if (diff.status !== 0) return null;
   }
-  const out = new Map();
-  let file = null;
-  for (const line of diff.stdout.split('\n')) {
-    if (line.startsWith('+++ ')) { file = line.startsWith('+++ b/') ? line.slice(6).replace(/\t$/, '') : null; if (file) out.set(file, new Set()); continue; }
-    const m = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
-    if (m && file) for (let i = 0, n = m[2] === undefined ? 1 : +m[2]; i < n; i++) out.get(file).add(+m[1] + i);
-  }
+  const out = diffLines(diff.stdout);
   if (ref === null) return out; // an untracked file isn't in the commit
   // new files git doesn't track yet
   for (const f of git('ls-files', '-z', '--others', '--exclude-standard').stdout.split('\0').filter(Boolean)) out.set(f, null);
@@ -326,7 +366,7 @@ function applyFixes(target, files, findings, dryRun, requireReason, rulesOn, dif
   const untracks = new Set(rules.filter((r) => r.untracks).map((r) => r.id)); // a --rules rule can untrack too
   const tools = [...new Set(findings.filter((x) => untracks.has(x.id)).map((x) => x.untrack || x.file))]; // a folder ends in /
   if (tools.length && isDir) {
-    const ignore = join(root, '.gitignore'), linked = isLink(ignore), had = !linked && existsSync(ignore) ? readFileSync(ignore, 'utf8') : '';
+    const ignore = join(root, '.gitignore'), linked = isLink(ignore) || (existsSync(ignore) && !lstatSync(ignore).isFile()), had = !linked && existsSync(ignore) ? readFileSync(ignore, 'utf8') : '';
     // a name with a line break would add lines of its own to .gitignore ("a\n!*"): it is untracked, and left for a person
     const odd = tools.filter((t) => /[\r\n]/.test(t));
     if (odd.length) notes.push(`left ${odd.length} file name${odd.length === 1 ? '' : 's'} with a line break out of .gitignore: add ${odd.length === 1 ? 'it' : 'them'} yourself`);
@@ -337,7 +377,7 @@ function applyFixes(target, files, findings, dryRun, requireReason, rulesOn, dif
       if (!dryRun) spawnSync('git', ['-C', root, 'rm', '-r', '--cached', '-q', '--', t.replace(/\/$/, '')]);
     }
     const nl = had.includes('\r\n') ? '\r\n' : '\n';
-    if (add.length && linked) notes.push(`left .gitignore alone: it is a link, and --fix doesn't write through links. Add ${add.map((t) => '/' + t).join(', ')} to the file it points to yourself`);
+    if (add.length && linked) notes.push(`left .gitignore alone: ${isLink(ignore) ? 'it is a link, and --fix doesn\'t write through links' : 'it isn\'t a file'}. Add ${add.map((t) => '/' + t).join(', ')} ${isLink(ignore) ? 'to the file it points to ' : ''}yourself`);
     else if (add.length) {
       const next = had + (had && !had.endsWith('\n') ? nl : '') + `# AI tool, backup and .env files (tellsweep --fix)${nl}` + add.map((t) => '/' + t).join(nl) + nl;
       addDiff('.gitignore', had.replace(/\r\n/g, '\n'), next.replace(/\r\n/g, '\n'));
@@ -360,6 +400,11 @@ export function findConfig(from) {
 /* a file or folder the walk can't open (no permission, gone mid-run): one line naming it, then exit 2, so a build
    can tell "couldn't check" apart from "found problems" (exit 1) */
 function cannotRead(e) {
+  // a file no rule should take this long over (src/time-limit.mjs)
+  if (e?.code === 'TELLSWEEP_TOO_SLOW') {
+    complain(`tellsweep: ${e.message}, so the check stopped. ${e.file ? 'That file' : 'A file it read'} may be made to hold it up. If it's yours and harmless, skip it in .tellsweepignore.`);
+    process.exit(2);
+  }
   if (!e?.code || !e.syscall || !e.path) throw e;
   const why = { EACCES: 'permission denied', EPERM: 'permission denied', ENOENT: 'it went away during the run', ELOOP: 'too many links' }[e.code] ?? e.code;
   complain(`tellsweep: can't read ${e.path} (${why}). Fix its permissions, or skip it in .tellsweepignore.`);
@@ -369,6 +414,7 @@ function cannotRead(e) {
 // messages quote file names and settings from the code being checked
 function complain(s) { console.error(printable(s)); }
 
+const SHEET_LIMIT = 120_000; // milliseconds for a list made from every file at once
 const LEVEL = { P0: 0, P1: 1, P2: 2 };
 const SITE_IDS = new Set(Object.keys(SITE_RULES));
 const ANNOTATION = { P0: 'error', P1: 'warning', P2: 'notice' };
@@ -468,6 +514,7 @@ async function main() {
   // checkout could set failOn to none. A file named with --config is the caller's own choice
   if (configPath && !configFile && isLink(configPath)) { complain(`tellsweep: ${configPath} is a link, and tellsweep doesn't read settings through links. Replace it with the file, or name the file with --config`); process.exit(2); }
   if (configPath) {
+    if (!configFile && !lstatSync(configPath).isFile()) { complain(`tellsweep: ${configPath} isn't a file`); process.exit(2); } // a named pipe would be read forever
     try { config = readJson(configPath); } catch (e) {
       complain(`tellsweep: can't read ${configPath} (${e.code === 'ENOENT' ? 'no such file' : e.message})`); process.exit(2);
     }
@@ -568,9 +615,9 @@ async function main() {
   let piped = null;
   if (stdin) {
     // the same cap as a file on disk: a page or stylesheet over 2 MB, anything else over 1 MB, or --max-file-size
-    const path = stdinName.split('\\').join('/').replace(/^\.\//, ''), raw = readFileSync(0);
-    const cap = maxFileSize !== null ? Math.round(maxFileSize * (1 << 20)) : isSiteFile(path) ? SITE_MAX : CODE_MAX;
-    if (raw.length > cap) { complain(`tellsweep: standard input is ${(raw.length / (1 << 20)).toFixed(1)} MB, over the ${(cap / (1 << 20)).toFixed(1)} MB cap, so it was not checked. --max-file-size <MB> raises the cap.`); process.exit(2); }
+    const path = stdinName.split('\\').join('/').replace(/^\.\//, ''), cap = maxFileSize !== null ? Math.round(maxFileSize * (1 << 20)) : isSiteFile(path) ? SITE_MAX : CODE_MAX;
+    const raw = readStdin(cap);
+    if (raw === null) { complain(`tellsweep: standard input is over the ${(cap / (1 << 20)).toFixed(1)} MB cap, so it was not checked. --max-file-size <MB> raises the cap.`); process.exit(2); }
     piped = loadText(path, raw.toString('utf8'));
   }
   const filesOf = (t, staged) => {
@@ -602,7 +649,7 @@ async function main() {
     const rows = [];
     for (const t of stdin ? ['.'] : targets) try {
       const prefix = prefixOf(t);
-      for (const w of waivers(filesOf(t))) rows.push({
+      for (const w of within(SHEET_LIMIT, 'the waiver reader', null, () => waivers(filesOf(t)))) rows.push({
         file: prefix !== '.' && !stdin ? `${prefix}/${w.path}` : w.path, line: lineOf(w.file, w.at), scope: w.whole ? 'file' : 'line',
         rules: w.ids, reason: w.reason, owner: w.owner, expires: w.expires, status: isExpired(w) ? 'expired' : 'active',
       });
@@ -645,7 +692,7 @@ async function main() {
     const own = [{ files, findings }];
     const sheets = audit && format === 'json' ? { audit: {
       languages: languageNotes(own, ruleset), checklist: auditItems(own, ruleset),
-      ...(compliance && { compliance: auditItems(own, ruleset, COMPLIANCE) }), ...(readiness && { readiness: readinessItems(audited.at(-1)) }),
+      ...(compliance && { compliance: auditItems(own, ruleset, COMPLIANCE) }), ...(readiness && { readiness: within(SHEET_LIMIT, 'the readiness sheet', null, () => readinessItems(audited.at(-1))) }),
     } } : {};
     all.push({ target: label, prefix: prefixOf(t), files: files.length, findings, ...(fix ? { fixed } : {}), ...(diffs ? { diffs } : {}), ...(known ? { inBaseline: dropped } : {}), ...(stats ? { stats: ruleStats } : {}), ...sheets });
     if (writeBaseline) continue;
@@ -696,7 +743,7 @@ async function main() {
   if (audit && (format === 'text' || format === 'markdown')) {
     const sheets = [...auditSheet(audited, 8, ruleset)];
     if (compliance) sheets.push(...auditSheet(audited, 8, ruleset, { list: COMPLIANCE, title: COMPLIANCE_TITLE, footer: COMPLIANCE_FOOTER }));
-    if (readiness) sheets.push(...readinessSheet(audited));
+    if (readiness) try { sheets.push(...within(SHEET_LIMIT, 'the readiness sheet', null, () => readinessSheet(audited))); } catch (e) { cannotRead(e); }
     if (format === 'text') for (const line of sheets) print(line);
     else print(['', '```text', ...sheets.map((l) => l.replace(/```/g, "'''")), '```'].join('\n'));
   } else if (audit && format !== 'json' && !quiet) complain(`tellsweep: the audit checklist${compliance || readiness ? 's are' : ' is'} only printed with --format text, markdown or json; this ${format} report has the findings alone`);
