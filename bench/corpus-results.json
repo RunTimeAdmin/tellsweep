@@ -1,7 +1,7 @@
 {
- "tellsweep": "0.26.0",
- "files": 13985,
- "tellRules": 43,
+ "tellsweep": "0.40.0",
+ "files": 13900,
+ "tellRules": 48,
  "tells": [
   {
    "severity": "P2",
@@ -663,70 +663,63 @@
   }
  ],
  "siteTotals": {
-  "focus-removed": 17,
+  "focus-removed": 11,
   "caps-tracking": 13,
-  "low-contrast": 49,
+  "low-contrast": 44,
   "italic-word-heading": 1,
-  "input-no-label": 346,
-  "no-doctype": 8,
+  "input-no-label": 330,
+  "no-doctype": 3,
   "bad-dir": 3,
   "zoom-disabled": 2,
   "noindex-left-on": 3,
-  "no-lang": 24,
-  "no-viewport": 325,
+  "no-lang": 8,
+  "no-viewport": 318,
   "clickable-div": 3,
-  "no-title": 11,
-  "unnamed-control": 3,
-  "positive-tabindex": 3,
-  "img-no-alt": 893,
-  "duplicate-id": 5,
-  "oops-error": 9,
   "sticky-hover": 8,
   "tiny-text": 4,
   "tight-line-height": 6,
-  "pure-black-white": 55,
-  "font-display": 8,
-  "font-not-woff2": 5,
+  "pure-black-white": 39,
+  "font-display": 7,
+  "font-not-woff2": 4,
   "vw-width": 4,
   "vh-height": 6,
-  "straight-quotes": 174,
-  "link-as-button": 340,
-  "charset-missing": 26,
-  "no-description": 338,
-  "no-canonical": 339,
-  "no-og-image": 339,
-  "h1-count": 29,
-  "img-no-size": 919,
-  "broken-idref": 20,
-  "heading-skip": 312,
-  "title-length": 97,
-  "new-tab-unannounced": 299,
+  "straight-quotes": 126,
+  "link-as-button": 281,
+  "charset-missing": 11,
+  "no-description": 317,
+  "no-canonical": 317,
+  "no-og-image": 318,
+  "h1-count": 20,
+  "img-no-size": 912,
+  "broken-idref": 18,
+  "heading-skip": 306,
+  "title-length": 83,
+  "new-tab-unannounced": 298,
   "accesskey": 2,
   "too-many-families": 3,
-  "vague-button": 2,
-  "template-punctuation": 1,
-  "three-dot-ellipsis": 6,
   "section-no-heading": 522,
   "iframe-no-title": 2,
   "list-markup": 5,
   "transition-all": 5,
   "few-weights": 5,
+  "no-title": 4,
   "long-dash": 9191,
-  "duplicate-title": 163,
-  "mixed-content": 3,
+  "duplicate-title": 154,
+  "mixed-content": 1,
   "hidden-until-js": 3,
   "svg-no-label": 4,
   "button-no-type": 1,
+  "oops-error": 2,
   "single-typeface": 4,
+  "img-no-alt": 887,
   "tight-headline-tracking": 2,
-  "filler-copy": 4,
+  "filler-copy": 2,
+  "unnamed-control": 1,
   "layout-animation": 1,
   "scale-from-zero": 2,
   "text-justify": 1,
-  "generic-image-name": 2,
-  "fake-disabled": 1,
-  "underline-element": 1,
   "unlabelled-navs": 4,
+  "three-dot-ellipsis": 5,
   "tabindex-removed": 1,
   "filler-words": 1,
   "meta-refresh": 2,
@@ -736,9 +729,9 @@
   {
    "name": "django",
    "ref": "3.2",
-   "files": 3777,
+   "files": 3708,
    "tells": 4,
-   "site": 380,
+   "site": 221,
    "optIn": 2
   },
   {
@@ -770,7 +763,7 @@
    "ref": "v2.6.14",
    "files": 536,
    "tells": 1,
-   "site": 144,
+   "site": 131,
    "optIn": 0
   },
   {
@@ -800,7 +793,7 @@
   {
    "name": "laravel",
    "ref": "v8.40.0",
-   "files": 1694,
+   "files": 1684,
    "tells": 0,
    "site": 4,
    "optIn": 3
@@ -808,9 +801,9 @@
   {
    "name": "rails",
    "ref": "v6.1.4",
-   "files": 3772,
+   "files": 3767,
    "tells": 10,
-   "site": 81,
+   "site": 30,
    "optIn": 0
   },
   {
@@ -866,7 +859,7 @@
    "ref": "v1.5.9",
    "files": 302,
    "tells": 2,
-   "site": 9,
+   "site": 7,
    "optIn": 0
   },
   {
@@ -896,9 +889,9 @@
   {
    "name": "bootstrap",
    "ref": "v4.6.0",
-   "files": 384,
+   "files": 383,
    "tells": 13,
-   "site": 567,
+   "site": 443,
    "optIn": 0
   }
  ],
@@ -1266,7 +1259,7 @@
   {
    "name": "nodebb",
    "ref": "v1.18.0",
-   "files": 4492,
+   "files": 4466,
    "optIn": 1
   },
   {
@@ -1314,7 +1307,7 @@
   {
    "name": "babybuddy",
    "ref": "v1.9.0",
-   "files": 501,
+   "files": 359,
    "optIn": 0
   },
   {
@@ -1332,13 +1325,13 @@
   {
    "name": "monica",
    "ref": "v3.0.0",
-   "files": 1852,
+   "files": 1780,
    "optIn": 1
   },
   {
    "name": "firefly-iii",
    "ref": "5.5.0",
-   "files": 2068,
+   "files": 2067,
    "optIn": 4
   }
  ]

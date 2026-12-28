@@ -10,6 +10,10 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- The benchmark numbers in the README and docs are from 0.40.0. The headline counts held: 167 of the AI-built repos have a
+  tell (of 199, since one has gone offline), and 94 findings on human code, none of them P0.
+- `node bench/ai-sample.mjs --release 0.40.0` measures that release from npm, so anyone can repeat a published count. It
+  also prints the launch and security counts, names the repos it couldn't fetch, and stops if a scan fails.
 - The README is shorter and written for people using tellsweep: how to run it, what it catches and how to add it to CI.
   The list of tools to pair it with is now in docs/usage.md.
 

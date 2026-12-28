@@ -151,7 +151,7 @@ other agent, copy [the rewrite skill](skills/tellsweep-rewrite/SKILL.md) into it
 
 ## Good to know
 
-- Findings are pattern matches you can check, not a score for how likely it is that AI wrote something. Over 13,985
+- Findings are pattern matches you can check, not a score for how likely it is that AI wrote something. Over 13,900
   files from 21 projects released before 2022, the repo and prose rules reported 94 findings, none of them P0
   ([docs/evidence.md](docs/evidence.md)).
 - The wording rules read English only. Keys, settings, imports, security and the HTML and CSS checks work in any

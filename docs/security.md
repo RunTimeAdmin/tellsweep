@@ -67,28 +67,34 @@ The preset also runs the rest of the `secrets`, `mcp` and `agent` categories.
 
 ## How often AI-built apps trip these
 
-Run over the 200 repositories in [the AI sample](ai-sample.md), the 17 rules added in 0.16.0 fire in 74 (P1 findings in 6). Counted before any
-fix, as findings and the number of repositories they are in:
+Run over the 199 repositories still online in [the AI sample](ai-sample.md) (tellsweep 0.40.0, December 2026), the 31 app
+security rules fire in 73, with P1 findings in 12. As findings and the number of repositories they are in (the
+other nine rules found nothing):
 
 | Rule | Findings | Repositories |
 |---|---|---|
 | `cors-wildcard` | 108 | 34 |
 | `no-security-headers` | 33 | 33 |
-| `unsanitized-html` | 15 | 9 |
-| `secret-in-log` | 13 | 8 |
+| `unsanitized-html` | 14 | 8 |
 | `env-not-ignored` | 7 | 6 |
-| `public-bucket` | 10 | 6 |
-| `tls-verify-off` | 7 | 4 |
-| `stack-trace-response` | 10 | 3 |
-| `insecure-cookie` | 4 | 3 |
+| `supabase-definer-exposed` | 9 | 5 |
+| `public-bucket` | 9 | 5 |
+| `secret-in-log` | 6 | 5 |
 | `supabase-no-rls` | 84 | 3 |
-| `weak-password-hash` | 9 | 2 |
+| `role-from-request` | 15 | 3 |
+| `stack-trace-response` | 10 | 3 |
+| `supabase-user-edits-billing` | 6 | 3 |
+| `insecure-cookie` | 4 | 3 |
+| `tls-verify-off` | 4 | 3 |
 | `debug-mode-on` | 2 | 2 |
-| `upload-no-limit` | 2 | 2 |
 | `sql-string-built` | 4 | 1 |
+| `weak-password-hash` | 3 | 1 |
+| `supabase-open-write-policy` | 3 | 1 |
+| `upload-no-limit` | 1 | 1 |
 | `open-database-rules` | 1 | 1 |
-| `jwt-no-expiry` | 1 | 1 |
 | `webhook-unverified` | 1 | 1 |
+| `client-price-trusted` | 1 | 1 |
+| `login-no-rate-limit` | 1 | 1 |
 
 Most `cors-wildcard` findings are the `corsHeaders` object from Supabase's Edge Function template. With sign-in by an
 `Authorization` header rather than a cookie that is a smaller risk than it sounds, so it stays P2: lock it down when
