@@ -290,3 +290,15 @@ release, or diff its output in review to see which waivers a pull request adds.
 
 Each finding has a file, a line and a snippet. The checks are pattern matches, so read the snippet before you
 change anything: "the door is unlocked" in a bar's opening hours is not marketing copy.
+
+## Tools to run next to it
+
+tellsweep reads files as they are now and sends nothing anywhere. It doesn't do these, so pair it with a tool that
+does: secrets in git history (Gitleaks, TruffleHog), vulnerable dependencies (OSV-Scanner, `npm audit`), code
+security (Semgrep, CodeQL), testing a running app the way an attacker would (Strix), live security headers and TLS (MDN Observatory, SSL Labs), rendered-page checks
+(Lighthouse, axe), unused files and dependencies (Knip), copy-pasted code (jscpd), a full audit of agent hooks,
+skills and MCP tool descriptions (agent-config-audit, Snyk Agent Scan), and AI trailers or bot authors in commit
+history (AI Commit Check to report them, Git Repo Cleaner to rewrite them).
+
+For grammar, spelling and wordy phrasing in the same docs and comments, run [Harper](https://github.com/Automattic/harper)
+next to it: tellsweep finds the tells, Harper fixes the grammar.
