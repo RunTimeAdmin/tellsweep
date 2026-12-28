@@ -128,7 +128,7 @@ test('release notes come from the version\'s CHANGELOG section', () => {
   assert.equal(notesFor(log, '2.0.0'), null);
 });
 
-// From the outside review of 0.23.0: each test below failed on 0.23.0.
+// Fixed in 0.24.0: each test below failed on 0.23.0.
 
 test('an ignore pattern built to backtrack finishes at once, and matches as before', async () => {
   const { ignoreMatcher } = await import('../src/config.mjs');
@@ -264,7 +264,7 @@ test('options match whole names, and -- ends them', () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-test('smaller fixes from the 0.23.0 review', async () => {
+test('smaller fixes in 0.24.0', async () => {
   const ids = (path, text) => lintFiles([{ path, text }], { rules: fileRules }).map((f) => f.id);
   // a multi-stage build copies its builder's output, not the build context
   assert.deepEqual(ids('Dockerfile', 'FROM node AS build\nRUN npm run build\nFROM nginx\nCOPY --from=build . /usr/share/nginx/html\n'), []);
@@ -283,7 +283,7 @@ test('smaller fixes from the 0.23.0 review', async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-// From the outside review of 0.34.0: each test below failed on 0.34.0.
+// Fixed after 0.34.0: each test below failed on 0.34.0.
 
 test('crafted lines that used to hang a rule finish at once, and mean what they meant', async () => {
   const { listGap, dropWordLists } = await import('../src/text.mjs');

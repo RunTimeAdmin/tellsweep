@@ -153,19 +153,3 @@ in CVE-2025-53773 wrote). 30 of 180 repositories with a `.cursor/cli.json` allow
 writes (`execute_sql` and `apply_migration` lead), as do 10 of 180 with an `autoApprove` list, and 122 of 199
 `.gemini/settings.json` files that mention `trust` set it to true. A check for MCP servers reached over plain
 `http://` was dropped: every one of 232 sampled remote URLs that used it pointed at localhost or a LAN address.
-
-## Checked and left out
-
-Ideas that were tested against real repositories and didn't make the bar (they must catch real AI repos and stay
-silent on human code), so they aren't rules. New evidence is welcome in an issue.
-
-| Idea | Why it isn't a rule |
-|---|---|
-| A remote MCP server over plain `http://` | Of 232 remote MCP URLs sampled in December 2026, every `http://` one was localhost or a LAN address, which is normal for a local server |
-| A separate rule for keys in agent settings | `secret-in-code` already reads `.claude/settings.json`, `.codex/config.toml`, `.cursor/` and other agent files and reports a live-looking key there as P0 |
-| `package.json` scripts that start an agent with prompts off (`claude --dangerously-skip-permissions`) | 125 repositories do it, but someone has to run the script on purpose, and many run the agent inside a container, which is the setup Anthropic recommends for that flag. `agent-permission-bypass` covers the settings files that apply silently |
-| Windsurf and Cline permission settings | Both keep auto-run and auto-approve in the user's own settings or the extension's storage, not in the repository: 1 of 100 sampled workspace settings files touched Windsurf's. Their MCP `alwaysAllow` lists are covered by `mcp-auto-approve` |
-| `.continue/.env` | Code search found only templates (`.env.example`). A real one with a key in it is caught by `committed-env-file` and `secret-in-code` |
-| `.opencode/package.json` and its lock file | OpenCode uses it to declare plugin dependencies, and projects that ship OpenCode plugins commit it on purpose (about 660 repositories). `node_modules` is never read |
-| Jupyter AI's `.chat` files as tool state | Other tools use the `.chat` extension too. `secret-in-code` still reads them for keys |
-| Harper's style and wordiness checks (hedging, boring words, redundant phrases) | Every phrase and style linter in [Harper](https://github.com/Automattic/harper) (commit 362b99c, Apache-2.0) was read in December 2026; none is aimed at generated prose. The closest were tested on the 21 human releases and the 200-repo AI sample: `I would argue that`, `, so to speak`, `more optimal`, `sufficient enough` and `very unique` appear in no AI repo, `to a certain degree` in 1, and `and also`, `all of the` and `interesting` are used more often in the human releases (13, 11 and 10 of 21) than in the AI repos (29, 36 and 35 of 200). Harper is a grammar checker; run it beside tellsweep instead |

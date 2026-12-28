@@ -208,7 +208,7 @@ test('--fix --diff shows the change; with --dry-run nothing is written', { skip:
   assert.equal(run(dir, '--diff').status, 2, '--diff without --fix is a usage mistake');
 });
 
-// the 0.31.0 outside review: --rules file discovery, a value-taking option with nothing after it, the audit sheet in
+// fixed in 0.32.0: --rules file discovery, a value-taking option with nothing after it, the audit sheet in
 // Markdown, and rules that are off not being run
 test('--rules: a team rule reads file types and dotfiles no built-in rule reads', () => {
   const rules = folder({ 'proto.mjs': `export default { id: 'proto-todo', severity: 'P2', what: 'A TODO in a .proto or .teamrc file.', fix: 'Do it.', files: /(?:\\.proto|\\.teamrc)$/, dotfiles: true, check(file) { const at = file.text.indexOf('TODO'); return at < 0 ? [] : [{ at, snippet: 'TODO' }]; } };\n` });

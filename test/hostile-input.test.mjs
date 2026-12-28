@@ -1,4 +1,4 @@
-// The 0.39.0 security review: diff headers faked in a pull request, files made to be slow, named pipes, standard input
+// Hostile input, fixed in 0.40.0: diff headers faked in a pull request, files made to be slow, named pipes, standard input
 // with no end, and SARIF paths.
 // tellsweep-ok-file chat-signoff: the tests feed these examples to the CLI
 import { test } from 'node:test';
