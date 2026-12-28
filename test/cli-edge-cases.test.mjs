@@ -1,4 +1,4 @@
-// The 0.38.0 review: --fix on mixed line ends, one baseline count for overlapping folders, init inside a monorepo,
+// Edge cases fixed in 0.39.0: --fix on mixed line ends, one baseline count for overlapping folders, init inside a monorepo,
 // linked folders, waivers in strings and code samples, and what the comment scanner takes for a comment.
 // tellsweep-ok-file chat-preamble chat-signoff secret-in-code: the tests feed these examples to the CLI
 import { test } from 'node:test';

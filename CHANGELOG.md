@@ -15,7 +15,7 @@ release's (scripts/sync-version.mjs).
 
 ## [0.40.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.40.0) - 2026-12-25
 
-Security fixes, from an outside review of 0.39.0. If `--changed`, `changed-only: true` or `--staged` gates code you didn't
+Security fixes. If `--changed`, `changed-only: true` or `--staged` gates code you didn't
 write, upgrade.
 
 - `--changed` and `--staged` could be made to report nothing. An added line such as `++ b/app.js` in one file read as a
@@ -307,7 +307,7 @@ write, upgrade.
 
 ## [0.24.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.24.0) - 2026-12-15
 
-Fixes from an outside security review of 0.23.0. Each has a test in test/hardening.test.mjs.
+Security fixes. Each has a test in test/hardening.test.mjs.
 
 - Ignore patterns (.tellsweepignore, the config's `ignore` and `overrides`, .gitignore for env-not-ignored) are
   matched without regular expressions, so a pattern such as a dozen `**/` in a row can't stall a run.
@@ -351,7 +351,7 @@ Ways to review what tellsweep found, and what it changed:
 
 ## [0.22.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.22.0) - 2026-12-14
 
-Fixes from an outside security review of 0.21.0:
+Security fixes:
 
 - `--fix` no longer writes through a `.gitignore` that is a symbolic link. A repository could commit `.gitignore` as
   a link to a file outside itself, and `--fix` appended its ignore lines to that file. It now leaves the link alone

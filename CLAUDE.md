@@ -47,7 +47,7 @@ Fill in `.github/pull_request_template.md`. Adding a rule has its own steps in `
   reading is a command that doesn't read as documentation. Add readings; don't remove them, so findings only grow.
 - `src/time-limit.mjs` stops a rule that spends 10 seconds on one file, and the run exits 2. It is a backstop: a pattern
   that starts over at every character (`[^{}]*\{`, `<!--[\s\S]*?-->`, `\s*` next to `[ \t]*`) still needs rewriting, as
-  `parts()` in `src/site.mjs` does. `test/review-039.test.mjs` times the worst ones.
+  `parts()` in `src/site.mjs` does. `test/hostile-input.test.mjs` times the worst ones.
 - Presets without the site rules still read `.html` and `.css` for file rules that are on (`secret-in-code`,
   `bidi-control-in-code`, `--rules` rules).
 - Don't rename a rule id or a `--json` report field. If you must, follow `docs/stability.md`: old ids go in
