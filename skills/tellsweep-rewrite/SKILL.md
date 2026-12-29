@@ -42,8 +42,10 @@ Rewrite these (wording, nothing else changes):
 | Comment wording | `hedging-comment`, `change-label-comment`, `section-label-comment`, `emdash-comment` |
 | Site copy | `slop-copy`, `long-dash`, `filler-words`, `straight-quotes` |
 
-For the chat leftovers, `npx tellsweep --fix <the same files>` deletes most of them without a model. Run it first
-and rewrite only what it leaves.
+For the chat leftovers, tellsweep deletes most of them without a model. `--fix` asks before it writes and can't ask you,
+so look first: `npx tellsweep --fix --dry-run --diff <the same files>`. Read each deleted line. When they are all
+leftovers, run `npx tellsweep --fix --yes <the same files>`, then rewrite only what it leaves. When one isn't, skip
+`--fix` and delete the rest by hand.
 
 Report these, don't reword them:
 

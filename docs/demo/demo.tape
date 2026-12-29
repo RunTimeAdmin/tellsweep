@@ -17,6 +17,6 @@ Hide
 Type "clear"
 Enter
 Show
-Type "npx tellsweep . --fix | head -17"
+Type "npx tellsweep . --fix --yes | head -17"
 Enter
 Sleep 6.5s

@@ -42,7 +42,7 @@ test('--fix with a baseline counts a finding in two overlapping folders the way 
   const kept = (...extra) => JSON.parse(runIn(dir, '.', 'sub', '--no-config', '--baseline', base, '--json', ...extra).stdout).map((t) => t.findings.filter((f) => f.file.endsWith('kept.md')).length);
   const plain = kept();
   assert.deepEqual(plain, [0, 1], 'the baseline recorded it once, for one of the two');
-  assert.deepEqual(kept('--fix'), plain);
+  assert.deepEqual(kept('--fix', '--yes'), plain);
   assert.ok(!readFileSync(join(dir, 'sub/debris.md'), 'utf8').includes('hope'));
 });
 

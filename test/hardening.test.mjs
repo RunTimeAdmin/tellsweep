@@ -37,7 +37,7 @@ test('--fix does not append to a .gitignore that links outside the repository', 
   try {
     symlinkSync(target, join(dir, '.gitignore'));
     git(dir, 'init', '-q', '-b', 'main'); git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'start');
-    const r = run(dir, '--fix', '--no-config');
+    const r = run(dir, '--fix', '--yes', '--no-config');
     assert.equal(readFileSync(target, 'utf8'), 'OUTSIDE-ORIGINAL\n');
     assert.match(r.stdout, /left \.gitignore alone: it is a link/);
     assert.match(r.stdout, /untracked \.env\.local/); // the untracking itself still happens
@@ -188,7 +188,7 @@ test('--fix on a file named on the command line does not write through a link', 
   writeFileSync(victim, 'Certainly! Here is the thing\nreal content\n');
   const dir = folder({});
   symlinkSync(victim, join(dir, 'link.md'));
-  const r = run(join(dir, 'link.md'), '--no-config', '--fix');
+  const r = run(join(dir, 'link.md'), '--no-config', '--fix', '--yes');
   assert.match(r.stdout, /left link\.md alone/);
   assert.equal(readFileSync(victim, 'utf8'), 'Certainly! Here is the thing\nreal content\n');
   rmSync(dir, { recursive: true, force: true }); rmSync(outside, { recursive: true, force: true });
@@ -241,7 +241,7 @@ test('--changed reads names that are not ASCII and diffs without a/ b/ prefixes,
 test('--fix leaves a file name with a line break out of .gitignore', { skip: !hasGit || process.platform === 'win32' }, () => {
   const dir = folder({ 'a\n!*\nnotes.bak': 'x\n' });
   git(dir, 'init', '-q', '-b', 'main'); git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'start');
-  const r = run(dir, '--no-config', '--fix');
+  const r = run(dir, '--no-config', '--fix', '--yes');
   assert.match(r.stdout, /line break/);
   assert.ok(!existsSync(join(dir, '.gitignore')) || !readFileSync(join(dir, '.gitignore'), 'utf8').includes('!*'));
   rmSync(dir, { recursive: true, force: true });

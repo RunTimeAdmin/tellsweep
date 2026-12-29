@@ -59,7 +59,14 @@ The test suite checks every field tellsweep prints against the schema, in plain,
 ## Exit codes
 
 `0` nothing at or above `--fail-on` (and no more than `--max-warnings` below it), `1` there is, `2` tellsweep could
-not finish: a bad flag, a config it can't read, a target that isn't there, a file made to hold a rule up. These do not change.
+not finish: a bad flag, a config it can't read, a target that isn't there, a file made to hold a rule up, a `--fix`
+with nobody to ask. These do not change.
+
+## What `--fix` may write
+
+`--fix` changes nothing on its own say-so. A person answers yes after seeing every change, or a script passes `--yes`.
+A release may change what counts as debris, and says so in the CHANGELOG. It won't bring back a `--fix` that writes
+without one of the two.
 
 ## Fingerprints
 

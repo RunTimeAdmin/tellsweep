@@ -41,13 +41,14 @@ It lists what it found, with the file, the line and how to fix it:
 What you'll use next:
 
 ```
-npx tellsweep --fix --dry-run --diff   # show what --fix would remove, change nothing
-npx tellsweep --fix                    # remove the debris
+npx tellsweep --fix                    # show the debris it would remove, then ask before removing it
+npx tellsweep --fix --dry-run --diff   # only show it
 npx tellsweep init                     # write a config file and a GitHub Actions workflow, then check
 npx tellsweep --explain emoji-log      # what one rule catches and how to fix it
 ```
 
 `--fix` removes only debris, such as chat preambles and committed tool files. It never rewrites your copy or design.
+In a script or CI there's nobody to ask, so it changes nothing unless you add `--yes`.
 Every option is in [docs/usage.md](docs/usage.md).
 
 Useful? A ⭐ on GitHub helps other people find it.

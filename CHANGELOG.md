@@ -10,6 +10,10 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- `--fix` shows every change it would make and asks before it makes any, `.gitignore` lines and untracked files included.
+  **This changes scripts:** with nobody to ask (CI, a hook, a pipe) `--fix` now makes no change and exits 2 when there is
+  something to fix. Add `--yes` to make the changes without asking, as before.
+- `--fix` leaves a file alone when it was edited while the question waited.
 - `--fix` deletes a chat opener only when it announces what follows ("Sure! Here is the README:"). A line such as "Sure, I
   will walk you through it" is still reported, and left for you. It used to be deleted.
 - `--fix` cuts ChatGPT citation markers only from documents and HTML, never from code, JSON, YAML or a page's scripts. It
