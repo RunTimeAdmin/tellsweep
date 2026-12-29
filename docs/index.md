@@ -46,5 +46,6 @@ and prose rules report 94 findings, none must-fix. 61 are real mistakes a person
 - [Every rule](rules.md) and [what each one catches](what-it-catches.md)
 - [App security preset](security.md), [audit sheet](audit.md) and [launch checks](launch.md)
 - [Agent skill benchmark](agent-benchmark.md) and [evidence](evidence.md)
+- [How often a finding is right](accuracy.md)
 - [Source, issues and releases on GitHub](https://github.com/RunTimeAdmin/tellsweep)
 - [npm package](https://www.npmjs.com/package/tellsweep)

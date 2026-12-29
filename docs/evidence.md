@@ -111,7 +111,8 @@ Pull requests that add releases to `bench/corpus.json` are welcome.
 Then the other direction: does a tell show up in AI-built code at all? `bench/ai-sample.mjs` runs every rule over
 200 public repos with an AI-builder marker committed (a root `CLAUDE.md` or `AGENTS.md`, `.cursorrules`, Lovable,
 Bolt and the like), pinned to a commit each. One has gone offline. 167 of the other 199 trip at least one tell rule (tellsweep 0.40.0);
-9 of the 21 human releases do. [docs/ai-sample.md](ai-sample.md) has the rate for every rule on both sides, with the site rules split into
+9 of the 21 human releases do. Of 50 findings drawn at random and read by Claude, an AI model, 41 were right ([docs/accuracy.md](accuracy.md)).
+[docs/ai-sample.md](ai-sample.md) has the rate for every rule on both sides, with the site rules split into
 look and copy signals (`decorative-pulse`, `glow-shadow`, `left-accent-card`: common on AI-built sites, absent from
 the human ones) and accessibility and search checks (common on both, as they should be). It also names the look
 rules that don't separate the two at all.
