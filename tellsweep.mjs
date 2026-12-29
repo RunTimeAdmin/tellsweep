@@ -348,6 +348,10 @@ function indexReader(target, changed) {
   };
 }
 
+/* a path as a .gitignore line that matches that path and nothing else: [ ] * ? and \ mean something in a pattern, so
+   /app/[id]/page.tsx.bak on its own would match app/i/ and app/d/, and never the file it names */
+const ignoreLine = (path) => '/' + path.replace(/[\\*?[\]]/g, '\\$&');
+
 /* --fix: write the cleaned files and untrack committed tool files. Returns lines for the report.
    diffs, when given (--diff), gains { file, diff, truncated } for each file changed, .gitignore included; file is
    the path as seen from where tellsweep runs (prefix, then the path inside the target). */
@@ -370,16 +374,17 @@ function applyFixes(target, files, findings, dryRun, requireReason, rulesOn, dif
     // a name with a line break would add lines of its own to .gitignore ("a\n!*"): it is untracked, and left for a person
     const odd = tools.filter((t) => /[\r\n]/.test(t));
     if (odd.length) notes.push(`left ${odd.length} file name${odd.length === 1 ? '' : 's'} with a line break out of .gitignore: add ${odd.length === 1 ? 'it' : 'them'} yourself`);
-    const add = tools.filter((t) => !odd.includes(t) && !had.split(/\r?\n/).includes(t) && !had.split(/\r?\n/).includes('/' + t));
+    const lines = had.split(/\r?\n/), add = tools.filter((t) => !odd.includes(t) && !lines.includes(ignoreLine(t).slice(1)) && !lines.includes(ignoreLine(t)));
     for (const t of tools) {
       const env = findings.some((x) => x.file === t && x.id === 'committed-env-file');
       notes.push(`${dryRun ? 'would untrack' : 'untracked'} ${t} (the file stays on disk${env ? '; rotate any secret in it, git history still has it' : ''})`);
-      if (!dryRun) spawnSync('git', ['-C', root, 'rm', '-r', '--cached', '-q', '--', t.replace(/\/$/, '')]);
+      // --literal-pathspecs: a committed file can be named ":!x.bak", which git rm reads as "everything but x.bak"
+      if (!dryRun) spawnSync('git', ['--literal-pathspecs', '-C', root, 'rm', '-r', '--cached', '-q', '--', t.replace(/\/$/, '')]);
     }
     const nl = had.includes('\r\n') ? '\r\n' : '\n';
-    if (add.length && linked) notes.push(`left .gitignore alone: ${isLink(ignore) ? 'it is a link, and --fix doesn\'t write through links' : 'it isn\'t a file'}. Add ${add.map((t) => '/' + t).join(', ')} ${isLink(ignore) ? 'to the file it points to ' : ''}yourself`);
+    if (add.length && linked) notes.push(`left .gitignore alone: ${isLink(ignore) ? 'it is a link, and --fix doesn\'t write through links' : 'it isn\'t a file'}. Add ${add.map(ignoreLine).join(', ')} ${isLink(ignore) ? 'to the file it points to ' : ''}yourself`);
     else if (add.length) {
-      const next = had + (had && !had.endsWith('\n') ? nl : '') + `# AI tool, backup and .env files (tellsweep --fix)${nl}` + add.map((t) => '/' + t).join(nl) + nl;
+      const next = had + (had && !had.endsWith('\n') ? nl : '') + `# AI tool, backup and .env files (tellsweep --fix)${nl}` + add.map(ignoreLine).join(nl) + nl;
       addDiff('.gitignore', had.replace(/\r\n/g, '\n'), next.replace(/\r\n/g, '\n'));
       if (!dryRun) writeFileSync(ignore, next);
     }

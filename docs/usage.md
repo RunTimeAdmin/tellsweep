@@ -8,7 +8,7 @@ Every option, CI setup, shared settings, your own rules and waivers. The [README
 
 | Option | What it does |
 |---|---|
-| `--fix` | Removes debris: chat preambles and sign-off lines, ChatGPT citation markers, comments written to the chat, box-drawing banners (the section name stays). Committed AI-tool, backup (`.bak`, `.orig`) and `.env` files are untracked and added to `.gitignore`, never deleted. Copy and design are never touched. A `.gitignore` that is a symbolic link is left alone, since writing through it would change a file outside the repository |
+| `--fix` | Removes debris: chat preambles and sign-off lines, ChatGPT citation markers, comments written to the chat, box-drawing banners (the section name stays). Committed AI-tool, backup (`.bak`, `.orig`) and `.env` files are untracked and added to `.gitignore`, never deleted. Copy and design are never touched. A chat opener goes only when it announces what follows (`Sure! Here is...`), and a citation marker only in documents and HTML pages: the rest are reported and left for you. A `.gitignore` that is a symbolic link is left alone, since writing through it would change a file outside the repository |
 | `--dry-run` | With `--fix`: say what would change, change nothing |
 | `--diff` | With `--fix`: also show each change as a unified diff (`--- a/`, `+++ b/`, `@@` hunks), before the report, `.gitignore` lines included. `--fix --dry-run --diff` shows the patch and writes nothing. A file's diff stops at 200 lines and says so. With `--format json` each target gets `diffs: [{ file, diff, truncated }]` |
 | `--fail-on P0\|P1\|P2\|none` | Exit 1 on a finding at this level or worse. Default `P0`; `P1` with `--preset security` and `tellsweep audit` |

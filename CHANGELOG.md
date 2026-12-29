@@ -10,6 +10,14 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- `--fix` deletes a chat opener only when it announces what follows ("Sure! Here is the README:"). A line such as "Sure, I
+  will walk you through it" is still reported, and left for you. It used to be deleted.
+- `--fix` cuts ChatGPT citation markers only from documents and HTML, never from code, JSON, YAML or a page's scripts. It
+  used to turn `url.includes('?utm_source=chatgpt.com')` into `url.includes('')`, which is always true.
+- `--fix` untracks only the file it names. A committed file with a name git reads as a pattern (`:!x.bak`) used to
+  untrack the whole project.
+- `--fix` escapes `[`, `]`, `*` and `?` in the lines it adds to `.gitignore`, so a backup in a Next.js folder such as
+  `app/[id]/` stays ignored.
 - New page, [docs/accuracy.md](docs/accuracy.md): 50 findings drawn at random from the AI-built repos and read by Claude.
   41 were right and 9 were false alarms. `node bench/ai-sample.mjs --release 0.40.0 --draw 50` repeats the draw.
 - The benchmark numbers in the README and docs are from 0.40.0. The headline counts held: 167 of the AI-built repos have a
