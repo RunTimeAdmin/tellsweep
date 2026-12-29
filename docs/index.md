@@ -28,7 +28,7 @@ npx tellsweep
 
 ## Does it cry wolf?
 
-Over 13,985 files from 21 projects released before 2022 (Django, Rails, Laravel, OkHttp, Phoenix and more), the repo
+Over 13,900 files from 21 projects released before 2022 (Django, Rails, Laravel, OkHttp, Phoenix and more), the repo
 and prose rules report 94 findings, none must-fix. 61 are real mistakes a person made. Every false alarm is listed in
 [precision.md](precision.md), and CI fails if any rule fires more often.
 

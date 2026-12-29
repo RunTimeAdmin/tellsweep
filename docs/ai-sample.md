@@ -11,13 +11,22 @@ root `CLAUDE.md` or `AGENTS.md`, `.cursorrules`, `.windsurfrules`, `.github/copi
 `IMPLEMENTATION_SUMMARY.md`, a `.bolt` folder or `lovable-tagger`. Repos over 60 MB were left out. Every head commit
 is from 2024 or later. The human side is the 21 releases from before 2022 in `bench/corpus.json`.
 
-Last run: December 2026, tellsweep 0.26.0 with the changes for the next release (`bench/ai-sample-results.json` records the version). `prose-ai-phrases`
-fires in fewer repos than at 0.9.0 (25, down from 35) because "harness" was taken off its list: it was nearly all of
-those hits, and the word is ordinary in test and agent code. Since 0.21.0 the tell count hasn't moved; the Tailwind class rules added in 0.25.0 raised
-`transition-all` (38 to 92 repos), `decorative-pulse` (49 to 64) and `hover-scale` (31 to 49), and `few-weights`
-fell from 40 to 22. The one `bidi-control-in-code` hit is a Go test that puts a right-to-left override in a user
-name on purpose, written as the character rather than as `\u202E`: deliberate, and the rule's fix (write it as an
-escape) still applies.
+Last run: December 28, 2026, on tellsweep 0.40.0 as npm serves it. 199 of the 200 repos are counted: `erxes/erxes-next`
+has since been deleted or made private. `bench/ai-sample-results.json` has the counts.
+
+The run before it was on 0.26.0. What changed between them, on the same 199 repos:
+
+- Repos with at least one tell: 166 on 0.26.0, 167 on 0.40.0.
+- `secret-in-code` went from 3 repos to 6. It learned Google AI (Gemini) keys in 0.31.0, and the three new repos each
+  have one in the source.
+- `ascii-banner-comment` (46 repos), `swallowed-promise` (9), `agents-md-unread` (7), `numbered-eyebrow` (5) and
+  `scroll-cue` (3) are new rules.
+- `prose-ai-phrases` went from 24 to 26, `stand-in-comment` from 28 to 29, and `placeholder-value`,
+  `py-undeclared-import`, `local-path-leak` and `title-case-heading` each lost one. Three of
+  those four were in copied-in code (a `vendor/` folder), which is no longer read.
+
+The one `bidi-control-in-code` hit is a Go test that puts a right-to-left override in a user name on purpose, written as
+the character rather than as `\u202E`: deliberate, and the rule's fix (write it as an escape) still applies.
 
 ## Read these numbers with care
 
@@ -33,44 +42,48 @@ escape) still applies.
 
 ## Tell rules
 
-167 of the 200 AI-built repos (84%) have at least one tell finding. 9 of the 21 human releases do.
+167 of the 199 AI-built repos (84%) have at least one tell finding. 9 of the 21 human releases do.
 
-| Rule | Level | AI-built (of 200) | Human (of 21) |
+| Rule | Level | AI-built (of 199) | Human (of 21) |
 |---|---|---|---|
 | `md-emoji-heading` | P2 | 86 (43%) | 1 |
 | `emdash-prose` | P2 | 65 (33%) | 2 |
 | `bold-label-list` | P2 | 62 (31%) | 1 |
-| `emoji-log` | P1 | 55 (28%) | 0 |
+| `emoji-log` | P1 | 54 (27%) | 0 |
 | `emdash-comment` | P2 | 49 (25%) | 0 |
-| `phantom-import` | P1 | 43 (22%) | 1 |
+| `ascii-banner-comment` | P2 | 46 (23%) | 0 |
 | `box-drawing-divider` | P1 | 43 (22%) | 0 |
-| `placeholder-value` | P1 | 43 (22%) | 0 |
+| `phantom-import` | P1 | 43 (22%) | 1 |
+| `placeholder-value` | P1 | 42 (21%) | 0 |
 | `ai-report-doc` | P1 | 36 (18%) | 0 |
 | `done-heading` | P2 | 33 (17%) | 0 |
-| `stand-in-comment` | P1 | 28 (14%) | 0 |
-| `py-undeclared-import` | P2 | 25 (13%) | 2 |
-| `prose-ai-phrases` | P2 | 25 (13%) | 2 |
-| `local-path-leak` | P2 | 24 (12%) | 3 |
-| `section-label-comment` | P2 | 21 (11%) | 1 |
+| `stand-in-comment` | P1 | 29 (15%) | 0 |
+| `prose-ai-phrases` | P2 | 26 (13%) | 2 |
+| `py-undeclared-import` | P2 | 24 (12%) | 2 |
+| `local-path-leak` | P2 | 23 (12%) | 3 |
+| `section-label-comment` | P2 | 20 (10%) | 1 |
 | `change-label-comment` | P2 | 12 (6%) | 0 |
 | `backup-file` | P1 | 11 (6%) | 0 |
 | `fake-latency` | P1 | 10 (5%) | 0 |
 | `builder-readme` | P2 | 9 (5%) | 0 |
-| `title-case-heading` | P2 | 9 (5%) | 1 |
+| `swallowed-promise` | P2 | 9 (5%) | 0 |
 | `committed-env-file` | P1 | 8 (4%) | 0 |
-| `stub-comment` | P1 | 8 (4%) | 0 |
+| `title-case-heading` | P2 | 8 (4%) | 1 |
 | `ai-tool-file` | P1 | 7 (4%) | 0 |
+| `agents-md-unread` | P2 | 7 (4%) | 0 |
+| `stub-comment` | P1 | 7 (4%) | 0 |
 | `chat-signoff` | P1 | 6 (3%) | 2 |
+| `secret-in-code` | P0 | 6 (3%) | 0 |
 | `elided-code` | P0 | 6 (3%) | 0 |
 | `mcp-unpinned-server` | P2 | 5 (3%) | 0 |
 | `agent-permission-bypass` | P1 | 5 (3%) | 0 |
-| `secret-in-code` | P0 | 3 (2%) | 0 |
 | `public-env-secret` | P1 | 3 (2%) | 0 |
 | `hedging-comment` | P2 | 2 (1%) | 0 |
 | `ai-self-reference` | P0 | 1 (1%) | 0 |
 | `prompt-echo-comment` | P1 | 1 (1%) | 0 |
 | `agent-remote-exec` | P1 | 1 (1%) | 0 |
 | `bidi-control-in-code` | P1 | 1 (1%) | 0 |
+| `mojibake-text` | P2 | 1 (1%) | 0 |
 | `chat-preamble` | P0 | 0 (0%) | 0 |
 | `chatgpt-citation` | P0 | 0 (0%) | 0 |
 | `mcp-inline-secret` | P1 | 0 (0%) | 0 |
@@ -78,22 +91,22 @@ escape) still applies.
 | `mcp-shell-wrapper` | P2 | 0 (0%) | 0 |
 | `mcp-auto-approve` | P2 | 0 (0%) | 0 |
 | `hidden-instruction-char` | P1 | 0 (0%) | 0 |
+| `agent-backdoor` | P1 | 0 (0%) | 0 |
 | `go-undeclared-import` | P1 | 0 (0%) | 0 |
 | `rust-undeclared-crate` | P2 | 0 (0%) | 0 |
 
-Seven rules found nothing in this sample: `chat-preamble`, `chatgpt-citation`, `mcp-inline-secret`,
-`mcp-unfrozen-launcher`, `mcp-shell-wrapper`, `mcp-auto-approve` and `hidden-instruction-char`. They look for
-rarer, higher-stakes things, and their evidence comes from targeted code searches instead, described in the README
+Ten rules found nothing in this sample. `go-undeclared-import` and `rust-undeclared-crate` had little Go and Rust to
+read. The other eight look for rarer, higher-stakes things, and their evidence comes from targeted code searches instead, described in the README
 under "How well it works": for example 16 of 40 `.claude/settings.json` files with `bypassPermissions` that also
 allow every shell command, and 72 of 118 `.vscode/settings.json` files that auto-approve every tool.
 
-`agents-md-unread` came later (0.39.0) and isn't in the table. Run on the same 200 repos, it fires in 7. 33 have both
+`agents-md-unread` fires in 7. 33 repos have both
 `AGENTS.md` and `CLAUDE.md` at the root; the rest link the two, name one in the other, or say they're separate on purpose.
 
 ## Site rules
 
 The site rules read HTML and CSS, and (since 0.12.0) the Tailwind classes in `.jsx`, `.tsx`, `.vue`, `.svelte` and
-`.astro` components and the copy and inline styles in React components, so this table counts only repos that have some: 148 of the 200 AI-built repos and 11 of the 21
+`.astro` components and the copy and inline styles in React components, so this table counts only repos that have some: 147 of the 199 AI-built repos and 11 of the 21
 human releases. Eleven human sites is a small base, and they are documentation sites and admin
 templates rather than landing pages, so treat the human column as a rough guide.
 
@@ -104,18 +117,18 @@ problems whoever made the page: missing labels, no `lang`, low contrast. `src/si
 
 ### Look and copy signals
 
-| Rule | Level | AI-built (of 148) | Human (of 11) |
+| Rule | Level | AI-built (of 147) | Human (of 11) |
 |---|---|---|---|
-| `decorative-pulse` | P2 | 64 (43%) | 0 (0%) |
-| `hover-scale` | P2 | 49 (33%) | 0 (0%) |
-| `glow-shadow` | P2 | 38 (26%) | 0 (0%) |
+| `decorative-pulse` | P2 | 63 (43%) | 0 (0%) |
+| `hover-scale` | P2 | 48 (33%) | 0 (0%) |
+| `glow-shadow` | P2 | 37 (25%) | 0 (0%) |
 | `single-typeface` | P1 | 36 (24%) | 4 (36%) |
 | `purple-gradient` | P1 | 35 (24%) | 0 (0%) |
 | `caps-tracking` | P1 | 32 (22%) | 4 (36%) |
 | `gradient-text` | P1 | 32 (22%) | 0 (0%) |
-| `slop-copy` | P1 | 31 (21%) | 0 (0%) |
+| `slop-copy` | P1 | 30 (20%) | 0 (0%) |
 | `stock-display-font` | P1 | 26 (18%) | 0 (0%) |
-| `long-dash` | P1 | 24 (16%) | 3 (27%) |
+| `long-dash` | P1 | 23 (16%) | 3 (27%) |
 | `emoji-icon` | P1 | 23 (16%) | 0 (0%) |
 | `few-weights` | P2 | 22 (15%) | 5 (45%) |
 | `tight-headline-tracking` | P1 | 21 (14%) | 1 (9%) |
@@ -124,14 +137,16 @@ problems whoever made the page: missing labels, no `lang`, low contrast. `src/si
 | `glass-everywhere` | P2 | 16 (11%) | 0 (0%) |
 | `ai-default-indigo` | P1 | 13 (9%) | 0 (0%) |
 | `trust-gradient` | P1 | 12 (8%) | 0 (0%) |
-| `template-punctuation` | P2 | 11 (7%) | 1 (9%) |
+| `template-punctuation` | P2 | 11 (7%) | 0 (0%) |
 | `proof-claim` | P2 | 8 (5%) | 0 (0%) |
 | `bounce-easing` | P2 | 7 (5%) | 0 (0%) |
 | `icon-tile` | P2 | 6 (4%) | 0 (0%) |
 | `eyebrow-label` | P2 | 6 (4%) | 0 (0%) |
+| `numbered-eyebrow` | P2 | 5 (3%) | 0 (0%) |
 | `scale-from-zero` | P2 | 4 (3%) | 1 (9%) |
 | `nested-cards` | P1 | 3 (2%) | 0 (0%) |
-| `oops-error` | P1 | 2 (1%) | 2 (18%) |
+| `scroll-cue` | P2 | 3 (2%) | 0 (0%) |
+| `oops-error` | P1 | 2 (1%) | 1 (9%) |
 | `italic-word-heading` | P1 | 2 (1%) | 1 (9%) |
 | `invented-metric` | P0 | 2 (1%) | 0 (0%) |
 | `placeholder-image` | P1 | 2 (1%) | 0 (0%) |
@@ -145,7 +160,7 @@ problems whoever made the page: missing labels, no `lang`, low contrast. `src/si
 What this shows:
 
 - The strongest signals fire on AI-built sites and never on the human ones: `decorative-pulse` (43%),
-  `glow-shadow` (26%), `purple-gradient` (24%), `slop-copy` (21%), `gradient-text` (22%), `hover-scale` (33%),
+  `glow-shadow` (25%), `purple-gradient` (24%), `slop-copy` (20%), `gradient-text` (22%), `hover-scale` (33%),
   `stock-display-font` (18%), `emoji-icon` (16%), `left-accent-card` (14%), `status-dot` (13%). Reading Tailwind
   classes took `purple-gradient` from 4% to 24% and `gradient-text` from 9% to 22%, and reading JSX took `slop-copy`
   from 7% to 23% at the time and `emoji-icon` from 9% to 16%: most AI-built sites keep their look and copy in components, not in
@@ -163,58 +178,58 @@ What this shows:
 
 ### Accessibility, search and quality checks
 
-| Rule | Level | AI-built (of 148) | Human (of 11) |
+| Rule | Level | AI-built (of 147) | Human (of 11) |
 |---|---|---|---|
-| `no-canonical` | P2 | 104 (70%) | 5 (45%) |
-| `sticky-hover` | P2 | 96 (65%) | 8 (73%) |
-| `transition-all` | P2 | 92 (62%) | 3 (27%) |
-| `h1-count` | P2 | 90 (61%) | 5 (45%) |
-| `no-og-image` | P2 | 89 (60%) | 5 (45%) |
+| `no-canonical` | P2 | 102 (69%) | 5 (45%) |
+| `sticky-hover` | P2 | 95 (65%) | 8 (73%) |
+| `transition-all` | P2 | 91 (62%) | 3 (27%) |
+| `no-og-image` | P2 | 88 (60%) | 5 (45%) |
+| `h1-count` | P2 | 88 (60%) | 5 (45%) |
 | `robots-sitemap` | P2 | 84 (57%) | 0 (0%) |
-| `no-description` | P2 | 77 (52%) | 5 (45%) |
-| `title-length` | P2 | 76 (51%) | 5 (45%) |
-| `pure-black-white` | P2 | 65 (44%) | 10 (91%) |
-| `vh-height` | P2 | 45 (30%) | 2 (18%) |
-| `low-contrast` | P1 | 39 (26%) | 6 (55%) |
+| `no-description` | P2 | 75 (51%) | 5 (45%) |
+| `title-length` | P2 | 75 (51%) | 5 (45%) |
+| `pure-black-white` | P2 | 64 (44%) | 10 (91%) |
+| `vh-height` | P2 | 45 (31%) | 2 (18%) |
+| `low-contrast` | P1 | 39 (27%) | 6 (55%) |
 | `reduced-motion` | P1 | 32 (22%) | 0 (0%) |
 | `no-404-page` | P2 | 31 (21%) | 0 (0%) |
 | `input-no-label` | P1 | 27 (18%) | 6 (55%) |
-| `layout-animation` | P2 | 27 (18%) | 1 (9%) |
+| `layout-animation` | P2 | 26 (18%) | 1 (9%) |
 | `no-privacy-page` | P1 | 26 (18%) | 0 (0%) |
 | `svg-no-label` | P2 | 22 (15%) | 2 (18%) |
-| `three-dot-ellipsis` | P2 | 20 (14%) | 2 (18%) |
+| `three-dot-ellipsis` | P2 | 20 (14%) | 1 (9%) |
 | `no-favicon` | P2 | 20 (14%) | 0 (0%) |
 | `huge-z-index` | P2 | 19 (13%) | 0 (0%) |
-| `focus-removed` | P1 | 18 (12%) | 5 (45%) |
 | `heading-skip` | P2 | 18 (12%) | 3 (27%) |
+| `focus-removed` | P1 | 17 (12%) | 5 (45%) |
 | `no-terms-page` | P2 | 15 (10%) | 0 (0%) |
-| `new-tab-unannounced` | P2 | 14 (9%) | 3 (27%) |
-| `no-viewport` | P1 | 13 (9%) | 5 (45%) |
 | `straight-quotes` | P2 | 13 (9%) | 4 (36%) |
 | `no-lang` | P1 | 13 (9%) | 3 (27%) |
-| `duplicate-title` | P1 | 13 (9%) | 3 (27%) |
+| `new-tab-unannounced` | P2 | 13 (9%) | 3 (27%) |
 | `section-no-heading` | P2 | 13 (9%) | 3 (27%) |
+| `duplicate-title` | P1 | 13 (9%) | 2 (18%) |
+| `no-viewport` | P1 | 12 (8%) | 5 (45%) |
 | `heavy-image` | P2 | 11 (7%) | 0 (0%) |
-| `img-no-size` | P2 | 10 (7%) | 3 (27%) |
 | `too-many-families` | P2 | 10 (7%) | 3 (27%) |
 | `link-as-button` | P2 | 10 (7%) | 2 (18%) |
+| `img-no-size` | P2 | 9 (6%) | 3 (27%) |
 | `slow-ui-motion` | P2 | 8 (5%) | 0 (0%) |
 | `charset-missing` | P2 | 7 (5%) | 4 (36%) |
 | `zoom-disabled` | P1 | 7 (5%) | 2 (18%) |
 | `vw-width` | P2 | 7 (5%) | 2 (18%) |
 | `clickable-div` | P1 | 7 (5%) | 1 (9%) |
 | `text-justify` | P2 | 7 (5%) | 1 (9%) |
-| `img-no-alt` | P1 | 6 (4%) | 3 (27%) |
 | `hidden-until-js` | P1 | 6 (4%) | 2 (18%) |
+| `img-no-alt` | P1 | 5 (3%) | 2 (18%) |
 | `double-sticky` | P2 | 5 (3%) | 0 (0%) |
-| `no-title` | P1 | 4 (3%) | 3 (27%) |
-| `unnamed-control` | P1 | 4 (3%) | 2 (18%) |
+| `no-title` | P1 | 4 (3%) | 2 (18%) |
+| `unnamed-control` | P1 | 4 (3%) | 1 (9%) |
 | `small-target` | P2 | 4 (3%) | 0 (0%) |
 | `duplicate-description` | P2 | 4 (3%) | 0 (0%) |
 | `relative-og-image` | P2 | 4 (3%) | 0 (0%) |
 | `tiny-text` | P2 | 3 (2%) | 1 (9%) |
-| `duplicate-id` | P1 | 3 (2%) | 1 (9%) |
 | `lazy-first-image` | P2 | 3 (2%) | 1 (9%) |
+| `duplicate-id` | P1 | 3 (2%) | 0 (0%) |
 | `ease-in-transition` | P2 | 3 (2%) | 0 (0%) |
 | `generic-alt` | P2 | 3 (2%) | 0 (0%) |
 | `broken-idref` | P2 | 2 (1%) | 1 (9%) |
@@ -223,25 +238,22 @@ What this shows:
 | `input-type` | P2 | 2 (1%) | 0 (0%) |
 | `focus-fade` | P2 | 2 (1%) | 0 (0%) |
 | `font-display` | P2 | 1 (1%) | 3 (27%) |
-| `mixed-content` | P1 | 1 (1%) | 2 (18%) |
 | `font-not-woff2` | P2 | 1 (1%) | 2 (18%) |
 | `list-markup` | P1 | 1 (1%) | 2 (18%) |
 | `no-doctype` | P1 | 1 (1%) | 1 (9%) |
 | `iframe-no-title` | P1 | 1 (1%) | 1 (9%) |
-| `generic-image-name` | P2 | 1 (1%) | 1 (9%) |
+| `mixed-content` | P1 | 1 (1%) | 1 (9%) |
 | `unlabelled-navs` | P2 | 1 (1%) | 1 (9%) |
 | `autocomplete-off` | P2 | 1 (1%) | 0 (0%) |
+| `generic-image-name` | P2 | 1 (1%) | 0 (0%) |
 | `autoplay-unmuted` | P1 | 1 (1%) | 0 (0%) |
 | `obsolete-element` | P2 | 1 (1%) | 0 (0%) |
 | `tight-line-height` | P2 | 0 (0%) | 3 (27%) |
-| `vague-button` | P2 | 0 (0%) | 1 (9%) |
 | `meta-refresh` | P2 | 0 (0%) | 1 (9%) |
-| `positive-tabindex` | P1 | 0 (0%) | 1 (9%) |
 | `bad-dir` | P1 | 0 (0%) | 1 (9%) |
 | `tabindex-removed` | P2 | 0 (0%) | 1 (9%) |
 | `accesskey` | P2 | 0 (0%) | 1 (9%) |
-| `underline-element` | P2 | 0 (0%) | 1 (9%) |
-| `fake-disabled` | P2 | 0 (0%) | 1 (9%) |
+| `vague-button` | P2 | 0 (0%) | 0 (0%) |
 | `paste-blocked` | P1 | 0 (0%) | 0 (0%) |
 | `bad-json-ld` | P1 | 0 (0%) | 0 (0%) |
 | `aria-hidden-focusable` | P1 | 0 (0%) | 0 (0%) |
@@ -249,8 +261,11 @@ What this shows:
 | `empty-heading` | P2 | 0 (0%) | 0 (0%) |
 | `caps-display-leading` | P2 | 0 (0%) | 0 (0%) |
 | `nested-interactive` | P1 | 0 (0%) | 0 (0%) |
+| `positive-tabindex` | P1 | 0 (0%) | 0 (0%) |
 | `role-img-no-name` | P1 | 0 (0%) | 0 (0%) |
 | `doc-link-unannounced` | P2 | 0 (0%) | 0 (0%) |
+| `underline-element` | P2 | 0 (0%) | 0 (0%) |
+| `fake-disabled` | P2 | 0 (0%) | 0 (0%) |
 | `broken-link` | P2 | 0 (0%) | 0 (0%) |
 | `form-no-validation` | P2 | 0 (0%) | 0 (0%) |
 
@@ -263,9 +278,16 @@ canonical and social-card tags, `100vh`, animation with no reduced-motion rule).
 
 ```sh
 node bench/corpus.mjs       # clone the human releases first
-node bench/ai-sample.mjs    # then the AI-built sample, and print these tables
+node bench/ai-sample.mjs --release 0.40.0    # then the AI-built sample, and print these tables
 ```
 
+`--release` installs that version from npm and measures it, so the numbers match what `npx tellsweep@0.40.0` reports even
+after the rules here have changed. Without it, the script measures your checkout. The script needs a clone of this
+repository, because the npm package leaves the benchmarks out.
+
+To check one repo, check out the commit listed for it in `bench/ai-sample.json` first. `npx tellsweep` on its latest
+commit reads different code. The script also prints the counts in [launch.md](launch.md) and [security.md](security.md).
+
 The first run fetches about 2 GB for the AI-built sample. A repo that has since gone private or been deleted is
-skipped and counted as missing, so the totals can drift down over time. The saved counts are in
+skipped and named as missing, so the totals can drift down over time. The saved counts are in
 `bench/ai-sample-results.json`.

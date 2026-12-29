@@ -46,7 +46,8 @@ since a launch is the last chance to catch them.
 
 ## How often AI-built sites miss these
 
-Of the 200 repositories in [the AI sample](ai-sample.md), 92 are websites by the test above. Before any fix:
+Of the 199 repositories still online in [the AI sample](ai-sample.md), 92 are websites by the test above. With tellsweep
+0.40.0 (December 2026):
 
 | Rule | Websites with a finding |
 |---|---|
@@ -58,7 +59,7 @@ Of the 200 repositories in [the AI sample](ai-sample.md), 92 are websites by the
 | `heavy-image` | 11 |
 | `relative-og-image` | 4 |
 
-`public-env-secret` fired in 3 of the 200 repositories (an Anthropic, a Groq and a Gemini key, each named
+`public-env-secret` fired in 3 of the 199 repositories (an Anthropic, a Groq and a Gemini key, each named
 `VITE_..._API_KEY` and called from a React component), and `secret-in-code` found a Supabase service_role key
 committed in one more.
 

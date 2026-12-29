@@ -1,13 +1,19 @@
 {
- "tellsweep": "0.28.0",
+ "tellsweep": "0.40.0",
  "ai": {
-  "repos": 200,
-  "missing": 0,
-  "withSiteFiles": 148
+  "repos": 199,
+  "missing": [
+   "erxes/erxes-next"
+  ],
+  "withSiteFiles": 147,
+  "websites": 92,
+  "anyTell": 167,
+  "anySecurity": 73
  },
  "human": {
   "releases": 21,
-  "withSiteFiles": 11
+  "withSiteFiles": 11,
+  "anyTell": 9
  },
  "tell": {
   "md-emoji-heading": {
@@ -23,24 +29,28 @@
    "human": 1
   },
   "emoji-log": {
-   "ai": 55,
+   "ai": 54,
    "human": 0
   },
   "emdash-comment": {
    "ai": 49,
    "human": 0
   },
-  "box-drawing-divider": {
-   "ai": 43,
+  "ascii-banner-comment": {
+   "ai": 46,
    "human": 0
   },
-  "placeholder-value": {
+  "box-drawing-divider": {
    "ai": 43,
    "human": 0
   },
   "phantom-import": {
    "ai": 43,
    "human": 1
+  },
+  "placeholder-value": {
+   "ai": 42,
+   "human": 0
   },
   "ai-report-doc": {
    "ai": 36,
@@ -51,23 +61,23 @@
    "human": 0
   },
   "stand-in-comment": {
-   "ai": 28,
+   "ai": 29,
    "human": 0
   },
-  "py-undeclared-import": {
-   "ai": 25,
+  "prose-ai-phrases": {
+   "ai": 26,
    "human": 2
   },
-  "prose-ai-phrases": {
-   "ai": 25,
+  "py-undeclared-import": {
+   "ai": 24,
    "human": 2
   },
   "local-path-leak": {
-   "ai": 24,
+   "ai": 23,
    "human": 3
   },
   "section-label-comment": {
-   "ai": 21,
+   "ai": 20,
    "human": 1
   },
   "change-label-comment": {
@@ -86,25 +96,37 @@
    "ai": 9,
    "human": 0
   },
-  "title-case-heading": {
+  "swallowed-promise": {
    "ai": 9,
-   "human": 1
+   "human": 0
   },
   "committed-env-file": {
    "ai": 8,
    "human": 0
   },
-  "stub-comment": {
+  "title-case-heading": {
    "ai": 8,
-   "human": 0
+   "human": 1
   },
   "ai-tool-file": {
+   "ai": 7,
+   "human": 0
+  },
+  "agents-md-unread": {
+   "ai": 7,
+   "human": 0
+  },
+  "stub-comment": {
    "ai": 7,
    "human": 0
   },
   "chat-signoff": {
    "ai": 6,
    "human": 2
+  },
+  "secret-in-code": {
+   "ai": 6,
+   "human": 0
   },
   "elided-code": {
    "ai": 6,
@@ -116,10 +138,6 @@
   },
   "agent-permission-bypass": {
    "ai": 5,
-   "human": 0
-  },
-  "secret-in-code": {
-   "ai": 3,
    "human": 0
   },
   "public-env-secret": {
@@ -259,12 +277,12 @@
   },
   "long-dash": {
    "look": true,
-   "ai": 24,
+   "ai": 23,
    "human": 3
   },
   "slop-copy": {
    "look": true,
-   "ai": 31,
+   "ai": 30,
    "human": 0
   },
   "placeholder-image": {
@@ -289,13 +307,13 @@
   },
   "focus-removed": {
    "look": false,
-   "ai": 18,
+   "ai": 17,
    "human": 5
   },
   "img-no-alt": {
    "look": false,
-   "ai": 6,
-   "human": 3
+   "ai": 5,
+   "human": 2
   },
   "zoom-disabled": {
    "look": false,
@@ -315,7 +333,7 @@
   "oops-error": {
    "look": true,
    "ai": 2,
-   "human": 2
+   "human": 1
   },
   "unverified-claim": {
    "look": true,
@@ -324,22 +342,32 @@
   },
   "transition-all": {
    "look": false,
-   "ai": 92,
+   "ai": 91,
    "human": 3
   },
   "hover-scale": {
    "look": true,
-   "ai": 49,
+   "ai": 48,
    "human": 0
   },
   "decorative-pulse": {
    "look": true,
-   "ai": 64,
+   "ai": 63,
    "human": 0
   },
   "glow-shadow": {
    "look": true,
-   "ai": 38,
+   "ai": 37,
+   "human": 0
+  },
+  "numbered-eyebrow": {
+   "look": true,
+   "ai": 5,
+   "human": 0
+  },
+  "scroll-cue": {
+   "look": true,
+   "ai": 3,
    "human": 0
   },
   "status-dot": {
@@ -360,7 +388,7 @@
   "vague-button": {
    "look": false,
    "ai": 0,
-   "human": 1
+   "human": 0
   },
   "low-contrast": {
    "look": false,
@@ -370,7 +398,7 @@
   "unnamed-control": {
    "look": false,
    "ai": 4,
-   "human": 2
+   "human": 1
   },
   "input-no-label": {
    "look": false,
@@ -379,7 +407,7 @@
   },
   "no-viewport": {
    "look": false,
-   "ai": 13,
+   "ai": 12,
    "human": 5
   },
   "paste-blocked": {
@@ -404,7 +432,7 @@
   },
   "layout-animation": {
    "look": false,
-   "ai": 27,
+   "ai": 26,
    "human": 1
   },
   "huge-z-index": {
@@ -445,17 +473,17 @@
   "no-title": {
    "look": false,
    "ai": 4,
-   "human": 3
+   "human": 2
   },
   "duplicate-title": {
    "look": false,
    "ai": 13,
-   "human": 3
+   "human": 2
   },
   "duplicate-id": {
    "look": false,
    "ai": 3,
-   "human": 1
+   "human": 0
   },
   "bad-json-ld": {
    "look": false,
@@ -479,7 +507,7 @@
   },
   "img-no-size": {
    "look": false,
-   "ai": 10,
+   "ai": 9,
    "human": 3
   },
   "lazy-first-image": {
@@ -520,7 +548,7 @@
   "mixed-content": {
    "look": false,
    "ai": 1,
-   "human": 2
+   "human": 1
   },
   "font-not-woff2": {
    "look": false,
@@ -539,7 +567,7 @@
   },
   "sticky-hover": {
    "look": false,
-   "ai": 96,
+   "ai": 95,
    "human": 8
   },
   "slow-ui-motion": {
@@ -554,33 +582,33 @@
   },
   "no-description": {
    "look": false,
-   "ai": 77,
+   "ai": 75,
    "human": 5
   },
   "no-canonical": {
    "look": false,
-   "ai": 104,
+   "ai": 102,
    "human": 5
   },
   "no-og-image": {
    "look": false,
-   "ai": 89,
+   "ai": 88,
    "human": 5
   },
   "h1-count": {
    "look": false,
-   "ai": 90,
+   "ai": 88,
    "human": 5
   },
   "title-length": {
    "look": false,
-   "ai": 76,
+   "ai": 75,
    "human": 5
   },
   "generic-image-name": {
    "look": false,
    "ai": 1,
-   "human": 1
+   "human": 0
   },
   "robots-sitemap": {
    "look": false,
@@ -609,7 +637,7 @@
   },
   "pure-black-white": {
    "look": false,
-   "ai": 65,
+   "ai": 64,
    "human": 10
   },
   "too-many-families": {
@@ -625,7 +653,7 @@
   "template-punctuation": {
    "look": true,
    "ai": 11,
-   "human": 1
+   "human": 0
   },
   "vw-width": {
    "look": false,
@@ -675,7 +703,7 @@
   "positive-tabindex": {
    "look": false,
    "ai": 0,
-   "human": 1
+   "human": 0
   },
   "bad-dir": {
    "look": false,
@@ -719,7 +747,7 @@
   },
   "new-tab-unannounced": {
    "look": false,
-   "ai": 14,
+   "ai": 13,
    "human": 3
   },
   "doc-link-unannounced": {
@@ -730,7 +758,7 @@
   "underline-element": {
    "look": false,
    "ai": 0,
-   "human": 1
+   "human": 0
   },
   "section-no-heading": {
    "look": false,
@@ -745,7 +773,7 @@
   "fake-disabled": {
    "look": false,
    "ai": 0,
-   "human": 1
+   "human": 0
   },
   "text-justify": {
    "look": false,
@@ -765,7 +793,7 @@
   "three-dot-ellipsis": {
    "look": false,
    "ai": 20,
-   "human": 2
+   "human": 1
   },
   "no-favicon": {
    "look": false,
@@ -806,6 +834,144 @@
    "look": false,
    "ai": 4,
    "human": 0
+  }
+ },
+ "launch": {
+  "robots-sitemap": 84,
+  "no-404-page": 31,
+  "no-privacy-page": 26,
+  "no-favicon": 20,
+  "no-terms-page": 15,
+  "heavy-image": 11,
+  "relative-og-image": 4,
+  "broken-link": 0,
+  "form-no-validation": 0,
+  "public-env-secret": 3
+ },
+ "security": {
+  "cors-wildcard": {
+   "findings": 108,
+   "repos": 34
+  },
+  "no-security-headers": {
+   "findings": 33,
+   "repos": 33
+  },
+  "unsanitized-html": {
+   "findings": 14,
+   "repos": 8
+  },
+  "env-not-ignored": {
+   "findings": 7,
+   "repos": 6
+  },
+  "supabase-definer-exposed": {
+   "findings": 9,
+   "repos": 5
+  },
+  "public-bucket": {
+   "findings": 9,
+   "repos": 5
+  },
+  "secret-in-log": {
+   "findings": 6,
+   "repos": 5
+  },
+  "supabase-no-rls": {
+   "findings": 84,
+   "repos": 3
+  },
+  "role-from-request": {
+   "findings": 15,
+   "repos": 3
+  },
+  "stack-trace-response": {
+   "findings": 10,
+   "repos": 3
+  },
+  "supabase-user-edits-billing": {
+   "findings": 6,
+   "repos": 3
+  },
+  "insecure-cookie": {
+   "findings": 4,
+   "repos": 3
+  },
+  "tls-verify-off": {
+   "findings": 4,
+   "repos": 3
+  },
+  "debug-mode-on": {
+   "findings": 2,
+   "repos": 2
+  },
+  "sql-string-built": {
+   "findings": 4,
+   "repos": 1
+  },
+  "weak-password-hash": {
+   "findings": 3,
+   "repos": 1
+  },
+  "supabase-open-write-policy": {
+   "findings": 3,
+   "repos": 1
+  },
+  "upload-no-limit": {
+   "findings": 1,
+   "repos": 1
+  },
+  "open-database-rules": {
+   "findings": 1,
+   "repos": 1
+  },
+  "webhook-unverified": {
+   "findings": 1,
+   "repos": 1
+  },
+  "client-price-trusted": {
+   "findings": 1,
+   "repos": 1
+  },
+  "login-no-rate-limit": {
+   "findings": 1,
+   "repos": 1
+  },
+  "jwt-no-expiry": {
+   "findings": 0,
+   "repos": 0
+  },
+  "signing-key-in-code": {
+   "findings": 0,
+   "repos": 0
+  },
+  "allowed-hosts-wildcard": {
+   "findings": 0,
+   "repos": 0
+  },
+  "debug-endpoint-exposed": {
+   "findings": 0,
+   "repos": 0
+  },
+  "nginx-alias-traversal": {
+   "findings": 0,
+   "repos": 0
+  },
+  "admin-route-no-auth": {
+   "findings": 0,
+   "repos": 0
+  },
+  "static-serves-root": {
+   "findings": 0,
+   "repos": 0
+  },
+  "upload-unsafe-name": {
+   "findings": 0,
+   "repos": 0
+  },
+  "prompt-injection-system": {
+   "findings": 0,
+   "repos": 0
   }
  }
 }

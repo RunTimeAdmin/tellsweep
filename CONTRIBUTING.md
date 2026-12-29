@@ -110,7 +110,7 @@ Two checks keep the rule set honest ([docs/evidence.md](docs/evidence.md)):
   Then update the rule's row in `docs/precision.md`. A false alarm you can't fix without losing AI-side hits goes
   under "Known false alarms we kept" there, with what you tried.
 - Run `node bench/ai-sample.mjs` (after the corpus has cloned) to see how often the rule fires on 200 AI-built
-  repos. A tell rule that fires on none of them needs other evidence in the pull request, such as a code search.
+  repos (`--release 0.40.0` measures that npm release instead of your checkout). A tell rule that fires on none of them needs other evidence in the pull request, such as a code search.
   Rerun with `--write` to update `bench/ai-sample-results.json`, and update `docs/ai-sample.md` to match.
 
 ## A rule only your team needs
