@@ -9,6 +9,8 @@
 //                                                clones
 //   node bench/ai-sample.mjs --release 0.40.0    the same, with that release from npm in place of this checkout: what
 //                                                npx tellsweep@0.40.0 reports, whatever has changed here since
+//   node bench/ai-sample.mjs --release 0.40.0 --draw 50
+//                                                print only a random draw of findings to read by hand (see draw below)
 //   node bench/ai-sample.mjs --write             also save the counts to bench/ai-sample-results.json
 //
 // Clones go to bench/.cache/ai, or $TELLSWEEP_BENCH_CACHE/ai, next to the corpus clones. The first run fetches
@@ -17,6 +19,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { spawnSync, execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -57,7 +60,7 @@ async function lint(dir, security) {
   const { files, findings, stats } = await scan(dir);
   const siteFiles = stats.rules.find((x) => x.id === '(site checks)')?.files || 0;
   const holes = security ? (await scan(dir, '--preset', 'security')).findings.map((f) => f.id) : [];
-  return { files, siteFiles, ids: new Set(findings.map((f) => f.id)), holes };
+  return { files, siteFiles, ids: new Set(findings.map((f) => f.id)), findings, holes };
 }
 // a few scans at a time, results in the order given
 async function pool(items, work) {
@@ -76,6 +79,24 @@ function isWebsite(dir) {
     return { mode, path, size: Number(size), tracked: true };
   }).filter((f) => f.mode.startsWith('100') && !/(?:^|\/)(?:\.|node_modules\/|(?:vendor|vendored|third[_-]party)\/)/i.test(f.path));
   return Boolean(siteRoot(tree, (p) => { try { return readFileSync(join(dir, p), 'utf8'); } catch { return null; } }));
+}
+
+// A random draw for checking accuracy. The table counts a repository once per rule, so the draw does too: it picks from
+// every (repository, tell rule) pair that fired, then one finding within the pair. Drawing from raw findings would
+// mostly test one rule, since half of them are emoji headings. The order comes from a hash of the version and the
+// finding, so the same release gives everyone the same draw. Findings that lead to a key are printed without a place.
+const KEYS = new Set(['secret-in-code', 'committed-env-file', 'public-env-secret', 'mcp-inline-secret']);
+function draw(n) {
+  if (!Number.isInteger(n) || n < 1) stop('--draw needs a number after it, such as 50');
+  const rank = (...parts) => createHash('sha256').update([`tellsweep ${version}`, ...parts].join('\n')).digest('hex');
+  const least = (list, key) => list.map((x) => [key(x), x]).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([, x]) => x);
+  const pairs = ai.flatMap((r) => fileRules.filter(({ id }) => r.ids.has(id)).map(({ id }) => ({ repo: r.repo, rule: id, of: r.findings.filter((f) => f.id === id) })));
+  const picked = least(pairs, (p) => rank(p.repo, p.rule)).slice(0, n).map(({ repo, rule, of }) => {
+    if (KEYS.has(rule)) return { repo: 'withheld', rule };
+    const [f] = least(of, (x) => rank(repo, rule, x.file, String(x.line), x.snippet));
+    return { repo, rule, file: f.file, line: f.line };
+  });
+  console.log(JSON.stringify({ tellsweep: version, pairs: pairs.length, drawn: picked }, null, 1));
 }
 
 // the AI-built side
@@ -97,7 +118,8 @@ for (const { repo, commit } of sample) {
 const corpus = JSON.parse(readFileSync(join(HERE, 'corpus.json'), 'utf8')).map(({ name }) => ({ repo: name, dir: join(CACHE, name) }));
 for (const { repo, dir } of corpus) if (!existsSync(dir)) stop(`run node bench/corpus.mjs first: ${repo} is not cloned`);
 
-const ai = await pool(cloned, async ({ repo, dir }) => ({ repo, website: isWebsite(dir), ...await lint(dir, true) }));
+const ai = await pool(cloned, async ({ repo, dir }) => ({ repo, website: isWebsite(dir), ...await lint(dir, !args.has('--draw')) }));
+if (args.has('--draw')) { draw(Number(argv[argv.indexOf('--draw') + 1])); process.exit(0); }
 const human = await pool(corpus, async ({ repo, dir }) => ({ repo, ...await lint(dir, false) }));
 
 const count = (set, id) => set.filter((r) => r.ids.has(id)).length;

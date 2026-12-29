@@ -60,8 +60,8 @@ Of the 199 repositories still online in [the AI sample](ai-sample.md), 92 are we
 | `relative-og-image` | 4 |
 
 `public-env-secret` fired in 3 of the 199 repositories (an Anthropic, a Groq and a Gemini key, each named
-`VITE_..._API_KEY` and called from a React component), and `secret-in-code` found a Supabase service_role key
-committed in one more.
+`VITE_..._API_KEY` and called from a React component). `secret-in-code`, which looks for live-looking keys
+anywhere in the code, fired in 6 of the 199.
 
 On the 21 pre-2022 human releases in [precision.md](precision.md), none of the new checks fires: none of those
 repositories is a website by the test above, and `public-env-secret` has nothing to match. The website test also

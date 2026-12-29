@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- New page, [docs/accuracy.md](docs/accuracy.md): 50 findings drawn at random from the AI-built repos and read by Claude.
+  41 were right and 9 were false alarms. `node bench/ai-sample.mjs --release 0.40.0 --draw 50` repeats the draw.
 - The benchmark numbers in the README and docs are from 0.40.0. The headline counts held: 167 of the AI-built repos have a
   tell (of 199, since one has gone offline), and 94 findings on human code, none of them P0.
 - `node bench/ai-sample.mjs --release 0.40.0` measures that release from npm, so anyone can repeat a published count. It
