@@ -1,5 +1,5 @@
 // The command line: --fix, --dry-run, --fail-on, --format and --changed, run against throwaway git repositories.
-// tellsweep-ok-file chat-preamble chat-signoff prompt-echo-comment box-drawing-divider emoji-log ai-tool-file waiver-no-reason: the tests feed these examples to the CLI
+// tellsweep-ok-file chat-preamble chatgpt-citation chat-signoff prompt-echo-comment box-drawing-divider emoji-log ai-tool-file waiver-no-reason: the tests feed these examples to the CLI
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, symlinkSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { fixFiles } from '../src/engine.mjs';
+import { fixFiles, lint } from '../src/engine.mjs';
 
 const cli = join(dirname(fileURLToPath(import.meta.url)), '..', 'tellsweep.mjs');
 // git with no global or system config and an empty home, so the user's own ignores and hooks stay out of it
@@ -59,6 +59,54 @@ test('--fix removes debris, keeps copy, and untracks tool, backup and .env files
     assert.match(readFileSync(join(dir, '.gitignore'), 'utf8'), /^\/\.opencode\/plans\/$/m);
     assert.ok(existsSync(join(dir, '.opencode/plans/two.md')));
     assert.match(r.stdout, /clean/); // nothing left to report
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('--fix deletes an opener that announces an answer, and leaves a sentence a person could have written', () => {
+  const fixed = (path, text) => fixFiles([{ path, text }])[0]?.text ?? text;
+  for (const line of ['Certainly! Here is the README:', 'Sure! Here\u2019s a summary:', 'Of course! Below is the new version.', 'Here is the updated README:'])
+    assert.equal(fixed('README.md', line + '\n\n# Tool\n'), '# Tool\n', line);
+  for (const text of ['# FAQ\n\nSure, I will walk you through it.\n', '> Of course, I have the logs.\n', 'Got it. I will add the tests tomorrow.\n']) {
+    assert.ok(lint([{ path: 'notes.md', text }]).some((f) => f.id === 'chat-preamble'), 'still reported');
+    assert.equal(fixed('notes.md', text), text);
+  }
+  const code = '# Sure, I have a lock here\nx = 1\n';
+  assert.equal(fixed('a.py', code), code);
+});
+
+test('--fix cuts citation markers from documents and pages, never from code or data', () => {
+  const fixed = (path, text) => fixFiles([{ path, text }])[0]?.text ?? text;
+  const q = '?utm_source=' + 'chatgpt.com';
+  assert.equal(fixed('notes.md', `See [a](https://a.example/${q}).\n`), 'See [a](https://a.example/).\n');
+  assert.equal(fixed('a.html', `<a href="https://a.example/${q}">a</a>\n`), '<a href="https://a.example/">a</a>\n');
+  const script = `<script>if (location.search.includes('${q}')) track('ai');</script>\n`;
+  for (const [path, text] of [['app.js', `if (url.includes('${q}')) source = 'ai';\n`], ['redirects.json', `{"to":"https://a.example/${q}"}\n`], ['conf.yml', `to: https://a.example/${q}\n`], ['parse.py', "ID = 'turn0" + "search1'\n"], ['b.html', script]]) {
+    assert.ok(lint([{ path, text }]).some((f) => f.id === 'chatgpt-citation'), path + ' is still reported');
+    assert.equal(fixed(path, text), text);
+  }
+  assert.equal(fixed('c.html', script + `<a href="https://a.example/${q}">a</a>\n`), script + '<a href="https://a.example/">a</a>\n');
+});
+
+test('--fix untracks only the file it names, when git would read the name as a pattern', { skip: !hasGit || process.platform === 'win32' }, () => {
+  const dir = repo({ 'keep.py': '1\n', 'main.js': '2;\n', ':!x.bak': 'old\n' });
+  try {
+    run(dir, '--fix');
+    assert.deepEqual(git(dir, 'ls-files').stdout.trim().split('\n').sort(), ['keep.py', 'main.js']);
+    assert.ok(existsSync(join(dir, ':!x.bak')), 'the backup stays on disk');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('--fix writes a .gitignore line that matches a file in a [bracketed] folder', { skip: !hasGit }, () => {
+  const dir = repo({ 'app/[id]/page.tsx': 'export default 1;\n', 'app/[id]/page.tsx.bak': 'export default 0;\n' });
+  try {
+    run(dir, '--fix');
+    assert.match(readFileSync(join(dir, '.gitignore'), 'utf8'), /^\/app\/\\\[id\\\]\/page\.tsx\.bak$/m);
+    git(dir, 'add', '-A'); // the backup used to come straight back here
+    assert.deepEqual(git(dir, 'ls-files').stdout.trim().split('\n').sort(), ['.gitignore', 'app/[id]/page.tsx']);
+    const once = readFileSync(join(dir, '.gitignore'), 'utf8');
+    git(dir, 'add', '-f', 'app/[id]/page.tsx.bak');
+    run(dir, '--fix');
+    assert.equal(readFileSync(join(dir, '.gitignore'), 'utf8'), once, 'the line is not added twice');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

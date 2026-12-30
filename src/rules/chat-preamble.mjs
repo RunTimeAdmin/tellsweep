@@ -5,6 +5,10 @@ import { PROSE, CODE, proseOf, commentLines, hits, dropLines, onlyCommentLine } 
 const OPENER = /^[ \t>*-]*(?:Certainly|Sure|Absolutely|Of course|Great question|Good question|Got it)[!,.] *(?:Here(?:'s|’s| is| are)|Below (?:is|are)|I(?:'ve|’ve| have| will|'ll|’ll))\b[^\n]*/gim;
 const HERE_IS = /^[ \t]*Here(?:'s|’s| is| are) (?:the|an?|your) (?:updated|revised|rewritten|improved|refactored|complete|full|corrected|modified|polished|cleaned-up)\b[^\n]{0,80}:[ \t]*$/gim;
 
+// the openers --fix may delete: the ones that announce what follows ("Sure! Here is...", "Certainly! Below is...").
+// "Sure, I will walk you through it" is reported, but a person can write that too, so a person decides
+const ANNOUNCES = /^[ \t>*-]*(?:[A-Za-z ]+[!,.] *)?(?:Here(?:'s|’s| is| are)|Below (?:is|are))\b/i;
+
 export default {
   id: 'chat-preamble',
   severity: 'P0',
@@ -21,7 +25,7 @@ export default {
   // debris: the whole line goes. In code, only when the comment is the only thing on its line: not a block comment's
   // last line with code after its */ ("* Certainly! Here is the init */ init();"), which would take the code too
   remove(file, keep) {
-    const found = this.check(file).map((h) => h.at).filter((at) => !keep(at));
+    const found = this.check(file).filter((h) => ANNOUNCES.test(h.snippet)).map((h) => h.at).filter((at) => !keep(at));
     const lines = found.filter((at) => {
       if (!CODE.test(file.path)) return true;
       const start = file.text.lastIndexOf('\n', at - 1) + 1;
