@@ -108,6 +108,20 @@ in the same 199 repos and in the 13 human apps. Claude, an AI model, read the 63
 These fixes were made on the same repos they're measured on, so the counts say what was removed there. They aren't a new
 accuracy figure.
 
+### After reading 100 findings on 200 new repos
+
+[accuracy.md](accuracy.md) lists 9 false alarms in 0.42.0. They are not fixed yet:
+
+| Rule | What fired |
+|---|---|
+| `phantom-import` | Declared packages when `package.json` has merge conflict markers in it and doesn't parse; an import inside a commented-out block |
+| `prose-ai-phrases` | A word list in a committed Python `venv`; a game's spec, where "unlock" is a game mechanic |
+| `placeholder-value` | A sample database address in an error message |
+| `chat-signoff` | A skill's script for what the agent should say |
+| `stub-comment` | "Dummy data" on values that only draw a color bar |
+| `mcp-unpinned-server` | `npx` for a package the same folder already declares and locks |
+| `section-label-comment` | A label inside a grouped list |
+
 ## Known false alarms we kept
 
 Each of these could be silenced with a narrower pattern, but every narrower pattern we tried also lost real hits.

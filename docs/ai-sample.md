@@ -31,7 +31,7 @@ the character rather than as `\u202E`: deliberate, and the rule's fix (write it 
 ## Read these numbers with care
 
 - A hit says the rule fired, not that the finding is right. In a random draw of 50 read by Claude, an AI model, 41 were right (82%, likely between
-  69% and 90%); [accuracy.md](accuracy.md) lists every verdict. Earlier spot checks of the P0 and P1 rules found mostly real findings (`.claude/settings.local.json` committed, keys in `.env` files, "Your
+  69% and 90%). On 0.42.0 and 200 other repos, 91 of 100 were. [accuracy.md](accuracy.md) lists every verdict. Earlier spot checks of the P0 and P1 rules found mostly real findings (`.claude/settings.local.json` committed, keys in `.env` files, "Your
   implementation here" stubs), and two kinds of false alarm: `chat-signoff` firing on real meeting transcripts
   ("Let me know if you need anything"), and `phantom-import` on build-time aliases, which is now fixed.
 - A marker file says someone used an AI tool on the repo, not that every file was generated. Some repos in the
