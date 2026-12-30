@@ -16,8 +16,13 @@ release's (scripts/sync-version.mjs).
 - `--fix` leaves a file alone when it was edited while the question waited.
 - `--fix` deletes a chat opener only when it announces what follows ("Sure! Here is the README:"). A line such as "Sure, I
   will walk you through it" is still reported, and left for you. It used to be deleted.
-- `--fix` cuts ChatGPT citation markers only from documents and HTML, never from code, JSON, YAML or a page's scripts. It
-  used to turn `url.includes('?utm_source=chatgpt.com')` into `url.includes('')`, which is always true.
+- `--fix` leaves a file that isn't UTF-8 alone and says so. It used to replace every accented letter in a Latin-1 file with
+  `�`, on lines the diff didn't show. Lines it adds to `.gitignore` are appended, so the rest of that file keeps its bytes.
+- `--fix` says when git refuses to untrack a file, and why, and adds no `.gitignore` line for it. It used to report the
+  file as untracked. A file git doesn't track yet is reported as added to `.gitignore`.
+- `--fix` cuts ChatGPT citation markers only from the text and links of documents and HTML, never from code, JSON, YAML, a
+  page's scripts and event handlers, or the code in an MDX file. `?utm_source=chatgpt.com` goes only from the end of a
+  whole link, so a `robots.txt` rule or a blocklist keeps it. It used to turn `url.includes('?utm_source=chatgpt.com')` into `url.includes('')`, which is always true.
 - `--fix` untracks only the file it names. A committed file with a name git reads as a pattern (`:!x.bak`) used to
   untrack the whole project.
 - `--fix` escapes `[`, `]`, `*` and `?` in the lines it adds to `.gitignore`, so a backup in a Next.js folder such as

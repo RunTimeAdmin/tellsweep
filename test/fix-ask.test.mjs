@@ -118,3 +118,11 @@ test('--fix leaves a file alone when it was edited while the question waited', {
   assert.match(r.out, /left README\.md alone: it changed after tellsweep read it/);
   assert.equal(readFileSync(join(dir, 'README.md'), 'utf8'), edited);
 });
+
+test('--fix goes on when a file was deleted while the question waited', { skip: !hasGit || !hasTerminal }, async () => {
+  const dir = repo();
+  const r = await onTerminal([dir, '--fix'], (tty) => { rmSync(join(dir, 'README.md')); tty.write('y\n'); });
+  assert.match(r.out, /left README\.md alone: it changed after tellsweep read it/);
+  assert.ok(!existsSync(join(dir, 'README.md')), 'and does not bring it back');
+  assert.deepEqual(git(dir, 'ls-files').stdout.trim(), 'README.md', 'the backup is still untracked');
+});
