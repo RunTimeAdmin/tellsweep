@@ -10,6 +10,9 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- [docs/accuracy.md](docs/accuracy.md) has a figure for 0.42.0: 91 of 100 random findings were right, on 200 AI-built repos
+  that no rule was tuned on. Claude read them, and every verdict is listed. `bench/ai-sample.mjs --list ai-fresh.json` repeats the draw.
+
 ## [0.42.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.42.0) - 2026-12-30
 
 Fewer false alarms. Seven rules lose the ones found by reading 50 random findings ([docs/accuracy.md](docs/accuracy.md))

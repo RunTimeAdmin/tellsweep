@@ -13,6 +13,9 @@
 //                                                print only a random draw of findings to read by hand (see draw below)
 //   node bench/ai-sample.mjs --write             also save the counts to bench/ai-sample-results.json
 //
+//   node bench/ai-sample.mjs --release 0.42.0 --list ai-fresh.json --draw 100
+//                                                the same draw over another list of repos in bench/
+//
 // Clones go to bench/.cache/ai, or $TELLSWEEP_BENCH_CACHE/ai, next to the corpus clones. The first run fetches
 // about 2 GB. A repo that has gone private or been deleted is skipped and named as missing. A scan that fails stops
 // the run, so it can't pass for a missing repo.
@@ -100,7 +103,10 @@ function draw(n) {
 }
 
 // the AI-built side
-const sample = JSON.parse(readFileSync(join(HERE, 'ai-sample.json'), 'utf8'));
+const list = args.has('--list') ? argv[argv.indexOf('--list') + 1] : 'ai-sample.json';
+if (!/^[\w-]+\.json$/.test(list || '')) stop('--list needs the name of a file in bench/ after it, such as ai-fresh.json');
+if (args.has('--write') && list !== 'ai-sample.json') stop('--write saves the counts for ai-sample.json only');
+const sample = JSON.parse(readFileSync(join(HERE, list), 'utf8'));
 mkdirSync(join(CACHE, 'ai'), { recursive: true });
 const missing = [], cloned = [];
 for (const { repo, commit } of sample) {
