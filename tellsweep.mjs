@@ -361,6 +361,24 @@ function unchanged(disk, file) {
   try { return readFileSync(disk, 'utf8') === saveText(file, file.text); } catch { return false; }
 }
 
+/* is the file on disk UTF-8? In any other encoding (Latin-1, say) each byte that isn't UTF-8 was read as U+FFFD, and
+   writing the text back would put that in the file for good, on lines --fix never meant to touch */
+function isUtf8(disk) {
+  try { const raw = readFileSync(disk); return Buffer.from(raw.toString('utf8')).equals(raw); } catch { return true; } // gone since it was read: unchanged() says so
+}
+
+/* takes a path out of git's index and leaves the file on disk; with dryRun, only asks git whether it would. Returns
+   null when git did, 'absent' when git doesn't hold the path (a new file, or no repository), or else why git refused.
+   --literal-pathspecs: a committed file can be named ":!x.bak", which git rm reads as "everything but x.bak" */
+function untrack(root, path, dryRun) {
+  const r = spawnSync('git', ['--literal-pathspecs', '-C', root, 'rm', ...(dryRun ? ['-n'] : []), '-r', '--cached', '-q', '--', path.replace(/\/$/, '')], { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C' } });
+  if (r.status === 0) return null;
+  if (path.includes('\uFFFD')) return "its name isn't UTF-8. Run git rm --cached on it yourself"; // the name shown isn't the name git has
+  if (/did not match any files|not a git repository/.test(r.stderr)) return 'absent';
+  if (/staged content different/.test(r.stderr)) return 'its staged copy differs from both the last commit and the file on disk. Commit or unstage it, then run --fix again';
+  return `git said: ${(r.stderr || r.error?.message || 'nothing').trim().split('\n')[0]}`;
+}
+
 /* --fix: write the cleaned files and untrack committed tool files. Returns lines for the report.
    diffs, when given (--diff), gains { file, diff, truncated } for each file changed, .gitignore included; file is
    the path as seen from where tellsweep runs (prefix, then the path inside the target). The list returned has a count,
@@ -373,6 +391,7 @@ function applyFixes(target, files, findings, dryRun, requireReason, rulesOn, dif
     const before = files.find((x) => x.path === f.path), disk = before.disk ?? join(root, f.path);
     // a file named on the command line is read as given, and may be a link; --fix never writes through one
     if (isLink(disk)) { notes.push(`left ${f.path} alone: it is a link, and --fix doesn't write through links`); continue; }
+    if (!isUtf8(disk)) { notes.push(`left ${f.path} alone: it isn't UTF-8, and writing it back would damage its other characters. Save it as UTF-8, then run --fix again`); continue; }
     // the question can sit unanswered while someone edits the file: writing then would undo their edit
     if (!dryRun && !unchanged(disk, before)) { notes.push(`left ${f.path} alone: it changed after tellsweep read it. Run --fix again`); continue; }
     notes.changes++;
@@ -387,20 +406,27 @@ function applyFixes(target, files, findings, dryRun, requireReason, rulesOn, dif
     // a name with a line break would add lines of its own to .gitignore ("a\n!*"): it is untracked, and left for a person
     const odd = tools.filter((t) => /[\r\n]/.test(t));
     if (odd.length) notes.push(`left ${odd.length} file name${odd.length === 1 ? '' : 's'} with a line break out of .gitignore: add ${odd.length === 1 ? 'it' : 'them'} yourself`);
-    const lines = had.split(/\r?\n/), add = tools.filter((t) => !odd.includes(t) && !lines.includes(ignoreLine(t).slice(1)) && !lines.includes(ignoreLine(t)));
+    const lines = had.split(/\r?\n/), listed = (t) => lines.includes(ignoreLine(t).slice(1)) || lines.includes(ignoreLine(t)), refused = new Set();
     for (const t of tools) {
+      const why = untrack(root, t, dryRun);
+      if (why === 'absent') {
+        if (odd.includes(t) || linked || listed(t)) continue; // nothing to take out of git, and no line to add
+        notes.changes++;
+        notes.push(`${dryRun ? 'would add' : 'added'} ${t} to .gitignore (git doesn't track it)`);
+        continue;
+      }
+      if (why) { refused.add(t); notes.push(`${dryRun ? "can't" : "couldn't"} untrack ${t}: ${why}`); continue; }
       const env = findings.some((x) => x.file === t && x.id === 'committed-env-file');
       notes.changes++;
       notes.push(`${dryRun ? 'would untrack' : 'untracked'} ${t} (the file stays on disk${env ? '; rotate any secret in it, git history still has it' : ''})`);
-      // --literal-pathspecs: a committed file can be named ":!x.bak", which git rm reads as "everything but x.bak"
-      if (!dryRun) spawnSync('git', ['--literal-pathspecs', '-C', root, 'rm', '-r', '--cached', '-q', '--', t.replace(/\/$/, '')]);
     }
+    const add = tools.filter((t) => !odd.includes(t) && !refused.has(t) && !listed(t));
     const nl = had.includes('\r\n') ? '\r\n' : '\n';
     if (add.length && linked) notes.push(`left .gitignore alone: ${isLink(ignore) ? 'it is a link, and --fix doesn\'t write through links' : 'it isn\'t a file'}. Add ${add.map(ignoreLine).join(', ')} ${isLink(ignore) ? 'to the file it points to ' : ''}yourself`);
     else if (add.length) {
-      const next = had + (had && !had.endsWith('\n') ? nl : '') + `# AI tool, backup and .env files (tellsweep --fix)${nl}` + add.map(ignoreLine).join(nl) + nl;
-      addDiff('.gitignore', had.replace(/\r\n/g, '\n'), next.replace(/\r\n/g, '\n'));
-      if (!dryRun) writeFileSync(ignore, next);
+      const added = (had && !had.endsWith('\n') ? nl : '') + `# AI tool, backup and .env files (tellsweep --fix)${nl}` + add.map(ignoreLine).join(nl) + nl;
+      addDiff('.gitignore', had.replace(/\r\n/g, '\n'), (had + added).replace(/\r\n/g, '\n'));
+      if (!dryRun) appendFileSync(ignore, added); // appended, so the lines already there keep their bytes
     }
   }
   return notes;

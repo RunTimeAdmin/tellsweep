@@ -87,6 +87,58 @@ test('--fix cuts citation markers from documents and pages, never from code or d
   assert.equal(fixed('c.html', script + `<a href="https://a.example/${q}">a</a>\n`), script + '<a href="https://a.example/">a</a>\n');
 });
 
+test('--fix cuts citation markers from the text of a page or an MDX file, never from the code in it', () => {
+  const fixed = (path, text) => fixFiles([{ path, text }])[0]?.text ?? text;
+  const q = '?utm_source=' + 'chatgpt.com', link = `https://a.example/${q}`, turn = 'turn0' + 'search1', cite = ':contentReference' + '[oaicite:0]{index=0}';
+  for (const [path, text] of [
+    ['a.mdx', `export const ai = (u) => u.includes('${q}');\n\n# Hi\n`],
+    ['b.mdx', `export const links = [\n  '${link}',\n\n  '${turn}',\n];\n\n# Hi\n`],
+    ['c.mdx', `# Hi\n\n<Track on={(u) => u === '${link}'} id="${turn}" />\n`],
+    ['robots.txt', `Disallow: /*${q}\nDisallow: https://*${q}\n`],
+    ['blocklist.txt', `${q}\n`],
+    ['a.html', `<a onclick="if (n > 1 && url === '${link}') go()" data-id='${turn}' href="javascript:go('${turn}')">x</a>\n`],
+  ]) {
+    assert.ok(lint([{ path, text }]).some((f) => f.id === 'chatgpt-citation'), path + ' is still reported');
+    assert.equal(fixed(path, text), text, path);
+  }
+  // near misses: the same markers in text, a link or an alt text are debris
+  assert.equal(fixed('d.mdx', `import A from './a'\n\nIt grew ${cite} [a](${link}).\n\nimport stays code: {x}\n`), "import A from './a'\n\nIt grew [a](https://a.example/).\n\nimport stays code: {x}\n");
+  assert.equal(fixed('c.html', `<p>Up ${turn}.</p><img alt="A map ${turn}" src="m.png"><a href="${link}&x=1">a</a>\n`), '<p>Up.</p><img alt="A map" src="m.png"><a href="https://a.example/?x=1">a</a>\n');
+});
+
+test('--fix leaves a file that is not UTF-8 alone, and keeps the bytes of a .gitignore that is not', { skip: !hasGit }, () => {
+  const latin = Buffer.from('Certainly! Here is the README:\n\n# Tool\n\ncaf\xe9\n', 'latin1'), ignore = Buffer.from('caf\xe9/\n', 'latin1');
+  const dir = repo({ 'README.md': latin, 'x.js.bak': 'old\n', '.gitignore': ignore });
+  try {
+    const dry = run(dir, '--fix', '--dry-run');
+    assert.match(dry.stdout, /left README\.md alone: it isn't UTF-8/, 'the preview says so too');
+    assert.match(run(dir, '--fix', '--yes').stdout, /left README\.md alone: it isn't UTF-8/);
+    assert.deepEqual(readFileSync(join(dir, 'README.md')), latin);
+    const now = readFileSync(join(dir, '.gitignore'));
+    assert.deepEqual(now.subarray(0, ignore.length), ignore);
+    assert.match(now.toString('latin1'), /^\/x\.js\.bak$/m);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('--fix says when git refuses to untrack a file, and when git never had it', { skip: !hasGit }, () => {
+  const dir = repo({ 'app.js': '1;\n', 'x.js.bak': 'one\n' });
+  try {
+    writeFileSync(join(dir, 'x.js.bak'), 'two\n'); git(dir, 'add', '-f', 'x.js.bak');
+    writeFileSync(join(dir, 'x.js.bak'), 'three\n');
+    assert.match(run(dir, '--fix', '--dry-run').stdout, /can't untrack x\.js\.bak: its staged copy differs/);
+    const r = run(dir, '--fix', '--yes');
+    assert.match(r.stdout, /couldn't untrack x\.js\.bak: its staged copy differs/);
+    assert.doesNotMatch(r.stdout, /^ *untracked/m);
+    assert.ok(!existsSync(join(dir, '.gitignore')), 'no line for a file git still tracks');
+    assert.equal(git(dir, 'show', ':x.js.bak').stdout, 'two\n', 'the staged copy is still there');
+
+    git(dir, 'reset', '-q', '--hard');
+    writeFileSync(join(dir, 'new.js.bak'), 'new\n');
+    assert.match(run(dir, '--fix', '--yes').stdout, /added new\.js\.bak to \.gitignore \(git doesn't track it\)/);
+    assert.match(readFileSync(join(dir, '.gitignore'), 'utf8'), /^\/new\.js\.bak$/m);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('--fix untracks only the file it names, when git would read the name as a pattern', { skip: !hasGit || process.platform === 'win32' }, () => {
   const dir = repo({ 'keep.py': '1\n', 'main.js': '2;\n', ':!x.bak': 'old\n' });
   try {
