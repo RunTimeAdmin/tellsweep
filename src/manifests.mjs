@@ -3,6 +3,8 @@
 
 export const NPM_MANIFEST = /(?:^|\/)package\.json$/;
 export const TS_CONFIG = /(?:^|\/)[jt]sconfig(?:\.[\w-]+)?\.json$/;
+// Deno's import map, which Supabase functions keep next to a project's package.json
+export const DENO_MAP = /(?:^|\/)(?:deno\.jsonc?|import_map\.json)$/;
 export const PY_MANIFEST = /(?:^|\/)(?:requirements[\w.-]*\.(?:txt|in)|requirements\/[\w.-]+\.(?:txt|in)|pyproject\.toml|setup\.py|setup\.cfg|Pipfile)$/;
 
 // distributions whose import name differs from the name in requirements
@@ -17,6 +19,10 @@ const PY_ALIASES = {
   ruamel_yaml: ['ruamel'], faiss_cpu: ['faiss'], faiss_gpu: ['faiss'], typing_extensions: ['typing_extensions'],
   google_api_python_client: ['googleapiclient'], msgpack_python: ['msgpack'], pymupdf: ['fitz'], python_docx: ['docx'],
   python_pptx: ['pptx'], markdown: ['markdown'], tensorflow_gpu: ['tensorflow'], discord_py: ['discord'], websocket_client: ['websocket'],
+  openai_agents: ['agents'], mem0ai: ['mem0'], jpype1: ['jpype'], odfpy: ['odf'], newspaper3k: ['newspaper'],
+  newspaper4k: ['newspaper'], pybloomfilter3: ['pybloomfilter'], pybloomfiltermmap3: ['pybloomfilter'],
+  // the packages these frameworks are built on, which their own docs import from without another install
+  flask: ['werkzeug', 'jinja2', 'click'], fastapi: ['starlette', 'pydantic'], mcp: ['starlette', 'pydantic'], fastmcp: ['starlette', 'pydantic'],
 };
 
 export const norm = (n) => n.toLowerCase().replace(/[-.]+/g, '_');
@@ -49,6 +55,9 @@ export function project(ctx) {
       } catch { /* a broken package.json is another tool's problem */ }
     } else if (TS_CONFIG.test(f.path)) {
       for (const m of f.text.matchAll(/"([^"\n]+?)\*?"\s*:\s*\[/g)) aliases.push(m[1].replace(/\*.*$/, ''));
+    } else if (DENO_MAP.test(f.path)) {
+      const at = f.text.search(/"imports"\s*:\s*\{/);
+      if (at >= 0) for (const m of f.text.slice(at, f.text.indexOf('}', at) + 1).matchAll(/"([^"\n]+)"\s*:\s*"/g)) aliases.push(m[1]);
     } else if (PY_MANIFEST.test(f.path)) {
       hasPy = true;
       // requirements: one name a line; setup.cfg: indented lines under install_requires; the rest: quoted

@@ -1019,3 +1019,103 @@ test('agents-md-unread', () => {
   for (const d of ['templates/app/', 'test/fixtures/repo/', 'node_modules/x/']) hasNot(...pair('Prefer small commits.\n', rules, d));
   hasNot(...pair('Prefer small commits.\n', `<!-- tellsweep-ok-file ${id}: Codex has its own rules -->\n${rules}`));
 });
+
+// false alarms from the 50 findings read for docs/accuracy.md, and the ones like them in the same 199 repositories. Each
+// near miss sits next to the case the rule is for.
+test('placeholder-value: code that looks for a placeholder, or shows one, is not one left unfilled', () => {
+  const id = 'placeholder-value';
+  // refusing it
+  hasNot('config.py', 'insecure = {\n    "",\n    "change_me",\n    "dev-password",\n}\nif token.lower() in {"", "change_me"}:\n    stop()\n', id);
+  hasNot('config.py', 'if key in ("", "changeme"):\n    stop()\n', id);
+  hasNot('a.ts', 'const PLACEHOLDERS = ["YOUR_API_KEY"];\n', id);
+  has('a.ts', 'connect("", "YOUR_API_KEY");\n', id); // an argument list with an empty string in it
+  has('a.ts', "const id = process.env.PROJECT_ID || 'YOUR_PROJECT_ID';\nif (id === 'YOUR_PROJECT_ID') warn();\n", id);
+  hasNot('a.ts', "if (!id || id === 'YOUR_PROJECT_ID') warn();\nif ('changeme' !== pw) go();\nif (key.includes('your_api_key')) warn();\n", id);
+  hasNot('run.sh', 'if [ "$TOKEN" != "your-token-here" ] || [ "$KEY" = "your-api-key" ]; then\n  exit 1\nfi\n', id);
+  has('run.sh', 'TOKEN="your-token-here"\nexport KEY="your-api-key"\n', id);
+  // swapping it for the real value
+  hasNot('setup.sh', "if grep -q '<YOUR_COMPANY>' notes.md; then\n  replace_placeholder \"<YOUR_COMPANY>\" \"$company\" notes.md\nfi\n", id);
+  hasNot('a.js', "load(uri.replace('REPLACEME', id));\n", id);
+  // showing it to a person
+  hasNot('Form.tsx', '<Input placeholder="sk-..." />\n<Input\n  placeholder={"https://your-domain.com"}\n/>\n', id);
+  has('Form.tsx', '<Client apiKey="YOUR_API_KEY" />\n', id);
+  hasNot('messages/en.json', '{\n  "webhook_placeholder": "https://your-service.com/hook"\n}\n', id);
+  hasNot('api.yaml', '    example: "Bearer <TOKEN>"\n', id);
+  hasNot('help.sh', 'echo "Set it with DB_URL=postgres://user:pass@host:5432/db"\n', id);
+  hasNot('help.py', 'print("postgres://user:pass@host:5432/db")\n', id);
+  // a comment or a docstring
+  hasNot('settings.py', '# export CLIENT_ID="your-google-client-id"\nx = 1\n', id);
+  hasNot('store.py', 'class Store:\n    """A store.\n\n    >>> Store({"api_key": "your-api-key"})\n    """\n', id);
+  has('store.py', 'class Store:\n    """A store."""\n    api_key = "your-api-key"\n', id);
+  // test code, wherever it lives
+  hasNot('src/crypto.rs', 'fn a() {}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn b() { check("your-secret-key"); }\n}\n', id);
+  has('src/crypto.rs', 'fn a() { sign("your-secret-key"); }\n\n#[cfg(test)]\nmod tests {\n}\n', id);
+  hasNot('scripts/activate.mjs', "import test from 'node:test';\ntest('refuses', () => check({ DB_PASSWORD: 'changeme' }));\n", id);
+  hasNot('scripts/test_deploy.py', 'env = {"DB_PASSWORD": "changeme"}\n', id);
+  // a URL that needs nothing filled in
+  hasNot('src/redact.rs', 'let url = "https://user:password@example.com/a?token=b";\n', id);
+  hasNot('db.ts', "const url = process.env.DATABASE_URL || 'postgresql://postgres:password@localhost:5432/app';\n", id);
+  hasNot('alembic.ini', 'sqlalchemy.url = driver://user:pass@localhost/dbname\n', id);
+  has('db.ts', "const url = 'postgresql://user:password@db.internal:5432/app';\n", id);
+  has('db.ts', "const url = 'postgresql://user:password@localhost/app';\n", id);
+});
+
+test('phantom-import: names a declared framework supplies itself', () => {
+  const id = 'phantom-import', manifest = (deps) => [{ path: 'package.json', text: JSON.stringify({ dependencies: deps }) }];
+  const docs = manifest({ '@docusaurus/core': '3', '@docusaurus/preset-classic': '3' });
+  hasNot('src/pages/index.js', "import Link from '@docusaurus/Link';\nimport useDocusaurusContext from '@docusaurus/useDocusaurusContext';\n", id, docs);
+  hasNot('sidebars.ts', "import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';\n", id, docs);
+  has('src/pages/index.js', "import useTheme from '@docusaurus/useMagicTheme';\n", id, docs); // not one of Docusaurus's
+  has('src/pages/index.js', "import Link from '@docusaurus/Link';\n", id, manifest({ react: '19' }));
+  hasNot('lib/db.ts', "import 'server-only';\n", id, manifest({ next: '16' }));
+  has('lib/db.ts', "import 'server-only';\n", id, manifest({ react: '19' }));
+  hasNot('jest.setup.ts', "import { jest } from '@jest/globals';\n", id, manifest({ jest: '30' }));
+  has('jest.setup.ts', "import { jest } from '@jest/globals';\n", id, manifest({ vitest: '4' }));
+  const deno = [...manifest({ react: '19' }), { path: 'supabase/functions/a/import_map.json', text: '{ "imports": { "std/": "https://deno.land/std@0.200.0/", "xhr": "https://x.y/mod.ts" } }' }];
+  hasNot('supabase/functions/a/index.ts', 'import "xhr";\nimport { serve } from "std/http/server.ts";\n', id, deno);
+  has('supabase/functions/a/index.ts', 'import { z } from "zed-schema";\n', id, deno);
+  hasNot('static/api.js', '(function(){})({1:[function(require,module,exports){\nvar URL = require(\'url-parse\');\n},{"url-parse":2}],2:[function(require,module,exports){\n},{}]},{},[1]);\n', id, manifest({ react: '19' })); // a browserify bundle
+});
+
+test('py-undeclared-import: import names that differ from the package, and what a framework is built on', () => {
+  const id = 'py-undeclared-import', req = (text) => [{ path: 'requirements.txt', text }];
+  hasNot('main.py', 'from agents import Agent\n', id, req('openai-agents==0.2\n'));
+  has('main.py', 'from agents import Agent\n', id, req('openai==2.0\n'));
+  hasNot('main.py', 'from starlette.requests import Request\nfrom pydantic import BaseModel\n', id, req('fastapi\n'));
+  hasNot('main.py', 'from werkzeug.utils import secure_filename\n', id, req('Flask>=3\n'));
+  has('main.py', 'from starlette.requests import Request\n', id, req('Flask>=3\n'));
+  hasNot('addon.py', 'import bpy\nfrom mathutils import Vector\n', id, req('numpy\n')); // Blender's own
+});
+
+test('bold-label-list: a release tool\'s commit scopes are not labels someone wrote', () => {
+  const scopes = '* **deps:** bump vite ([abc1234](https://example.com))\n'.repeat(30);
+  hasNot('CHANGELOG.md', scopes, 'bold-label-list');
+  has('docs/plan.md', scopes, 'bold-label-list');
+  has('CHANGELOG.md', '- **Performance:** it is faster now\n'.repeat(30), 'bold-label-list');
+});
+
+test('prose-ai-phrases: one everyday word repeated, a sample of slop, and speech', () => {
+  const id = 'prose-ai-phrases';
+  hasNot('GUIDE.md', 'Level 2 unlocks the forge.\n\nLevel 3 unlocks the mill.\n\nEach unlock costs ten coins.\n', id); // a game's tech tree
+  has('GUIDE.md', 'Unlock your potential.\n\nA seamless way to ship.\n\nLeverage the power of logs.\n', id);
+  const slop = 'Our platform leverages cutting-edge AI to empower teams and unleash their potential.\n';
+  hasNot('prompts/audit.md', `## Example\n\nInput:\n> ${slop}\nOutput: a list of what to cut.\n`, id);
+  has('README.md', `What it does:\n> ${slop}`, id);
+  has('README.md', `Input:\n\n${slop}`, id); // not a quote
+});
+
+test('a transcript of people talking is speech, not a chatbot\'s text', () => {
+  const talk = (who) => ['0:01', '0:12', '0:40', '1:05', '1:30'].map((t, i) => `${i % 2 ? who : 'Speaker 1'}  ${t}  \nThat's a good question. I do like the heart of the matter.\n`).join('\n');
+  hasNot('source/talk.txt', talk('Speaker 2'), 'chat-signoff');
+  hasNot('source/talk.txt', talk('Speaker 2'), 'prose-ai-phrases');
+  hasNot('notes/1on1.txt', [1, 2, 3, 4, 5].map((n) => `[00:1${n}] Sam: Let me know if you need anything.`).join('\n'), 'chat-signoff');
+  has('source/chat.txt', talk('ChatGPT'), 'chat-signoff');
+  has('notes.md', 'Meeting at 10:30\n\nGreat question! The cache lives in memory.\n', 'chat-signoff');
+});
+
+test('elided-code: a note to add more later is P2, missing code is P0', () => {
+  const level = (text) => lintFiles([{ path: 'a.js', text }]).find((f) => f.id === 'elided-code')?.severity;
+  assert.equal(level('// Add more categories as needed\n'), 'P2');
+  assert.equal(level('// handle the other actions similarly\n'), 'P0');
+  assert.equal(level('// ... existing code ...\n'), 'P0');
+});
