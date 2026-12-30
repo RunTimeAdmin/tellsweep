@@ -33,11 +33,18 @@ const MORE = /\bgenuinely\b|\bdeep[- ]dives?\b|\b(?:the|today['’]s|an? (?:evol
 
 const MIN = 3;
 // Words with an everyday meaning a document can be about: a game's unlocks, elevated permissions, a bespoke ABI. Each
-// counts once toward the three, however often it comes up.
-const EVERYDAY = /^(unlock|elevat|bespoke|genuinely)/i;
+// counts once toward the three, however often it comes up, and not at all from the tenth time: by then it is a term of the
+// document's own, as "unlock" is in a game's spec. "Genuinely" is never a term: ten of them are ten tells.
+const EVERYDAY = /^(unlock|elevat|harness|bespoke|genuinely)/i;
+const TERM = 10;
 const weight = (found) => {
-  const once = new Set();
-  return found.filter((h) => { const w = EVERYDAY.exec(h.snippet)?.[1].toLowerCase(); return !w || (!once.has(w) && once.add(w)); }).length;
+  const times = new Map();
+  let n = 0;
+  for (const h of found) {
+    const w = EVERYDAY.exec(h.snippet)?.[1].toLowerCase();
+    if (w) times.set(w, (times.get(w) || 0) + 1); else n++;
+  }
+  return n + [...times.values()].filter((t) => t < TERM).length + (times.get('genuinely') >= TERM ? 1 : 0);
 };
 // a block quote under a line that introduces it as input or as an example ("Input:", "Bad example:", "Before:") shows the
 // slop; it isn't the document talking. The line can be a heading or bold, with or without its colon.

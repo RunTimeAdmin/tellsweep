@@ -31,7 +31,7 @@ export const norm = (n) => n.toLowerCase().replace(/[-.]+/g, '_');
 const cache = new WeakMap();
 export function project(ctx) {
   if (cache.has(ctx)) return cache.get(ctx);
-  const npm = new Set(), npmPinned = new Set(), py = new Set(), local = new Set(), ambient = new Set(), aliases = [], npmDirs = new Set();
+  const npm = new Set(), npmPinned = new Set(), py = new Set(), local = new Set(), ambient = new Set(), aliases = [], npmDirs = new Set(), npmIn = new Map();
   let hasNpm = false, hasPy = false;
   for (const f of ctx.files) {
     for (const part of f.path.split('/')) local.add(part.replace(/\.[^.]+$/, ''));
@@ -43,16 +43,22 @@ export function project(ctx) {
     }
     if (NPM_MANIFEST.test(f.path)) {
       hasNpm = true;
-      npmDirs.add(f.path.replace(/(?:^|\/)package\.json$/, ''));
+      const dir = f.path.replace(/(?:^|\/)package\.json$/, ''), own = new Set();
+      npmDirs.add(dir);
+      npmIn.set(dir, own);
       try {
         const j = JSON.parse(f.text);
         if (j.name) npm.add(j.name);
-        for (const k of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) for (const d of Object.keys(j[k] || {})) npm.add(d);
+        for (const k of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) for (const d of Object.keys(j[k] || {})) { npm.add(d); own.add(d); }
         for (const d of Object.keys(j.imports || {})) aliases.push(d.replace(/\*.*$/, ''));
         // overrides (npm), resolutions (Yarn) and pnpm.overrides pin a version of something else's dependency: a
         // name there is installed, but only because another package needs it
         for (const o of [j.overrides, j.resolutions, j.pnpm && j.pnpm.overrides]) for (const d of Object.keys(o || {})) npmPinned.add(d.replace(/^(@?[^@/]+(?:\/[^@/]+)?).*$/, '$1'));
-      } catch { /* a broken package.json is another tool's problem */ }
+      } catch {
+        // One that doesn't parse, such as one committed with merge conflict markers in it, still names its packages: every
+        // "name": "value" pair counts. Generous on purpose, since a broken file is another tool's problem.
+        for (const m of f.text.matchAll(/"((?:@[\w.-]+\/)?[\w.-]+)"\s*:\s*"/g)) npm.add(m[1]);
+      }
     } else if (TS_CONFIG.test(f.path)) {
       for (const m of f.text.matchAll(/"([^"\n]+?)\*?"\s*:\s*\[/g)) aliases.push(m[1].replace(/\*.*$/, ''));
     } else if (DENO_MAP.test(f.path)) {
@@ -72,7 +78,7 @@ export function project(ctx) {
       }
     }
   }
-  const out = { npm, npmPinned, py, local, ambient, aliases, hasNpm, hasPy, npmDirs };
+  const out = { npm, npmPinned, py, local, ambient, aliases, hasNpm, hasPy, npmDirs, npmIn };
   cache.set(ctx, out);
   return out;
 }

@@ -86,9 +86,10 @@ function readStdin(cap) {
   return Buffer.concat(parts);
 }
 
-/* a folder of someone else's code, copied in (cargo vendor, Go modules, Composer, a jQuery plugin): what it holds
+/* a folder of someone else's code, copied in (cargo vendor, Go modules, Composer, a jQuery plugin), or a
+   Python virtual environment's installed packages: what it holds
    was not written in this project, so it is not read. .tellsweepignore can't bring it back; check it upstream. */
-const VENDORED = /^(?:vendor|vendored|third[_-]party)$/i;
+const VENDORED = /^(?:vendor|vendored|third[_-]party|site-packages)$/i;
 
 /* minified scripts, also with a content hash in the name (jquery.min.dc5e7f18c8d3.js, as Django's collectstatic writes) */
 const MINIFIED = /\.min(?:[.-][0-9a-f]{6,64})?\.[cm]?js$/i;

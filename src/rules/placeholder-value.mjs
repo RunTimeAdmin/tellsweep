@@ -20,7 +20,7 @@ const VALUE = [
   /^[a-z]+:\/\/your[-_][\w-]*\./i,
 ];
 const CONFIG = /\.(?:json|ya?ml|toml|ini|cfg|conf|env|properties)$|(?:^|\/)\.env$/i;
-const EXAMPLE_PATH = /(?:^|\/)(?:examples?|samples?|templates?|tests?|__tests__|spec|fixtures?|mocks?|docs?)\/|\.(?:example|sample|template|dist|tpl)(?:\.|$)|[._-](?:tests?|spec|example|sample)\.[\w]+$|(?:^|\/)(?:tests?\.rs|test_[^/]+\.py)$/i;
+const EXAMPLE_PATH = /(?:^|\/)(?:examples?|samples?|templates?|tests?|__tests__|spec|fixtures?|mocks?|docs?)\/|\.(?:example|sample|template|dist|tpl)(?:\.|$)|(?:^|\/)(?:example|sample|template)\.env$|[._-](?:tests?|spec|example|sample)\.[\w]+$|(?:^|\/)(?:tests?\.rs|test_[^/]+\.py)$/i;
 // quoted strings in code; `key = value` and `key: value` lines in config
 // (up to 2,000 characters, so that a long message holding a quoted "<your id>" is read as one string)
 const STRING = /(["'`])((?:(?!\1)[^\\\n]|\\.){3,2000})\1/g;
@@ -57,13 +57,16 @@ const USES = [
   /\.(?:includes|startsWith|endsWith|indexOf|contains|equals|startswith|endswith|has_prefix|HasPrefix)\(\s*$/,
   /\w*(?:replace|gsub)\w*(?:\(\s*|\s+)$/i, // url.replace('REPLACEME', id), replace_placeholder "<YOUR_NAME>" "$name"
   /(?:^|[|;&(]|\bif\s|!\s)\s*(?:grep|sed)\s[^|;&\n]*$/,
+  /-(?:not)?(?:match|like|eq|ne|contains)\s*$/i, // PowerShell: $text -match "YOUR_CLIENT_ID"
   /(?:^|[;&|{]|\b(?:then|else|do)\s)\s*(?:echo|printf)\s+(?:-\w+\s+)*$|\b(?:print|e?println!?|console\.\w+)\(\s*[fr]?$/, // help text
 ];
-const COMPARED = /^\s*[!=]==?/; // "changeme" === key
+const COMPARED = /^(?:\s*[!=]==?|\.equals(?:IgnoreCase)?\()/; // "changeme" === key, "changeme".equals(key)
+// the text of an error, on one line or joined over a few: throw new Error("set it, e.g. " + "db://user:pass@host/name")
+const ERROR_TEXT = /\b(?:new\s+\w*(?:Error|Exception)|raise\s+\w+|panic!?|fmt\.Errorf|errors\.New)\(\s*(?:[fr]?(?:"(?:[^"\\\n]|\\.){0,300}"|'(?:[^'\\\n]|\\.){0,300}'|`(?:[^`\\\n]|\\.){0,300}`)\s*(?:\+\s*)?){0,8}[fr]?$/;
 function usedNotSet(text, at, length) {
   const a = text.lastIndexOf('\n', at - 1) + 1, end = text.indexOf('\n', at + length);
   const before = text.slice(Math.max(a, at - 500), at), after = text.slice(at + length, end < 0 ? text.length : Math.min(end, at + length + 20));
-  return COMPARED.test(after) || USES.some((re) => re.test(before));
+  return COMPARED.test(after) || ERROR_TEXT.test(text.slice(Math.max(0, at - 800), at)) || USES.some((re) => re.test(before));
 }
 // A URL that isn't waiting for a value: on a domain reserved for documentation and tests (RFC 2606), the superuser and
 // password every tutorial's local database has, or Alembic's own template line, which env.py replaces.
@@ -72,6 +75,7 @@ const NOT_WAITING = [
   /:\/\/[^\s@/]+@(?:[\w-]+\.)+(?:test|invalid|example)(?![\w.-])/i,
   /:\/\/(?:postgres|root|mysql):[^\s@/]+@(?:localhost|127\.0\.0\.1)(?![\w.-])/i,
   /^driver:\/\/user:pass@localhost\//,
+  /\b(?:such as|for example|e\.g\.),?\s+\S*(?:[@.]|:\/\/)your[-_]?\w+/i, // "Create a mailbox such as info@yourdomain.com."
 ];
 // a file that is a test whatever its name: it imports a test runner
 const TEST_RUNNER = /(?:\bfrom\s*|\brequire\(\s*)["'](?:node:test|vitest|@jest\/globals|@playwright\/test|mocha|chai)["']|^(?:import|from)\s+(?:pytest|unittest)\b/m;

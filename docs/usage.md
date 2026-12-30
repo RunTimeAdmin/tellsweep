@@ -100,7 +100,7 @@ Two ways to keep the gate in your hands:
   `no-ignore-file: true` and `no-waivers: true` (`--no-ignore-file` and `--no-waivers` on the command line). With
   `no-waivers`, waivers you accepted earlier stop counting too, so pair it with `changed-only: true` or a baseline
   kept under CODEOWNERS. With all three, what is still skipped is what tellsweep never reads: `vendor/` and
-  `third_party/` folders, `node_modules`, minified scripts, and files over the size cap.
+  `third_party/` folders, `node_modules`, a Python environment's `site-packages`, minified scripts, and files over the size cap.
 - Or keep the config and list `.tellsweeprc.json`, `.tellsweepignore` and your baseline file in CODEOWNERS, with
   branch protection that requires a code owner's review, so a change to them needs your approval.
 

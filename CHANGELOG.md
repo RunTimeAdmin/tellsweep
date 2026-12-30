@@ -12,6 +12,11 @@ release's (scripts/sync-version.mjs).
 
 - [docs/accuracy.md](docs/accuracy.md) has a figure for 0.42.0: 91 of 100 random findings were right, on 200 AI-built repos
   that no rule was tuned on. Claude read them, and every verdict is listed. `bench/ai-sample.mjs --list ai-fresh.json` repeats the draw.
+- Fewer false alarms, from reading those 100 findings ([docs/precision.md](docs/precision.md)). `phantom-import` copes with a `package.json` that
+  has merge conflict markers in it, and skips commented-out code. `prose-ai-phrases` leaves a document's own terms alone.
+  `placeholder-value` leaves example addresses in error messages alone. `chat-signoff`, `mcp-unpinned-server`,
+  `section-label-comment` and `stub-comment` each lose a smaller group.
+- The packages in a committed Python virtual environment (`site-packages`) are no longer read.
 
 ## [0.42.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.42.0) - 2026-12-30
 

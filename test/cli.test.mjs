@@ -682,10 +682,10 @@ test('one finding repeated across many files is printed twice, then counted', { 
   assert.equal(json[0].findings.filter((f) => f.id === 'agent-permission-bypass').length, 7);
 });
 
-test('code copied in from elsewhere (vendor/, third_party/) is not read', () => {
+test('code copied in from elsewhere (vendor/, third_party/, site-packages/) is not read', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tellsweep-vendor-'));
   try {
-    for (const p of ['vendor/wgpu-hal/src/gles.rs', 'third_party/zlib/notes.md', 'src/lib/vendor/x.md', 'notes.md']) {
+    for (const p of ['vendor/wgpu-hal/src/gles.rs', 'third_party/zlib/notes.md', 'src/lib/vendor/x.md', 'venv/lib/python3.12/site-packages/x/notes.md', 'notes.md']) {
       mkdirSync(dirname(join(dir, p)), { recursive: true });
       writeFileSync(join(dir, p), 'Hope this helps!\n');
     }

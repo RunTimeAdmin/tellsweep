@@ -110,17 +110,22 @@ accuracy figure.
 
 ### After reading 100 findings on 200 new repos
 
-[accuracy.md](accuracy.md) lists 9 false alarms in 0.42.0. They are not fixed yet:
+[accuracy.md](accuracy.md) lists 9 false alarms in 0.42.0. The next release fixes 8, and the ones like them in the same
+repos. The findings are counted on those 200 repos.
 
-| Rule | What fired |
-|---|---|
-| `phantom-import` | Declared packages when `package.json` has merge conflict markers in it and doesn't parse; an import inside a commented-out block |
-| `prose-ai-phrases` | A word list in a committed Python `venv`; a game's spec, where "unlock" is a game mechanic |
-| `placeholder-value` | A sample database address in an error message |
-| `chat-signoff` | A skill's script for what the agent should say |
-| `stub-comment` | "Dummy data" on values that only draw a color bar |
-| `mcp-unpinned-server` | `npx` for a package the same folder already declares and locks |
-| `section-label-comment` | A label inside a grouped list |
+| Rule | What fired | Fix | Findings on the 200 repos |
+|---|---|---|---|
+| `phantom-import` | Every package of a project whose `package.json` was committed with merge conflict markers in it; imports in a commented-out block | A `package.json` that doesn't parse still counts for the names in it; a block comment that opens a line is skipped | 185 to 135 |
+| `prose-ai-phrases` | "unlock", "elevate" and "harness" as the names of a game's mechanics; a word list in a committed Python `venv` | Those words stop counting once one comes up 10 times, since it is then a term of the document's own | 570 to 466 |
+| `placeholder-value` | An example address in an error message or after "such as" and "e.g."; PowerShell and Java code that compares against a placeholder; `sample.env` | The code or the sentence around the value decides | 59 to 46 |
+| `chat-signoff` | A skill's script for what the agent should say, in a long quotation | Quotations of up to 400 characters are read as quotations | 7 to 5 |
+| `mcp-unpinned-server` | `npx` for a package the project already declares, where `npx` runs the installed copy | A bare name declared in a `package.json` next to the config or above it is skipped; `@latest` still counts | 15 to 14 |
+| `section-label-comment` | A label over a group of items in a list | Skipped when the next line starts with a list item in quotes | 134 to 72, nearly all in the `venv` |
+| `stub-comment` | "Mock data" in a Storybook story or a test | Those files are skipped for made-up data only | 9 to 8 |
+| all | 107 findings in the packages of a committed Python `venv` | `site-packages` folders are not read, like `node_modules` | 107 to 0 |
+
+One is left: `stub-comment` on "Dummy data" beside values that only draw a color bar. Nothing in the line sets it apart from
+a real stand-in.
 
 ## Known false alarms we kept
 

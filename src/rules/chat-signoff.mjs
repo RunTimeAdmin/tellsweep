@@ -12,6 +12,10 @@ const SIGNOFF = /\b(?:I hope this helps|Hope this helps|I hope that helps|Let me
 // a line that holds only the offer, capital W: "Want me to pull the logs too?"
 const OFFER = /^[ \t]*(?:(?:[-*>]|\/\/+|#+)[ \t]*)?Want me to [^\n?]{1,80}\?[ \t]*$/gm;
 
+// The question closes a quotation that opened in an earlier paragraph, as a skill's script for the agent does:
+// **Would you like me to plan the others too?**"
+const closesQuote = (file, at) => PROSE.test(file.path) && /^[^"“”\n]{1,400}[?.!][*_]*["”][ \t]*$/.test(file.text.slice(at, (file.text.indexOf('\n', at) + 1 || file.text.length + 1) - 1).trimEnd());
+
 export default {
   id: 'chat-signoff',
   severity: 'P1',
@@ -22,7 +26,7 @@ export default {
   files: new RegExp(`${PROSE.source}|${CODE.source}`, 'i'),
   // a sign-off in double quotes is being named ('Skip "Great question!"'), as in a prompt that forbids it
   check: (file) => {
-    const w = wordsOf(file), found = [...hits(w, SIGNOFF), ...hits(w, OFFER)].filter((h) => !quoted(file.text, h.at, 1)).sort((a, b) => a.at - b.at);
+    const w = wordsOf(file), found = [...hits(w, SIGNOFF), ...hits(w, OFFER)].filter((h) => !quoted(file.text, h.at, 1, 400) && !closesQuote(file, h.at)).sort((a, b) => a.at - b.at);
     return found.length && isTranscript(file) ? [] : found;
   },
   // debris: a line that holds nothing but sign-off sentences goes. A sign-off inside a real sentence or paragraph
