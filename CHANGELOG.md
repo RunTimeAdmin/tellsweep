@@ -10,6 +10,8 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.42.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.42.0) - 2026-12-30
+
 Fewer false alarms. Seven rules lose the ones found by reading 50 random findings ([docs/accuracy.md](docs/accuracy.md))
 and others like them. Nothing new is reported.
 

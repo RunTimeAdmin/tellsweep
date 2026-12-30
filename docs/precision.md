@@ -83,7 +83,7 @@ AI-built code. Each has a test with the human case and the AI case side by side.
 | Rule | What fired | Fix | Cost on AI-side samples |
 |---|---|---|---|
 | `secret-in-code` | 15 private-key headers in OkHttp: test fixtures, Markdown docs, KDoc examples, and code that writes a PEM header | A private key in a test file, in Markdown, or in a doc comment is taken as a sample, and a header needs a key body after it. API keys get no such pass. Chat logs under `.specstory/` still count | none measured: the samples had no private keys in those places |
-| `placeholder-value` | 5 `username:password@host` lines in OkHttp's KDoc tables | Values inside a doc comment (` * ...`, `/// ...`) are skipped. Since the release after 0.41.0, so is every other comment | 0 of 65 repos lost (100 files with `"YOUR_API_KEY"`) |
+| `placeholder-value` | 5 `username:password@host` lines in OkHttp's KDoc tables | Values inside a doc comment (` * ...`, `/// ...`) are skipped. Since 0.42.0, so is every other comment | 0 of 65 repos lost (100 files with `"YOUR_API_KEY"`) |
 | `phantom-import` | 8 imports in Phoenix's project generator templates | Files under a `templates/` folder are skipped | none measured |
 | `stub-comment` | 4 lines in Rails where a sentence wraps onto "implement this method." | A comment line that finishes a long sentence from the line above is skipped | 2 of 9 Ruby repos lost, both carrying that same Rails comment |
 | `section-label-comment` | 34 labels in Bootstrap's built bundles, 1 in Rails ("constants." ending a sentence), 1 in jq's generated parser (`case 72: /* Imports */`) | Built bundles (`dist/`, `build/`, `*.min.js`, `*.bundle.js`), notes after code on the same line, and the tail of a wrapped sentence are skipped | 2 of 124 TypeScript repos lost (`export {...} // helper functions`) |
@@ -91,7 +91,7 @@ AI-built code. Each has a test with the human case and the AI case side by side.
 
 ### After reading 50 findings on AI-built repos
 
-[accuracy.md](accuracy.md) lists 9 false alarms in 0.40.0. The release after 0.41.0 fixes all nine, and the ones like them
+[accuracy.md](accuracy.md) lists 9 false alarms in 0.40.0. Version 0.42.0 fixes all nine, and the ones like them
 in the same 199 repos and in the 13 human apps. Claude, an AI model, read the 63 findings
 `placeholder-value` dropped there; none was a value someone still had to fill in.
 
