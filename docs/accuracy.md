@@ -13,7 +13,7 @@ findings are true: 50 of them, drawn at random and read by Claude, an AI model.
 | P1 | 17 | 11 |
 | P2 | 33 | 30 |
 
-The release after 0.41.0 fixes all 9 false alarms ([precision.md](precision.md)). The figures here are for 0.40.0 and
+Version 0.42.0 fixes all 9 false alarms ([precision.md](precision.md)). The figures here are for 0.40.0 and
 stay as they were.
 
 No P0 finding came up in the draw. The samples per rule are too small to rate a rule, with one warning sign: all four
