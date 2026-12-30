@@ -10,9 +10,13 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.41.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.41.0) - 2026-12-30
+
+**Breaking: a script that runs a bare `--fix` now needs `--yes`.** With nobody to ask (CI, a hook, a pipe) and something
+to fix, `--fix` changes nothing and exits 2. `--fix --yes` makes the changes without asking, as before. If you use `--fix`,
+upgrade: earlier releases could delete a sentence a person wrote, break code or damage a file that isn't UTF-8.
+
 - `--fix` shows every change it would make and asks before it makes any, `.gitignore` lines and untracked files included.
-  **This changes scripts:** with nobody to ask (CI, a hook, a pipe) `--fix` now makes no change and exits 2 when there is
-  something to fix. Add `--yes` to make the changes without asking, as before.
 - `--fix` leaves a file alone when it was edited while the question waited.
 - `--fix` deletes a chat opener only when it announces what follows ("Sure! Here is the README:"). A line such as "Sure, I
   will walk you through it" is still reported, and left for you. It used to be deleted.
