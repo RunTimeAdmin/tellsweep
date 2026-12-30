@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // tellsweep: finds AI slop in code, docs and websites. Also checks agent settings, app security and launch readiness.
 //
-//   node tellsweep.mjs <folder or file>... [--fix [--dry-run]] [--fail-on P0|P1|P2|none]
+//   node tellsweep.mjs <folder or file>... [--fix [--yes | --dry-run]] [--fail-on P0|P1|P2|none]
 //                      [--format text|json|github|sarif|junit|markdown] [--changed <ref>] [--require-reason]
 //                      [--staged] [--baseline <file>] [--write-baseline <file>] [--output <file>] [--max-warnings <n>]
 //                      [--config <file> | --no-config] [--rules <folder>] [--max-file-size <MB>] [--quiet] [--stats]
@@ -34,6 +34,7 @@ import { within } from './src/time-limit.mjs';
 import { siteRoot } from './src/site-root.mjs';
 import { init } from './src/init.mjs';
 import { isLink, behindLink, readPlain } from './src/links.mjs';
+import { askYesNo, someoneThere } from './src/ask.mjs';
 import { auditSheet, auditItems, languageNotes, COMPLIANCE, COMPLIANCE_TITLE, COMPLIANCE_FOOTER } from './src/audit.mjs';
 import { readinessSheet, readinessItems, projectOf } from './src/readiness.mjs';
 
@@ -218,6 +219,9 @@ tellsweep audit [folder]... [options]
   --fix            remove debris: chat preambles and sign-off lines, ChatGPT citation markers, comments
                    written to the chat, box-drawing banners, and committed AI-tool, backup and .env
                    files (untracked and added to .gitignore, never deleted). Copy and design are left alone.
+                   It shows every change first and asks before it makes any. With nobody to ask (CI, a
+                   hook, a pipe) it changes nothing and exits 2, unless you add --yes
+  --yes            with --fix, make the changes without asking: for a script
   --dry-run        with --fix, say what would change and change nothing
   --diff           with --fix, also show each change as a unified diff, before the report (capped at
                    200 lines a file). With --dry-run nothing is written; with --format json each target
@@ -352,17 +356,26 @@ function indexReader(target, changed) {
    /app/[id]/page.tsx.bak on its own would match app/i/ and app/d/, and never the file it names */
 const ignoreLine = (path) => '/' + path.replace(/[\\*?[\]]/g, '\\$&');
 
+/* does the file still hold what was read from it? */
+function unchanged(disk, file) {
+  try { return readFileSync(disk, 'utf8') === saveText(file, file.text); } catch { return false; }
+}
+
 /* --fix: write the cleaned files and untrack committed tool files. Returns lines for the report.
    diffs, when given (--diff), gains { file, diff, truncated } for each file changed, .gitignore included; file is
-   the path as seen from where tellsweep runs (prefix, then the path inside the target). */
-function applyFixes(target, files, findings, dryRun, requireReason, rulesOn, diffs, prefix = '.', rules = fileRules) {
-  const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..'), notes = [];
+   the path as seen from where tellsweep runs (prefix, then the path inside the target). The list returned has a count,
+   changes: a note that something was left alone isn't one. maxLines caps each diff. */
+function applyFixes(target, files, findings, dryRun, requireReason, rulesOn, diffs, prefix = '.', rules = fileRules, maxLines = 200) {
+  const isDir = statSync(target).isDirectory(), root = isDir ? target : join(target, '..'), notes = Object.assign([], { changes: 0 });
   const shown = (p) => (prefix && prefix !== '.' ? `${prefix}/${p}` : p);
-  const addDiff = (p, before, after) => { if (!diffs) return; const d = unifiedDiff(shown(p), before, after); if (d.text) diffs.push({ file: shown(p), diff: maskSecrets(d.text), truncated: d.truncated }); }; // a key on a context line is masked, as in a finding's snippet
+  const addDiff = (p, before, after) => { if (!diffs) return; const d = unifiedDiff(shown(p), before, after, { maxLines }); if (d.text) diffs.push({ file: shown(p), diff: maskSecrets(d.text), truncated: d.truncated }); }; // a key on a context line is masked, as in a finding's snippet
   for (const f of files.flatMap((file) => fixFiles([file], { requireReason, rules: rulesOn(file.path) }))) {
     const before = files.find((x) => x.path === f.path), disk = before.disk ?? join(root, f.path);
     // a file named on the command line is read as given, and may be a link; --fix never writes through one
     if (isLink(disk)) { notes.push(`left ${f.path} alone: it is a link, and --fix doesn't write through links`); continue; }
+    // the question can sit unanswered while someone edits the file: writing then would undo their edit
+    if (!dryRun && !unchanged(disk, before)) { notes.push(`left ${f.path} alone: it changed after tellsweep read it. Run --fix again`); continue; }
+    notes.changes++;
     notes.push(`${dryRun ? 'would clean' : 'cleaned'} ${f.path} (${f.removed} removed)`);
     addDiff(f.path, before.text, f.text);
     if (!dryRun) writeFileSync(disk, saveText(before, f.text));
@@ -377,6 +390,7 @@ function applyFixes(target, files, findings, dryRun, requireReason, rulesOn, dif
     const lines = had.split(/\r?\n/), add = tools.filter((t) => !odd.includes(t) && !lines.includes(ignoreLine(t).slice(1)) && !lines.includes(ignoreLine(t)));
     for (const t of tools) {
       const env = findings.some((x) => x.file === t && x.id === 'committed-env-file');
+      notes.changes++;
       notes.push(`${dryRun ? 'would untrack' : 'untracked'} ${t} (the file stays on disk${env ? '; rotate any secret in it, git history still has it' : ''})`);
       // --literal-pathspecs: a committed file can be named ":!x.bak", which git rm reads as "everything but x.bak"
       if (!dryRun) spawnSync('git', ['--literal-pathspecs', '-C', root, 'rm', '-r', '--cached', '-q', '--', t.replace(/\/$/, '')]);
@@ -438,7 +452,7 @@ async function main() {
   const audit = process.argv[2] === 'audit';
   const args = audit ? ['--preset', 'security', ...process.argv.slice(3)] : process.argv.slice(2), targets = [];
   // null: not on the command line, so .tellsweeprc.json or the default decides
-  let format = null, failOn = null, fix = false, dryRun = false, changedRef = null, staged = false, requireReason = null, bad = null;
+  let format = null, failOn = null, fix = false, dryRun = false, yes = false, changedRef = null, staged = false, requireReason = null, bad = null;
   let baselineFile = null, writeBaseline = null, listRules = false, explain = null, output = null, maxWarnings = null;
   let category = null, preset = null, maxFileSize = null;
   let configFile = null, noConfig = false, quiet = false, stats = false, stdin = false, stdinName = null;
@@ -465,6 +479,7 @@ async function main() {
     else if (is('--fail-on')) failOn = value();
     else if (a === '--fix') fix = true;
     else if (a === '--dry-run') dryRun = true;
+    else if (a === '--yes') yes = true;
     else if (a === '--diff') showDiff = true;
     else if (is('--summary-output')) summaryOutput = value();
     else if (a === '--list-waivers') listWaivers = true;
@@ -580,6 +595,8 @@ async function main() {
   if (summaryOutput === undefined || summaryOutput === '') bad = '--summary-output needs a file name';
   if (summaryOutput && writeBaseline) bad = '--write-baseline writes no report, so there is no summary to add';
   if (showDiff && !fix) bad = '--diff shows what --fix changes; use it with --fix (and --dry-run to change nothing)';
+  if (yes && !fix) bad = '--yes goes with --fix: it makes the changes without asking';
+  if (yes && dryRun) bad = '--yes makes the changes and --dry-run makes none; use one';
   if (noWaivers && fix) bad = '--fix leaves what a waiver keeps; run it without --no-waivers';
   if (noWaivers && listWaivers) bad = '--list-waivers lists the waivers --no-waivers ignores; use one';
   if (listWaivers && (fix || writeBaseline || changedRef || staged)) bad = '--list-waivers only lists; run --fix, --changed, --staged or --write-baseline on their own';
@@ -669,6 +686,7 @@ async function main() {
   }
   // --fix: only the rules that run on each file, after the config's levels
   const rulesOn = (t, path) => ruleset.filter((r) => level(r.id, fromConfig(t, path)) !== 'off');
+  let unasked = 0; // changes --fix had to make and nobody was there to ask about
   for (const t of stdin ? ['.'] : targets) try {
     const label = stdin ? piped.path : t, timings = stats ? new Map() : undefined, started = performance.now();
     const changed = changedRef ? changedLines(t, changedRef) : staged ? changedLines(t, null) : null;
@@ -682,10 +700,23 @@ async function main() {
     let dropped = 0;
     const dropKnown = () => { if (!known) return; const n = findings.length; findings = findings.filter((f) => known(f, prefixOf(t))); dropped = n - findings.length; };
     dropKnown();
-    let fixed = [], diffs = showDiff ? [] : undefined;
+    let fixed = [], diffs = showDiff ? [] : undefined, onScreen = false, wrote = false, preview;
     if (fix) {
-      fixed = applyFixes(t, files, findings, dryRun, requireReason, (path) => rulesOn(t, path), diffs, stdin ? '.' : prefixOf(t), ruleset);
-      if (!dryRun && fixed.length) { ({ files, findings } = scan(t)); findings = findings.filter(only); known = startOf; dropKnown(); }
+      const go = (dry, into, maxLines) => applyFixes(t, files, findings, dry, requireReason, (path) => rulesOn(t, path), into, prefixOf(t), ruleset, maxLines);
+      // no write without a yes, from a person who has seen the whole change or from --yes
+      wrote = yes;
+      if (!yes && !dryRun) {
+        const whole = [], plan = go(true, whole, Infinity);
+        if (plan.changes && someoneThere()) {
+          onScreen = process.stdout.isTTY && !output && format === 'text';
+          complain(`\n${t}  --fix would make ${plan.changes === 1 ? 'this change' : `these ${plan.changes} changes`}:\n${plan.map((n) => '  ' + n).join('\n')}\n${whole.map((d) => '\n' + d.diff.trimEnd()).join('\n')}\n`);
+          wrote = await askYesNo(plan.changes === 1 ? 'Make this change? [y/N] ' : `Make these ${plan.changes} changes? [y/N] `);
+          if (!wrote) complain('nothing changed');
+        } else if (plan.changes) { unasked += plan.changes; preview = true; }
+      }
+      if (preview) diffs ??= [];
+      fixed = go(!wrote, diffs);
+      if (wrote && fixed.length) { ({ files, findings } = scan(t)); findings = findings.filter(only); known = startOf; dropKnown(); }
     }
     let ruleStats;
     if (stats) {
@@ -699,11 +730,12 @@ async function main() {
       languages: languageNotes(own, ruleset), checklist: auditItems(own, ruleset),
       ...(compliance && { compliance: auditItems(own, ruleset, COMPLIANCE) }), ...(readiness && { readiness: within(SHEET_LIMIT, 'the readiness sheet', null, () => readinessItems(audited.at(-1))) }),
     } } : {};
-    all.push({ target: label, prefix: prefixOf(t), files: files.length, findings, ...(fix ? { fixed } : {}), ...(diffs ? { diffs } : {}), ...(known ? { inBaseline: dropped } : {}), ...(stats ? { stats: ruleStats } : {}), ...sheets });
+    all.push({ target: label, prefix: prefixOf(t), files: files.length, findings, ...(fix ? { fixed: [...fixed] } : {}), ...(showDiff ? { diffs } : {}), ...(known ? { inBaseline: dropped } : {}), ...(stats ? { stats: ruleStats } : {}), ...sheets });
     if (writeBaseline) continue;
     if (format === 'text') {
-      if (fixed.length) { print(`\n${t}  --fix${dryRun ? ' --dry-run' : ''}`); for (const n of fixed) print(`  ${n}`); }
-      for (const d of diffs || []) print('\n' + d.diff.trimEnd());
+      // what the question already put on this screen isn't printed again
+      if (fixed.length && (wrote || !onScreen)) { print(`\n${t}  --fix${dryRun ? ' --dry-run' : wrote ? '' : ' (nothing changed)'}`); for (const n of fixed) print(`  ${n}`); }
+      if (!onScreen) for (const d of diffs || []) print('\n' + d.diff.trimEnd());
       report(label, files, findings, print, quiet);
       if (dropped && !quiet) print(`  (${dropped} more already in the baseline)`);
     }
@@ -762,5 +794,7 @@ async function main() {
     const n = all.reduce((a, s) => a + s.findings.length, 0);
     console.log(`tellsweep: ${n} finding${n === 1 ? '' : 's'} written to ${output}${tooMany ? `; ${warnings} below the --fail-on level, more than --max-warnings ${maxWarnings}` : ''}`);
   } else if (lines.length) console.log(lines.join('\n'));
-  process.exitCode = failing || tooMany ? 1 : 0; // not process.exit(): it cuts off output still going down a pipe
+  // a script that expected the changes has to hear that they weren't made, so this isn't exit 0
+  if (unasked) complain(`tellsweep: --fix changed nothing: it asks first, and there is nobody here to answer. Add --yes to make ${unasked === 1 ? 'the change' : `the ${unasked} changes`}, or --dry-run to only see ${unasked === 1 ? 'it' : 'them'}.`);
+  process.exitCode = unasked ? 2 : failing || tooMany ? 1 : 0; // not process.exit(): it cuts off output still going down a pipe
 }

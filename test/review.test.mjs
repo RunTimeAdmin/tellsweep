@@ -202,7 +202,7 @@ test('--fix --diff shows the change; with --dry-run nothing is written', { skip:
   const json = JSON.parse(run(dir, '--fix', '--dry-run', '--diff', '--json').stdout);
   assert.deepEqual(json[0].diffs.map((d) => [d.file.slice(prefix.length + 1), d.truncated]), [['README.md', false], ['.gitignore', false]]);
   assert.match(json[0].diffs[0].diff, /^-Certainly!/m);
-  const real = run(dir, '--fix', '--diff');
+  const real = run(dir, '--fix', '--yes', '--diff');
   assert.match(real.stdout, /^-Certainly! Here is the README you asked for\.$/m);
   assert.equal(readFileSync(join(dir, 'README.md'), 'utf8'), '# Tool\n\nIt ships fast.\n');
   assert.equal(run(dir, '--diff').status, 2, '--diff without --fix is a usage mistake');

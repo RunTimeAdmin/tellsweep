@@ -24,7 +24,8 @@ npx tellsweep
 - Opt-in presets for a site's launch checklist (`--preset launch`) and a first security pass over an app
   (`--preset security`).
 
-`--fix` removes debris only. It never rewrites your copy or your code.
+`--fix` removes debris only, and shows you each change and asks before it makes any. It never rewrites your copy or
+your code.
 
 ## Does it cry wolf?
 

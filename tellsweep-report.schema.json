@@ -26,7 +26,7 @@
           }
         }
       },
-      "fixed": { "type": "array", "items": { "type": "string" }, "description": "With --fix: one line per change made (or, with --dry-run, that would be made)." },
+      "fixed": { "type": "array", "items": { "type": "string" }, "description": "With --fix: one line per change made, or that would be made when nothing was written (--dry-run, a no, or nobody to ask)." },
       "diffs": {
         "type": "array",
         "description": "With --fix --diff: a unified diff per changed file.",

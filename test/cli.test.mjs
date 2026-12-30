@@ -47,7 +47,7 @@ test('--fix removes debris, keeps copy, and untracks tool, backup and .env files
     assert.match(dry.stdout, /would untrack \.env .*rotate/);
     assert.match(readFileSync(join(dir, 'README.md'), 'utf8'), /Certainly/); // nothing written
 
-    const r = run(dir, '--fix');
+    const r = run(dir, '--fix', '--yes');
     assert.equal(readFileSync(join(dir, 'README.md'), 'utf8'), '# Tool\n\nIt ships fast.\n\n');
     assert.equal(readFileSync(join(dir, 'app.js'), 'utf8'), '// Routes\napp.get("/", h);\nconst retries = 3;\n');
     assert.ok(existsSync(join(dir, '.env')) && existsSync(join(dir, '.claude/settings.local.json')), 'files stay on disk');
@@ -90,7 +90,7 @@ test('--fix cuts citation markers from documents and pages, never from code or d
 test('--fix untracks only the file it names, when git would read the name as a pattern', { skip: !hasGit || process.platform === 'win32' }, () => {
   const dir = repo({ 'keep.py': '1\n', 'main.js': '2;\n', ':!x.bak': 'old\n' });
   try {
-    run(dir, '--fix');
+    run(dir, '--fix', '--yes');
     assert.deepEqual(git(dir, 'ls-files').stdout.trim().split('\n').sort(), ['keep.py', 'main.js']);
     assert.ok(existsSync(join(dir, ':!x.bak')), 'the backup stays on disk');
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -99,13 +99,13 @@ test('--fix untracks only the file it names, when git would read the name as a p
 test('--fix writes a .gitignore line that matches a file in a [bracketed] folder', { skip: !hasGit }, () => {
   const dir = repo({ 'app/[id]/page.tsx': 'export default 1;\n', 'app/[id]/page.tsx.bak': 'export default 0;\n' });
   try {
-    run(dir, '--fix');
+    run(dir, '--fix', '--yes');
     assert.match(readFileSync(join(dir, '.gitignore'), 'utf8'), /^\/app\/\\\[id\\\]\/page\.tsx\.bak$/m);
     git(dir, 'add', '-A'); // the backup used to come straight back here
     assert.deepEqual(git(dir, 'ls-files').stdout.trim().split('\n').sort(), ['.gitignore', 'app/[id]/page.tsx']);
     const once = readFileSync(join(dir, '.gitignore'), 'utf8');
     git(dir, 'add', '-f', 'app/[id]/page.tsx.bak');
-    run(dir, '--fix');
+    run(dir, '--fix', '--yes');
     assert.equal(readFileSync(join(dir, '.gitignore'), 'utf8'), once, 'the line is not added twice');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -161,7 +161,7 @@ test('files saved on Windows: CRLF line ends and a byte-order mark are read the 
     writeFileSync(join(dir, '.claude', 'settings.json'), '\uFEFF' + crlf('{\n  "permissions": { "defaultMode": "bypassPermissions" }\n}\n'));
     const ids = JSON.parse(run(dir, '--json').stdout)[0].findings.map((f) => `${f.id} ${f.file}:${f.line}`).sort();
     assert.deepEqual(ids, ['agent-permission-bypass .claude/settings.json:2', 'box-drawing-divider app.js:1', 'chat-preamble NOTES.md:1', 'chat-preamble README.md:1']);
-    run(dir, '--fix');
+    run(dir, '--fix', '--yes');
     assert.equal(readFileSync(join(dir, 'README.md'), 'utf8'), crlf('# Tool\n\nIt ships fast.\n'));
     assert.equal(readFileSync(join(dir, 'NOTES.md'), 'utf8'), '\uFEFF' + crlf('- ship it\n'));
     assert.equal(readFileSync(join(dir, 'app.js'), 'utf8'), crlf('// Routes\napp.get("/", h);\n'));
@@ -356,7 +356,7 @@ test('.tellsweeprc.json sets levels, ignores paths and fills in flags; the comma
     writeFileSync(join(dir, 'docs', 'guide.md'), 'Certainly! Here is the guide.\n\nIntro.\n');
     writeFileSync(join(dir, '.tellsweeprc.json'), JSON.stringify({ overrides: [{ files: ['docs/'], rules: { 'chat-preamble': 'off' } }] }));
     writeFileSync(join(dir, 'notes.md'), 'Certainly! Here is the note.\n\nBody.\n');
-    runIn('.', '--fix');
+    runIn('.', '--fix', '--yes');
     assert.match(readFileSync(join(dir, 'docs', 'guide.md'), 'utf8'), /^Certainly/);
     assert.equal(readFileSync(join(dir, 'notes.md'), 'utf8'), 'Body.\n');
 
