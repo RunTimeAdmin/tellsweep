@@ -6,16 +6,28 @@
 // templates/ folder are skipped: a generator's templates import what the project it creates will install, and so is
 // code inside a template literal. So are files under fixtures/.
 import { builtinModules } from 'node:module';
-import { project, NPM_MANIFEST, TS_CONFIG } from '../manifests.mjs';
+import { project, NPM_MANIFEST, TS_CONFIG, DENO_MAP } from '../manifests.mjs';
 
 const JS = /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/i;
 // a fixture is input for a test, such as a component written to fail a lint (gstack's design-lint fixtures import
 // next/link and class-variance-authority, which gstack never installs); it imports what the test needs it to
 const SAMPLES = /(?:^|\/)(?:fixtures?|__fixtures__|testdata|test-data)\//i;
 
-// Docusaurus (@theme/, @site/, @generated/), VuePress (@temp/), Qwik City (@qwik-city-plan) and k6 (k6/http) provide
+// Docusaurus (@theme/, @site/, @generated/), VuePress (@temp/), Qwik (@qwik-city-plan, @qwik-client-manifest) and k6 (k6/http) provide
 // these at build or run time; they are never in a package.json.
-const VIRTUAL = /^(?:@theme(?:-original|-init)?\/|@site\/|@generated\/|@temp\/|@qwik-city-|k6(?:\/|$))/;
+const VIRTUAL = /^(?:@theme(?:-original|-init)?\/|@site\/|@generated\/|@temp\/|@qwik-city-|@qwik-client-manifest$|k6(?:\/|$))/;
+
+// Names a declared package answers for, so no package.json needs them. Docusaurus resolves its client API
+// (@docusaurus/Link, @docusaurus/useBaseUrl) itself: the list is src/client/exports in @docusaurus/core 3.10. Its preset
+// brings the plugins and themes, and Docusaurus's own starter imports their types without declaring them. Next.js
+// handles server-only and client-only itself, and @jest/globals is part of jest.
+const DOCUSAURUS_API = /^@docusaurus\/(?:BrowserOnly|ComponentCreator|constants|ErrorBoundary|ExecutionEnvironment|Head|Interpolate|isInternalUrl|Link|Noop|renderRoutes|router|Translate|use(?:BaseUrl|BrokenLinks|DocusaurusContext|GlobalData|IsBrowser|IsomorphicLayoutEffect|RouteContext))$/;
+const suppliedBy = (npm, s) => (DOCUSAURUS_API.test(s) && [...npm].some((d) => d.startsWith('@docusaurus/')))
+  || (npm.has('@docusaurus/preset-classic') && /^@docusaurus\/(?:plugin|theme)-/.test(s))
+  || (npm.has('next') && /^(?:server|client)-only$/.test(s))
+  || (npm.has('jest') && s === '@jest/globals');
+// Browserify's output: many modules in one file, each with its own require() calls and a map of what they resolve to
+const BUNDLE = /^\},\{(?:"[^"\n]+":(?:\d+|undefined),?)*\}\],(?:\d+|"[^"\n]+"):\[function\(require,module,exports\)/m;
 
 const pkgOf = (spec) => (spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]);
 const NODE = new Set([...builtinModules, ...builtinModules.map((m) => m.split('/')[0]), 'bun', 'electron']);
@@ -66,11 +78,13 @@ function jsPhantom(file, p) {
   // in a repository of several projects, one whose folder has no package.json of its own (or above it) is as
   // unknown as a repository with none: its manifest may be generated or kept elsewhere
   if (![...p.npmDirs].some((d) => !d || file.path.startsWith(d + '/'))) return [];
+  if (BUNDLE.test(file.text)) return [];
   const out = [];
   for (const imp of jsImports(file.text)) {
     const s = imp.spec;
     if (/^[./]|:|^[@~#$]\/|^[~#$]/.test(s)) continue; // relative, node:, virtual:, and the usual path aliases
     if (VIRTUAL.test(s)) continue; // modules a framework or runtime makes up at build time
+    if (suppliedBy(p.npm, s)) continue;
     if (p.aliases.some((a) => a && s.startsWith(a))) continue;
     const pkg = pkgOf(s);
     if (NODE.has(pkg) || NODE.has(s) || p.npm.has(pkg) || p.npm.has(`@types/${pkg.replace(/^@/, '').replace('/', '__')}`)) continue;
@@ -90,7 +104,7 @@ export default {
   since: '0.1.0',
   what: 'A JavaScript or TypeScript import of a package that no package.json declares, often a name a model made up.',
   fix: 'Check the package is real and is the one you meant, then declare it; otherwise remove the import. Never install an unfamiliar name without checking who publishes it.',
-  files: new RegExp(`${JS.source}|${NPM_MANIFEST.source}|${TS_CONFIG.source}`, 'i'),
+  files: new RegExp(`${JS.source}|${NPM_MANIFEST.source}|${TS_CONFIG.source}|${DENO_MAP.source}`, 'i'),
   check(file, ctx) {
     return JS.test(file.path) && !/(?:^|\/)templates\//.test(file.path) && !SAMPLES.test(file.path) ? jsPhantom(file, project(ctx)) : [];
   },

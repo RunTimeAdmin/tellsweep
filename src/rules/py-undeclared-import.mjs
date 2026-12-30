@@ -6,7 +6,8 @@ import PY_STDLIB from '../py-stdlib.mjs';
 import { project, norm, PY_MANIFEST } from '../manifests.mjs';
 
 const PY = /\.pyi?$/i;
-const ALWAYS = new Set(['setuptools', 'pkg_resources', 'pip', 'wheel', '__future__', '__main__', 'builtins']);
+const ALWAYS = new Set(['setuptools', 'pkg_resources', 'pip', 'wheel', '__future__', '__main__', 'builtins',
+  'bpy', 'bmesh', 'mathutils']); // the last three come with Blender's own Python
 const TESTS = /(?:^|\/)(?:tests?|testing|__tests__)\/|(?:^|\/)(?:test_[^/]+|[^/]+_test|conftest)\.py$/;
 function pyPhantom(file, p, seen) {
   if (!p.hasPy || TESTS.test(file.path)) return [];

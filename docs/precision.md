@@ -83,11 +83,30 @@ AI-built code. Each has a test with the human case and the AI case side by side.
 | Rule | What fired | Fix | Cost on AI-side samples |
 |---|---|---|---|
 | `secret-in-code` | 15 private-key headers in OkHttp: test fixtures, Markdown docs, KDoc examples, and code that writes a PEM header | A private key in a test file, in Markdown, or in a doc comment is taken as a sample, and a header needs a key body after it. API keys get no such pass. Chat logs under `.specstory/` still count | none measured: the samples had no private keys in those places |
-| `placeholder-value` | 5 `username:password@host` lines in OkHttp's KDoc tables | Values inside a doc comment (` * ...`, `/// ...`) are skipped. A commented-out line of code still counts | 0 of 65 repos lost (100 files with `"YOUR_API_KEY"`) |
+| `placeholder-value` | 5 `username:password@host` lines in OkHttp's KDoc tables | Values inside a doc comment (` * ...`, `/// ...`) are skipped. Since the release after 0.41.0, so is every other comment | 0 of 65 repos lost (100 files with `"YOUR_API_KEY"`) |
 | `phantom-import` | 8 imports in Phoenix's project generator templates | Files under a `templates/` folder are skipped | none measured |
 | `stub-comment` | 4 lines in Rails where a sentence wraps onto "implement this method." | A comment line that finishes a long sentence from the line above is skipped | 2 of 9 Ruby repos lost, both carrying that same Rails comment |
 | `section-label-comment` | 34 labels in Bootstrap's built bundles, 1 in Rails ("constants." ending a sentence), 1 in jq's generated parser (`case 72: /* Imports */`) | Built bundles (`dist/`, `build/`, `*.min.js`, `*.bundle.js`), notes after code on the same line, and the tail of a wrapped sentence are skipped | 2 of 124 TypeScript repos lost (`export {...} // helper functions`) |
 | `local-path-leak` | `/Users/myusername/` in OkHttp's Android test notes | `myusername` joins the stand-in names | none |
+
+### After reading 50 findings on AI-built repos
+
+[accuracy.md](accuracy.md) lists 9 false alarms in 0.40.0. The release after 0.41.0 fixes all nine, and the ones like them
+in the same 199 repos and in the 13 human apps. Claude, an AI model, read the 63 findings
+`placeholder-value` dropped there; none was a value someone still had to fill in.
+
+| Rule | What fired | Fix | Findings on the 199 repos |
+|---|---|---|---|
+| `placeholder-value` | Code that refuses, compares, replaces or shows a placeholder; comments and docstrings; tests; login URLs on `example.com` | The code around the value decides. A fallback such as `process.env.KEY \|\| "your-secret-key"` still counts | 124 to 61 |
+| `phantom-import` | `@docusaurus/Link`, `server-only`, `@jest/globals`, names from a Deno import map, Browserify bundles | A name passes when the framework that supplies it is declared | 406 to 279 |
+| `py-undeclared-import` | `agents` from `openai-agents`, `starlette` under FastAPI, Blender's `bpy` | More import names; what a framework is built on | 65 to 48 |
+| `prose-ai-phrases` | One everyday word repeated ("unlock" in a game's guide), a quoted sample of slop, meeting transcripts | Four such words count once a file; samples and transcripts are skipped | 431 to 281 |
+| `chat-signoff` | "Good question" said by a person in a transcript | Transcripts are skipped, unless a speaker is an assistant | 20 to 4 |
+| `bold-label-list` | Commit scopes in a changelog a release tool wrote | One lowercase word in a changelog isn't a label | 367 to 364 |
+| `elided-code` | "Add more categories as needed" at P0 | Still reported, as P2 | 6, 4 of them now P2 |
+
+These fixes were made on the same repos they're measured on, so the counts say what was removed there. They aren't a new
+accuracy figure.
 
 ## Known false alarms we kept
 

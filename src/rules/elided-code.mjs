@@ -12,6 +12,10 @@ const WIDE = new RegExp([
   `^(?!.*\\b(?:is|are|was|were|be|been)\\b)(?:\\.\\.\\.|…)?\\s*[\\[(]?\\s*(?:\\w+\\s+){0,3}(?:omitted|truncated|elided|skipped)\\s+for\\s+brevity\\s*(?:\\.\\.\\.|…)?\\s*[\\])]?\\.?$`,
 ].join('|'), 'gi');
 
+// "Add more cases as needed" is a note the model left for whoever edits next. Code may be missing or not, so it is P2,
+// not the P0 of a comment that says code was left out.
+const NOTE = /^(?:add|insert)\b.*\bas\s+needed\.?$/i;
+
 export default {
   id: 'elided-code',
   severity: 'P0',
@@ -24,6 +28,6 @@ export default {
     const lines = commentLines(file.path, file.text);
     const found = hits(lines, ELIDED);
     const seen = new Set(found.map((f) => f.at));
-    return [...found, ...hits(lines, WIDE).filter((f) => !seen.has(f.at))];
+    return [...found, ...hits(lines, WIDE).filter((f) => !seen.has(f.at)).map((f) => (NOTE.test(f.snippet) ? { ...f, severity: 'P2' } : f))];
   },
 };

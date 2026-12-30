@@ -25,6 +25,18 @@ export function proseOf(text) {
   return lines.join('\n');
 }
 
+/* whether a document is a transcript of people talking: five or more turns, each a speaker and a time on a line of its
+   own ("Speaker 1  12:04") or a time in front of a speaker ("[00:15] Sarah: ..."). What they said is speech, so "good
+   question" in it is no chatbot's. A chat with an assistant can look the same, so one that names an assistant as a
+   speaker is not counted. */
+const TURN = /^[ \t]*(?:([A-Z][\w.'’-]*(?: [\w.'’-]+){0,3})[ \t]+\(?\d{1,2}:\d{2}(?::\d{2})?\)?|[[(]?\d{1,2}:\d{2}(?::\d{2})?[\])]?[ \t]+([A-Z][\w.'’-]*(?: [\w.'’-]+){0,3}):[ \t].*)[ \t]*$/gm;
+const ASSISTANT = /\b(?:ChatGPT|GPT|Claude|Gemini|Copilot|Cursor|Assistant|AI|Bot|Bolt|Lovable|Grok|Perplexity|DeepSeek)\b/i;
+export function isTranscript(file) {
+  if (!PROSE.test(file.path)) return false;
+  const speakers = [...file.text.matchAll(TURN)].map((m) => m[1] || m[2]);
+  return speakers.length >= 5 && !speakers.some((s) => ASSISTANT.test(s));
+}
+
 // JavaScript and TypeScript, alone or in a component file: the languages with regex literals and ${...} in a template
 const SCRIPT = /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/i;
 const REGEX_START = /(?:=>|[=(,:[!&|?{;]|(?:^|[^\w$.])(?:return|typeof|case))$/;

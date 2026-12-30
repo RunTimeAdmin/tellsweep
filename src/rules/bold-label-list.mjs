@@ -7,6 +7,10 @@ import { proseOf } from '../text.mjs';
 
 const LABEL = /^[ \t]*(?:[-*+]|\d+\.)[ \t]+\*\*[^*\n]{1,40}(?::\*\*|\*\*:)/gm;
 const MIN = 25;
+// A changelog that release-please, semantic-release or standard-version writes opens each line with the commit's scope
+// ("* **deps:** bump x"). That bold word is one lowercase name, and the tool put it there.
+const CHANGELOG = /(?:^|\/)[^/]*(?:changelog|release[-_ ]?notes|history)[^/]*$/i;
+const SCOPE = /\*\*[a-z0-9][\w@/.,-]*:\*\*$/;
 
 export default {
   id: 'bold-label-list',
@@ -17,7 +21,8 @@ export default {
   fix: 'Keep labels where a reader scans for them; turn the rest into plain bullets or sentences.',
   files: /\.(?:md|mdx|markdown)$/i,
   check(file) {
-    const found = [...proseOf(file.text).matchAll(LABEL)];
+    const log = CHANGELOG.test(file.path);
+    const found = [...proseOf(file.text).matchAll(LABEL)].filter((m) => !log || !SCOPE.test(m[0]));
     if (found.length < MIN) return [];
     return [{ at: found[0].index, snippet: `${found.length} bold-label bullets, first: ${found[0][0].trim().slice(0, 60)}` }];
   },

@@ -10,6 +10,23 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+Fewer false alarms. Seven rules lose the ones found by reading 50 random findings ([docs/accuracy.md](docs/accuracy.md))
+and others like them. Nothing new is reported.
+
+- `placeholder-value` leaves alone the code that handles a placeholder: a list of values an app refuses, a comparison, a
+  search and replace, an input's `placeholder=` text, help text, comments, docstrings and test code. It also skips login
+  URLs on `example.com` and the `postgres:password@localhost` of a local database. On 199 AI-built repos it went from 124
+  findings to 61, and none of the 63 it dropped was a value someone still had to fill in.
+- `phantom-import` knows the names a declared framework supplies: Docusaurus's own modules, `server-only` with Next.js,
+  `@jest/globals` with Jest, and Qwik's client manifest. It reads Deno import maps and skips Browserify bundles.
+- `py-undeclared-import` knows more packages whose import name differs (`openai-agents` is `agents`), the packages Flask,
+  FastAPI and MCP are built on, and the modules Blender supplies.
+- `bold-label-list` doesn't count the commit scopes a release tool writes in a changelog (`**deps:**`).
+- `prose-ai-phrases` counts "unlock", "elevate", "bespoke" and "genuinely" once a file, since a document can be about
+  them, and skips a quoted sample under a line such as "Input:".
+- `chat-signoff` and `prose-ai-phrases` skip transcripts of people talking.
+- `elided-code` rates "add more cases as needed" P2, not P0: it doesn't say that code is missing.
+
 ## [0.41.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.41.0) - 2026-12-30
 
 **Breaking: a script that runs a bare `--fix` now needs `--yes`.** With nobody to ask (CI, a hook, a pipe) and something
