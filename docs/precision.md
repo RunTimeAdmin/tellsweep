@@ -110,7 +110,7 @@ accuracy figure.
 
 ### After reading 100 findings on 200 new repos
 
-[accuracy.md](accuracy.md) lists 9 false alarms in 0.42.0. The next release fixes 8, and the ones like them in the same
+[accuracy.md](accuracy.md) lists 9 false alarms in 0.42.0. Version 0.43.0 fixes 8, and the ones like them in the same
 repos. The findings are counted on those 200 repos.
 
 | Rule | What fired | Fix | Findings on the 200 repos |

@@ -10,13 +10,19 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.43.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.43.0) - 2026-12-31
+
+Fewer false alarms again, from reading 100 random findings on 200 AI-built repos that no rule was tuned on. Nothing new is
+reported.
+
+- `phantom-import` copes with a `package.json` that has merge conflict markers in it, and skips commented-out code.
+- `prose-ai-phrases` leaves a document's own terms alone, such as "unlock" in a game's spec.
+- `placeholder-value` leaves example addresses in error messages alone, and comparisons in PowerShell and Java.
+- `chat-signoff`, `mcp-unpinned-server`, `section-label-comment` and `stub-comment` each lose a smaller group.
+  [docs/precision.md](docs/precision.md) has them all.
+- The packages in a committed Python virtual environment (`site-packages`) are no longer read.
 - [docs/accuracy.md](docs/accuracy.md) has a figure for 0.42.0: 91 of 100 random findings were right, on 200 AI-built repos
   that no rule was tuned on. Claude read them, and every verdict is listed. `bench/ai-sample.mjs --list ai-fresh.json` repeats the draw.
-- Fewer false alarms, from reading those 100 findings ([docs/precision.md](docs/precision.md)). `phantom-import` copes with a `package.json` that
-  has merge conflict markers in it, and skips commented-out code. `prose-ai-phrases` leaves a document's own terms alone.
-  `placeholder-value` leaves example addresses in error messages alone. `chat-signoff`, `mcp-unpinned-server`,
-  `section-label-comment` and `stub-comment` each lose a smaller group.
-- The packages in a committed Python virtual environment (`site-packages`) are no longer read.
 
 ## [0.42.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.42.0) - 2026-12-30
 
