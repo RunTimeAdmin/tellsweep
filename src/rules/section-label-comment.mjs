@@ -11,6 +11,9 @@ const LABEL = /^(?:(?:main|core|business) logic|helper functions?|utility functi
 const BUILT = /(?:^|\/)(?:dist|build)\/|\.(?:min|bundle)\.[cm]?js$/i;
 const TEST = /(?:^|\/)(?:tests?|__tests__|spec|e2e|testing)\/|[._-](?:test|spec)\.[a-z]+$|(?:^|\/)test_[^/]+\.py$|_test\.(?:go|py|rs)$/i;
 
+// a label over the items of a list: "// Error handling" above 'errors', 'log', among the other groups of Go's packages
+const LISTED = /^[^\n]*\n[ \t]*(["'])(?!\1)[^"'\n]+\1[ \t]*,/;
+
 export default {
   id: 'section-label-comment',
   severity: 'P2',
@@ -20,6 +23,6 @@ export default {
   fix: 'Delete it, or say something the code doesn\'t: why these sit together, or what the section is for.',
   files: CODE,
   check: (file) => TEST.test(file.path) || XCODE_TEST.test(file.path) || BUILT.test(file.path) ? [] : commentLines(file.path, file.text)
-    .filter((c) => LABEL.test(c.text.trim()) && ownLine(file.text, c.at) && !wrapsFromAbove(file.text, c.at))
+    .filter((c) => LABEL.test(c.text.trim()) && ownLine(file.text, c.at) && !wrapsFromAbove(file.text, c.at) && !LISTED.test(file.text.slice(c.at, c.at + 400)))
     .map((c) => ({ at: c.at, snippet: c.text.trim() })),
 };

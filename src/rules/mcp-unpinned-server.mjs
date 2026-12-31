@@ -2,6 +2,7 @@
 // serves that day, with the agent's access to your machine. That's how a hijacked or typosquatted package gets in.
 // In a sample of 286 committed MCP configs, 101 had one. @latest counts as unpinned, and so does a range. OWASP's MCP security cheat
 // sheet recommends pinning.
+import { project, NPM_MANIFEST } from '../manifests.mjs';
 import { MCP_FILES, mcpServers, launch } from '../mcp.mjs';
 
 export const RUNNERS = new Set(['npx', 'uvx', 'bunx', 'pnpx']);
@@ -55,6 +56,15 @@ export function pinned(pkg, bin = 'npx') {
   return VARIABLE.test(version) || (bin === 'uvx' ? PYTHON : EXACT).test(version);
 }
 
+// npx runs the copy a project has installed, so a bare name declared in a package.json next to the config or above it is
+// as pinned as that project's lockfile. A tag or a range (pkg@latest) goes to the registry all the same,
+// and Claude Desktop starts its servers outside any project.
+function installed(file, ctx, bin, pkg) {
+  if (bin !== 'npx' || /claude_desktop_config/i.test(file.path) || !/^(?:@[\w.-]+\/)?[\w.-]+$/.test(pkg)) return false;
+  const dir = file.path.replace(/(?:^|\/)(?:\.[\w-]+\/)?[^/]*$/, '');
+  return [...project(ctx).npmIn].some(([d, deps]) => (!d || dir === d || dir.startsWith(d + '/')) && deps.has(pkg));
+}
+
 export default {
   id: 'mcp-unpinned-server',
   severity: 'P2',
@@ -62,15 +72,16 @@ export default {
   since: '0.5.0',
   what: 'An MCP server launched with npx, uvx or bunx and no exact version (none, @latest, a range such as @^1.0.0, or a git URL with no commit), so each start runs whatever the registry serves that day.',
   fix: 'Pin the version: "@modelcontextprotocol/server-github@2025.4.8" for npx, "mcp-server-fetch==2025.4.7" for uvx. A version pin does not pin what the package depends on: freeze those too (mcp-unfrozen-launcher says how).',
-  files: MCP_FILES,
+  files: new RegExp(`${MCP_FILES.source}|${NPM_MANIFEST.source}`, MCP_FILES.flags),
   dotfiles: true,
-  check(file) {
+  check(file, ctx) {
     const out = [];
+    if (!MCP_FILES.test(file.path)) return out;
     for (const { name, server, at } of mcpServers(file)) {
       const { bin, args } = launch(server);
       if (!RUNNERS.has(bin) && bin !== 'pnpm') continue;
       const pkg = packageOf(bin, args);
-      if (pkg && !pinned(pkg, bin)) out.push({ at, snippet: `${name}: ${bin} ${pkg}` });
+      if (pkg && !pinned(pkg, bin) && !installed(file, ctx, bin, pkg)) out.push({ at, snippet: `${name}: ${bin} ${pkg}` });
     }
     return out;
   },

@@ -34,6 +34,7 @@ const NODE = new Set([...builtinModules, ...builtinModules.map((m) => m.split('/
 
 /* the text with the inside of every template literal blanked (newlines kept), so code a file builds as a string,
    such as a generator writing `import "forge-std/Test.sol";` into a Solidity test, isn't read as its own import.
+   A block comment that opens a line is blanked too: commented-out code keeps its imports at the start of a line.
    Quotes and comments are followed so a backtick inside them doesn't open a template; an unclosed one blanks to the
    end, which can only hide imports, never invent them. */
 function blankTemplates(text) {
@@ -41,7 +42,7 @@ function blankTemplates(text) {
   while (i < text.length) {
     const c = text[i];
     if (c === '/' && text[i + 1] === '/') { const e = text.indexOf('\n', i); const end = e < 0 ? text.length : e; out += text.slice(i, end); i = end; continue; }
-    if (c === '/' && text[i + 1] === '*') { const e = text.indexOf('*/', i + 2); const end = e < 0 ? text.length : e + 2; out += text.slice(i, end); i = end; continue; }
+    if (c === '/' && text[i + 1] === '*') { const e = text.indexOf('*/', i + 2), end = e < 0 ? text.length : e + 2, body = text.slice(i, end); out += e >= 0 && /(?:^|\n)[ \t]*$/.test(text.slice(Math.max(0, i - 200), i)) ? body.replace(/[^\n]/g, ' ') : body; i = end; continue; }
     if (c === "'" || c === '"') {
       let j = i + 1;
       while (j < text.length && text[j] !== c && text[j] !== '\n') j += text[j] === '\\' ? 2 : 1;

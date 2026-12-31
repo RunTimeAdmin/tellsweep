@@ -18,6 +18,10 @@ function rustStubs(file) {
     .map((m) => ({ at: m.index + m[0].length - m[1].length, snippet: m[1] }));
 }
 
+// made-up data belongs in a Storybook story, a test and a mocks/ folder
+const MADE_UP = /^(?:dummy|mock) (?:data|response)/i;
+const MOCKS = /\.(?:stories|story|test|spec)\.[cm]?[jt]sx?$|(?:^|\/)(?:__mocks__|mocks?|__tests__|tests?|fixtures?|stories)\//i;
+
 export default {
   id: 'stub-comment',
   severity: 'P1',
@@ -27,7 +31,7 @@ export default {
   fix: 'Write the code, or say in the comment what is missing and why.',
   files: CODE,
   check: (file) => [
-    ...hits(commentLines(file.path, file.text), STUB).filter((h) => !wrapsFromAbove(file.text, h.at)),
+    ...hits(commentLines(file.path, file.text), STUB).filter((h) => !wrapsFromAbove(file.text, h.at) && !(MADE_UP.test(h.snippet.trim()) && MOCKS.test(file.path))),
     ...rustStubs(file),
   ],
 };

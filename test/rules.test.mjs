@@ -1119,3 +1119,58 @@ test('elided-code: a note to add more later is P2, missing code is P0', () => {
   assert.equal(level('// handle the other actions similarly\n'), 'P0');
   assert.equal(level('// ... existing code ...\n'), 'P0');
 });
+
+// the same for the 100 findings on repositories 0.42.0 had not seen
+test('placeholder-value: an error message, a comparison and an example in a sentence', () => {
+  const id = 'placeholder-value';
+  hasNot('db.ts', 'if (!name) {\n  throw new Error(\n    "The URL needs a name, e.g. " +\n      "mongodb://user:pass@host/app " +\n      "(see the docs)",\n  );\n}\n', id);
+  has('db.ts', 'connect(\n  "mongodb://user:pass@host/app",\n);\n', id);
+  has('db.ts', 'throw new Error("no key");\nconst key = "YOUR_API_KEY";\n', id);
+  hasNot('Token.java', 'return "changeme".equals(lower);\n', id);
+  has('Token.java', 'String token = "changeme";\n', id);
+  hasNot('deploy.ps1', 'if ($text -match "YOUR_CLIENT_ID" -or $id -eq "YOUR_CLIENT_ID") { exit 1 }\n', id);
+  has('deploy.ps1', '$clientId = "YOUR_CLIENT_ID"\n', id);
+  hasNot('api.json', '{ "text":\n  "description": "Create a mailbox such as info@yourdomain.com."\n}\n', id);
+  has('api.json', '{\n  "from": "info@yourdomain.com"\n}\n', id);
+  hasNot('sample.env', 'API_KEY=your_api_key_here\n', id);
+  has('prod.env', 'API_KEY=your_api_key_here\n', id);
+});
+
+test('phantom-import: a package.json with conflict markers, and commented-out code', () => {
+  const id = 'phantom-import';
+  const broken = [{ path: 'package.json', text: '{\n<<<<<<< HEAD\n  "dependencies": { "react": "19", "framer-motion": "12" }\n=======\n  "dependencies": { "react": "19" }\n>>>>>>> 25b7dfa\n}\n' }];
+  hasNot('src/a.tsx', "import { motion } from 'framer-motion';\n", id, broken);
+  has('src/a.tsx', "import { move } from 'framer-moves';\n", id, broken);
+  const ok = [{ path: 'package.json', text: '{ "dependencies": { "react": "19" } }' }];
+  hasNot('src/a.tsx', "/*\nimport * as d3 from 'd3';\n*/\n", id, ok);
+  has('src/a.tsx', "/* charts */\nimport * as d3 from 'd3';\n", id, ok);
+  has('src/a.tsx', "const types = 'image/*';\nconst x = 1;\nimport * as d3 from 'd3'; /* charts */\n", id, ok);
+});
+
+test('mcp-unpinned-server: npx runs the copy the project declares', () => {
+  const id = 'mcp-unpinned-server', config = (pkg) => JSON.stringify({ servers: { a: { command: 'npx', args: ['-y', pkg, 'mcp'] } } });
+  const web = [{ path: 'web/package.json', text: '{ "devDependencies": { "@angular/cli": "^21.0.0" } }' }];
+  hasNot('web/.vscode/mcp.json', config('@angular/cli'), id, web);
+  has('web/.vscode/mcp.json', config('@angular/cli@latest'), id, web);
+  has('web/.vscode/mcp.json', config('some-mcp'), id, web);
+  has('.vscode/mcp.json', config('@angular/cli'), id, web); // declared in a folder below, which npx doesn't look in
+  has('web/claude_desktop_config.json', JSON.stringify({ mcpServers: { a: { command: 'npx', args: ['@angular/cli'] } } }), id, web);
+});
+
+test('a word the document is about, a script for the agent, a list and mock data in a story', () => {
+  const lines = (n) => Array.from({ length: n }, (_, i) => `Tier ${i} unlocks after tier ${i - 1}.\n`).join('\n');
+  const rest = '\nElevated cohorts pay more.\n\nA harnessed cohort pays less.\n';
+  hasNot('SPEC.md', lines(12) + rest, 'prose-ai-phrases');
+  has('SPEC.md', lines(2) + rest, 'prose-ai-phrases');
+  has('SPEC.md', lines(12) + '\nA seamless, vibrant, meticulous design.\n', 'prose-ai-phrases');
+  has('SPEC.md', 'It is genuinely new.\n\n'.repeat(12) + rest, 'prose-ai-phrases');
+  const long = 'Review the report before you share it. '.repeat(5);
+  hasNot('skills/a/SKILL.md', `Ask the user:\n\n> "${long}Would you like me to make any changes?"\n`, 'chat-signoff');
+  hasNot('skills/a/step.md', '**Next:** [steps]\n\n**Would you like me to plan the other ideas too?**"\n', 'chat-signoff');
+  has('PROGRESS.md', 'Would you like me to plan the other ideas too?\n', 'chat-signoff');
+  hasNot('go.ts', "export const GO = new Set([\n  // Error handling\n  'errors', 'log',\n]);\n", 'section-label-comment');
+  has('go.ts', "// Error handling\ntry { run(); } catch { stop('errors', 'log'); }\n", 'section-label-comment');
+  hasNot('src/Timeline.stories.tsx', '// Mock data\nconst rows = [1];\n', 'stub-comment');
+  has('src/Timeline.tsx', '// Mock data\nconst rows = [1];\n', 'stub-comment');
+  has('src/Timeline.stories.tsx', '// Your code here\n', 'stub-comment');
+});
