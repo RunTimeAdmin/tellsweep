@@ -1,9 +1,9 @@
 # App audit checklist
 
-A 14-item list of what to audit in a web app goes around: exposed admin routes, IDOR, API keys in frontend code,
+A list of what to audit in a web app goes around, and this sheet follows it, 16 items in all: exposed admin routes, IDOR, API keys in frontend code,
 client-side price trust, negative quantities, unverified payment webhooks, coupon reuse, role escalation at signup,
 missing rate limits on login and OTP, prompt injection, XSS in user fields, unsafe file uploads, exposed `.env` or
-`.git`, and SQL injection.
+`.git`, SQL injection, AI routes a stranger can call on your bill, and a database left open to the browser.
 
 ```
 npx tellsweep audit
@@ -31,24 +31,26 @@ For a script, `tellsweep audit --json` has the same sheets as data: each target 
 check and the files to read. [tellsweep-report.schema.json](https://github.com/RunTimeAdmin/tellsweep/blob/main/tellsweep-report.schema.json)
 describes them.
 
-## The 14 items
+## The 16 items
 
 | # | Item | tellsweep | Rules | Still yours to check |
 |---|---|---|---|---|
 | 1 | Exposed admin routes | Partly: an `/admin` route or `app/api/admin/` handler in a file with no session, token, role or guard anywhere, and no middleware covering `/admin`; Spring actuator endpoints on the web | `admin-route-no-auth`, `debug-endpoint-exposed` | A check in the file does not mean the check is right. Request each admin route signed out and as a normal user |
 | 2 | IDOR | Not checked: lists the routes that take a record id and look it up | | Does the query filter by the signed-in user? Try it with two accounts (Burp Suite's Autorize does this) |
-| 3 | API keys in frontend code | Checked: live-looking keys, server-only keys named `VITE_` or `NEXT_PUBLIC_`, a Vite `define` that inlines one, a `.env` in git | `secret-in-code`, `public-env-secret`, `committed-env-file` | Rotate any key that shipped or sat in git; keys in old commits need a history scan (gitleaks, TruffleHog) |
+| 3 | API keys in frontend code | Checked: live-looking keys, server-only keys named `VITE_` or `NEXT_PUBLIC_`, a Vite `define` that inlines one, a `.env` in git | `secret-in-code`, `public-env-secret`, `committed-env-file` | Rotate any key that shipped or sat in git; keys in old commits need a history scan (gitleaks, TruffleHog). If the source is private, check the live site serves no `.map` files |
 | 4 | Client-side price trust | Partly: a Stripe, PayPal, Razorpay or similar charge whose amount or unit price is read from the request, directly or one or two steps on (`Math.round(amount * 100)`) | `client-price-trusted` | Totals, discounts and shipping computed elsewhere. Change the price in the request and see if the charge follows |
 | 5 | Negative quantities | Not checked: lists the files that read a quantity from the request | | Is it a whole number above zero with a cap, on the server? Send -1, 0, 1.5 and 1000000 |
 | 6 | Unverified payment webhooks | Checked for Stripe, GitHub, Clerk, Lemon Squeezy, Paddle, Razorpay, PayPal and Shopify: a handler acting on an event in a project that never verifies one, or a verify function that only returns true | `webhook-unverified` | Replays: is an event id handled only once? |
 | 7 | Coupon reuse | Not checked: lists the files that mention coupons, promo codes, vouchers, referrals or gift cards | | Is each redemption recorded per user, inside the same transaction? Redeem one twice, and twice at once |
 | 8 | Role escalation at signup | Partly: a user created with `role` or `isAdmin` from the request (unless the file checks it against a list or is an admin screen), the whole body poured into a new user on sign-up, admin checks that read Supabase `user_metadata`, which every user can edit, and in Supabase SQL: a policy that lets users write their own credits, plan or role, a write policy open to anyone on a payments table, and a `security definer` function anyone can call through `/rest/v1/rpc` | `role-from-request`, `supabase-user-edits-billing`, `supabase-open-write-policy`, `supabase-definer-exposed` | Other fields that grant something (plan, credits, verified). Send them in the sign-up body |
-| 9 | Missing rate limits on login and OTP | Partly: a login, OTP or password reset route the app handles itself, in a project with no rate limiter or failed-attempt counter anywhere. Routes that hand off to Supabase, Firebase, Clerk, Auth0 and similar pass | `login-no-rate-limit` | A limit at the host or WAF is invisible here: test the live endpoints, and waive the finding with that reason |
+| 9 | Missing rate limits on login and OTP | Partly: a login, OTP or password reset route the app handles itself, in a project with no rate limiter or failed-attempt counter anywhere. Routes that hand off to Supabase, Firebase, Clerk, Auth0 and similar pass | `login-no-rate-limit` | A limit at the host or WAF is invisible here: test the live endpoints, and waive the finding with that reason. Reset links should work once and expire within the hour, and sign-in and reset should answer the same whether or not the email has an account |
 | 10 | Prompt injection | Partly: request text pasted into an LLM system prompt, and invisible characters in agent instruction files. A system prompt copied whole from the request (an LLM proxy) passes | `prompt-injection-system`, `hidden-instruction-char` | Text the model reads from pages, emails or files; what its tools may do. Red-team it (promptfoo, garak) |
 | 11 | XSS in user fields | Partly: `dangerouslySetInnerHTML`, `v-html` and `{@html}` with no sanitizer in the file, `res.send()` or a Flask f-string with request input in the HTML, `innerHTML` fed `location.search` or `location.hash`, Django with autoescape off | `unsanitized-html` | Server templates with escaping turned off by hand (`|safe`, `<%-`). Save `<img src=x onerror=alert(1)>` in each field and view it as another user |
-| 12 | Unsafe file uploads | Partly: upload middleware with no size limit, a file saved under the name the client sent (`file.filename` without `secure_filename`, `path.join(dir, file.name)`), public buckets | `upload-no-limit`, `upload-unsafe-name`, `public-bucket` | The type check (by content, not extension) and where files are served from |
+| 12 | Unsafe file uploads | Partly: upload middleware with no size limit, a file saved under the name the client sent (`file.filename` without `secure_filename`, `path.join(dir, file.name)`), public buckets | `upload-no-limit`, `upload-unsafe-name`, `public-bucket` | The type check (by content, not extension) and where files are served from: an SVG or HTML file on your own domain runs its scripts as your site |
 | 13 | Exposed `.env` or `.git` | Checked as far as the repo shows: `.env` in git or not ignored, `express.static(__dirname)`, `StaticFiles(directory=".")`, a Dockerfile copying the whole repo into nginx's web root with no `.dockerignore` | `committed-env-file`, `env-not-ignored`, `static-serves-root`, `backup-file` | Request `/.env`, `/.git/config` and `/.git/HEAD` on the live site: all should be 404 |
 | 14 | SQL injection | Checked: values pasted into SQL with template literals, f-strings, `+`, `%`, `.format` or `Sprintf`, and Prisma's `$queryRawUnsafe` | `sql-string-built` | Dynamic `ORDER BY` and column names, ORM escape hatches (`.raw()`, `extra()`, `text()`) |
+| 15 | AI routes anyone can call | Partly: a Next.js, Supabase Edge Function, Express, Hono, Flask or FastAPI route that calls a paid model with no sign-in check in its file, in a project with no rate limiter, quota or credits. A call made in a helper file is not followed | `ai-route-no-auth` | Limits per user and per day, input size and output tokens capped on the server, a spending limit at the provider, nothing secret in the system prompt |
+| 16 | A database open to the browser | Partly: Supabase tables with no row level security, `using (true)` on private columns or payments tables, Firebase rules in test mode or open to writes. When the code uses Supabase or Firebase and the repository holds no rules, the sheet says there was nothing to read | `supabase-no-rls`, `supabase-open-read-policy`, `supabase-open-write-policy`, `open-database-rules` | Rules set in the dashboard. Query a table with only the public key, signed out, then as two different users |
 
 All of these rules are off unless asked for, like the rest of the security category: `tellsweep audit`,
 `--preset security`, or a rule named in `.tellsweeprc.json`. They skip tests, fixtures, examples and docs folders.
@@ -56,7 +58,7 @@ All of these rules are off unless asked for, like the rest of the security categ
 ## Compliance checklist
 
 `tellsweep audit --compliance` adds three compliance rules to the security pass and prints a second sheet after the
-14 items: six legal risks that keep turning up in web apps. It is engineering triage, not legal advice. Whether a law
+16 items: six legal risks that keep turning up in web apps. It is engineering triage, not legal advice. Whether a law
 applies turns on facts no repository shows (where the visitors are, who the site is for, what you send), so treat a
 finding as a question for a lawyer, and a clean item as nothing more than clean code. For the three rules alone, in
 CI, use `--preset compliance` (it fails on P2, since all three are P2).
@@ -189,3 +191,14 @@ that pass the caller's system prompt through on purpose, and a template string r
 The sample has almost no admin APIs, Dockerfiles or file uploads, so `admin-route-no-auth`, `static-serves-root` and
 `upload-unsafe-name` have no hit rate to show yet; the test suite holds the cases they catch and the near misses they
 leave alone.
+
+0.44.0 adds `ai-route-no-auth` and `supabase-open-read-policy`. The table is from the 197 repositories of the AI sample
+that could still be cloned and the 193 of [bench/ai-fresh.json](https://github.com/RunTimeAdmin/tellsweep/blob/main/bench/ai-fresh.json), each finding read by an AI agent, not a person:
+
+| Rule | Findings | Repositories | What they were |
+|---|---|---|---|
+| `ai-route-no-auth` | 11 | 6 | Five Next.js and Express files and six Supabase Edge Functions that pass a request to OpenAI, Gemini, Groq or Lovable's gateway. None has a check in the code; whether each is deployed can't be told |
+| `supabase-open-read-policy` | 6 | 2 | `profiles` with phone numbers, `app_users` with emails, and two boards whose posts carry a `password` column (each policy is in two migrations) |
+
+Both were tuned on these repositories, so the numbers show what they catch, not how precise they are. The human sets
+report nothing, which says little here: they are from before 2022 and hold no Supabase project and no model calls.

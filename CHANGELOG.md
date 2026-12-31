@@ -10,6 +10,16 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- `tellsweep audit` has two more items, 16 in all: AI routes anyone can call, and a database open to the browser. When
+  the code uses Supabase or Firebase and the repository holds none of its access rules, the sheet says so.
+- New security rules, off unless asked for: `ai-route-no-auth` (P2), a route that calls a paid AI model with no sign-in
+  check and no rate limit in the project, and `supabase-open-read-policy` (P1), a policy that lets anyone read a table
+  with passwords, tokens or people's contact details.
+- `open-database-rules` reads Firebase Realtime Database's test mode (`"now < 1767225600000"`) and a `".read": true` at
+  the top of the rules.
+- The audit's questions on keys, sign-in and uploads now ask about source maps, reset links that never expire, answers
+  that give away who has an account, and SVG or HTML files served from your own domain.
+
 ## [0.43.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.43.0) - 2026-12-31
 
 Fewer false alarms again, from reading 100 random findings on 200 AI-built repos that no rule was tuned on. Nothing new is

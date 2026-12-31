@@ -78,7 +78,7 @@ These run only when you ask for them:
 |---|---|
 | `npx tellsweep --preset launch` | A website's pre-launch checks: AI keys shipped to the browser, a 404 page, a sitemap, share images, privacy and terms pages, broken links ([docs/launch.md](docs/launch.md)) |
 | `npx tellsweep --preset security` | A first security pass over an app: string-built SQL, open CORS, Supabase tables with RLS off, unverified Stripe webhooks, secrets in logs ([docs/security.md](docs/security.md)) |
-| `npx tellsweep audit` | The security pass plus a 14-item audit checklist, with the files to read for each item ([docs/audit.md](docs/audit.md)) |
+| `npx tellsweep audit` | The security pass plus a 16-item audit checklist, with the files to read for each item ([docs/audit.md](docs/audit.md)) |
 | `npx tellsweep audit --compliance` | The audit plus six legal-risk items, such as GDPR, CAN-SPAM and COPPA ([docs/audit.md](docs/audit.md#compliance-checklist)) |
 | `npx tellsweep audit --readiness` | The audit plus 23 operations items: tests, CI, backups, error tracking, an incident plan ([docs/audit.md](docs/audit.md#readiness-checklist)) |
 

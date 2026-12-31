@@ -60,6 +60,7 @@ import supabaseNoRls from './supabase-no-rls.mjs';
 import supabaseDefinerExposed from './supabase-definer-exposed.mjs';
 import supabaseUserEditsBilling from './supabase-user-edits-billing.mjs';
 import supabaseOpenWritePolicy from './supabase-open-write-policy.mjs';
+import supabaseOpenReadPolicy from './supabase-open-read-policy.mjs';
 import publicBucket from './public-bucket.mjs';
 import webhookUnverified from './webhook-unverified.mjs';
 import stackTraceResponse from './stack-trace-response.mjs';
@@ -79,6 +80,7 @@ import adminRouteNoAuth from './admin-route-no-auth.mjs';
 import staticServesRoot from './static-serves-root.mjs';
 import uploadUnsafeName from './upload-unsafe-name.mjs';
 import promptInjectionSystem from './prompt-injection-system.mjs';
+import aiRouteNoAuth from './ai-route-no-auth.mjs';
 import googleFontsRemote from './google-fonts-remote.mjs';
 import sessionReplayUnmasked from './session-replay-unmasked.mjs';
 import marketingEmailNoUnsubscribe from './marketing-email-no-unsubscribe.mjs';
@@ -150,6 +152,7 @@ export default [
   supabaseDefinerExposed,
   supabaseUserEditsBilling,
   supabaseOpenWritePolicy,
+  supabaseOpenReadPolicy,
   publicBucket,
   webhookUnverified,
   stackTraceResponse,
@@ -169,6 +172,7 @@ export default [
   staticServesRoot,
   uploadUnsafeName,
   promptInjectionSystem,
+  aiRouteNoAuth,
   // compliance: off unless asked for (--preset compliance, or tellsweep audit --compliance)
   googleFontsRemote,
   sessionReplayUnmasked,

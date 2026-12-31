@@ -1,16 +1,19 @@
-// tellsweep audit: the app security pass (--preset security) plus a 14-item checklist of what to audit in a web app
+// tellsweep audit: the app security pass (--preset security) plus a 16-item checklist of what to audit in a web app
 // before strangers find it: exposed admin routes, IDOR, API keys in frontend code, client-side price trust,
 // negative quantities, unverified payment webhooks, coupon reuse, role escalation at signup, missing rate limits on
-// login and OTP, prompt injection, XSS in user fields, unsafe file uploads, exposed .env or .git, and SQL injection.
+// login and OTP, prompt injection, XSS in user fields, unsafe file uploads, exposed .env or .git, SQL injection, AI
+// routes a stranger can call on your bill, and a database left open to the browser.
 //
 // Half of that list is patterns a file shows, and rules check those. The other half is business logic (whose order
 // is this? can a coupon be used twice? what happens with quantity -3?) that no regex can judge without drowning a
 // real repo in false alarms. For those the sheet asks the question and lists the files where the answer lives, as
 // leads for a person or a coding agent to read, never as findings. docs/audit.md has the list and an agent prompt.
 import { NOT_APP } from './security.mjs';
+import { SUPABASE_SQL } from './supabase.mjs';
 
 const CODE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|py|rb|php|go|java|kt|cs|sql)$/i;
 const ROUTE = /\.(?:get|post|put|patch|delete|all)\(\s*['"`]\/|@\w+\.(?:get|post|put|patch|delete|route)\(|export\s+(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE)\b|urlpatterns|Route::|@(?:Get|Post|Put|Patch|Delete)Mapping|\bfunc\s+\w+\(\s*w\s+http\.ResponseWriter/;
+const AI_ROUTE = /\.chat\.completions\.create\(|\.responses\.create\(|\bmessages\.(?:create|stream)\(|\b(?:streamText|generateText|generateObject|streamObject)\(|\.generateContent(?:Stream)?\(|\bgenerate_content\(|api\.(?:openai|anthropic|groq|mistral|deepseek)\.com\/|generativelanguage\.googleapis\.com\/|openrouter\.ai\/api|ai\.gateway\.lovable\.dev/;
 
 export const CHECKLIST = [
   { n: 1, title: 'Exposed admin routes', rules: ['admin-route-no-auth', 'debug-endpoint-exposed'],
@@ -20,7 +23,7 @@ export const CHECKLIST = [
     ask: 'Where a route takes a record id (/orders/:id, [id], {id}, ?id=), does the query also filter by the signed-in user or check ownership? Try it with two accounts.',
     lead: (f) => /:\w*id\b|\[\w*id\]|\{\w*id\}|<int:\w*id>|params\.\w*id|params\[['"]\w*id['"]\]|query\.\w*id\b|searchParams\.get\(\s*['"]\w*id['"]\)/i.test(f.text) && /findById|findUnique|findOne|findFirst|get_object_or_404|\.get\(|\.eq\(\s*['"]id['"]|WHERE\s+\w*\.?id\s*=|\.doc\(/i.test(f.text) },
   { n: 3, title: 'API keys in frontend code', rules: ['secret-in-code', 'public-env-secret', 'committed-env-file'],
-    ask: 'Do the rules come back clean? A key that ever shipped to the browser or sat in git needs rotating in the provider\'s dashboard, not only deleting.' },
+    ask: 'Do the rules come back clean? A key that ever shipped to the browser or sat in git needs rotating in the provider\'s dashboard, not only deleting. If the source is private, make sure the live site serves no .map files, which hold the original code.' },
   { n: 4, title: 'Client-side price trust', rules: ['client-price-trusted'],
     ask: 'Is every price, discount, shipping cost and total computed on the server from the product id? Change the price in the browser\'s request and see if the charge follows.',
     lead: (f) => /stripe|paypal|razorpay|lemonsqueezy|paddle|braintree|checkout|paymentIntent|line_items/i.test(f.text) && /price|amount|total/i.test(f.text) },
@@ -37,7 +40,7 @@ export const CHECKLIST = [
     ask: 'Can a sign-up or profile update set role, isAdmin, plan or credits? Send them in the request body and see if they stick.',
     lead: (f) => /sign_?up|register|createUser|create_user|auth\.signUp|updateUser|update_profile|updateProfile/i.test(f.text) && ROUTE.test(f.text) },
   { n: 9, title: 'Missing rate limits on login and OTP', rules: ['login-no-rate-limit'],
-    ask: 'Are login, sign-up, password reset and OTP limited per IP and per account, and do OTP codes expire after a few wrong tries? Check the host or WAF too: a limit there does not show in the code.',
+    ask: 'Are login, sign-up, password reset and OTP limited per IP and per account, and do OTP codes expire after a few wrong tries? Does a reset link work once and expire within the hour, and do sign-in and reset give the same answer whether or not the email has an account? Check the host or WAF too: a limit there does not show in the code.',
     lead: (f) => /log-?in|sign-?in|otp|verify-?code|reset-?password|forgot-?password|magic-?link/i.test(f.path) && CODE.test(f.path) },
   { n: 10, title: 'Prompt injection', rules: ['prompt-injection-system', 'hidden-instruction-char'],
     ask: 'Can text a user (or a web page, email or file the model reads) supplies change what the model does? Keep it out of the system prompt, and limit the model\'s tools to what that user may do anyway.',
@@ -45,12 +48,23 @@ export const CHECKLIST = [
   { n: 11, title: 'XSS in user fields', rules: ['unsanitized-html'],
     ask: 'Is every user-written field (name, bio, comment, chat message, Markdown) rendered as text, or sanitized after it is turned into HTML? Save <img src=x onerror=alert(1)> in each and view it as another user.' },
   { n: 12, title: 'Unsafe file uploads', rules: ['upload-no-limit', 'upload-unsafe-name', 'public-bucket'],
-    ask: 'Are uploads limited in size, checked by content type, renamed on the server, stored outside the web root (or in private object storage), and served as attachments?',
+    ask: 'Are uploads limited in size, checked by content type, renamed on the server, stored outside the web root (or in private object storage), and served as attachments or from another domain? An SVG or HTML file opened from your own domain runs its scripts as your site.',
     lead: (f) => /multer|formidable|busboy|request\.files|UploadFile|upload|formData\.get\(\s*['"]file/i.test(f.text) && ROUTE.test(f.text) },
   { n: 13, title: 'Exposed .env or .git', rules: ['committed-env-file', 'env-not-ignored', 'static-serves-root', 'backup-file'],
     ask: 'Request /.env, /.git/config and /.git/HEAD on the live site: all three should be 404. The rules only see what the repository shows.' },
   { n: 14, title: 'SQL injection', rules: ['sql-string-built'],
     ask: 'Do the rules come back clean? Raw queries in an ORM (queryRawUnsafe, .raw(), extra(), text()) and dynamic ORDER BY or column names need a look too.' },
+  { n: 15, title: 'AI routes anyone can call', rules: ['ai-route-no-auth'],
+    ask: 'Signed out, does each route that calls a model refuse? Is each user limited per minute and per day, are input size and output tokens capped on the server (not read from the request), and is there a spending limit at the provider? Assume the system prompt will leak: keep keys and private rules out of it.',
+    lead: (f) => AI_ROUTE.test(f.text) && (ROUTE.test(f.text) || /\bserve\(/.test(f.text)) },
+  { n: 16, title: 'A database open to the browser', rules: ['supabase-no-rls', 'supabase-open-read-policy', 'supabase-open-write-policy', 'open-database-rules'],
+    ask: 'With only the public key from the page, signed out, can you read or change any table or collection? Then as a normal user: do you see only your own rows? A policy of using (true) is row level security turned off, and one "to authenticated" lets in everyone who signs up.',
+    note: (files) => {
+      const has = (re) => files.some((f) => CODE.test(f.path) && re.test(f.text)), missing = [];
+      if (has(/@supabase\/(?:supabase-js|ssr)|from supabase import/) && !files.some((f) => SUPABASE_SQL.test(f.path))) missing.push('Supabase, and no SQL under supabase/ is here: run the Security Advisor in its dashboard');
+      if (has(/['"](?:firebase\/(?:firestore|database|storage)|@react-native-firebase\/(?:firestore|database|storage))['"]/) && !files.some((f) => /\.rules(?:\.json)?$/i.test(f.path))) missing.push('Firebase, and no rules file is here: read the Rules tab in its console');
+      return missing.length ? `the rules had nothing to read. The code uses ${missing.join('; it also uses ')}` : null;
+    } },
 ];
 
 const FOOTER = ['A clean rule is not a clean app: the items marked "by hand" and the "check" lines need a person, or a coding agent', 'given docs/audit.md, to read the listed files and try it on the running app.'];

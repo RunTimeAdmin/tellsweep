@@ -64,7 +64,7 @@ test('--json output matches tellsweep-report.schema.json, with --fix --diff, --b
       assert.deepEqual(check(out, schema), []);
     }
     const { audit } = JSON.parse(sheets.stdout)[0];
-    assert.deepEqual([audit.checklist.length, audit.compliance.length, audit.readiness.items.length], [14, 6, 23]);
+    assert.deepEqual([audit.checklist.length, audit.compliance.length, audit.readiness.items.length], [16, 6, 23]);
     assert.deepEqual([audit.checklist[7].status, audit.checklist[7].findings, audit.checklist[1].status, audit.checklist[1].read], ['findings', 1, 'by hand', ['server.js']]);
     const all = reports.map((r) => JSON.parse(r.stdout)[0]);
     assert.ok(all[0].findings.length >= 3, 'the sample has findings to check');
