@@ -21,6 +21,9 @@ is better. The first set was used to tune 0.42.0 and the second wasn't, so the s
 | P1 | 29 | 24 |
 | P2 | 69 | 65 |
 
+Version 0.43.0 fixes 8 of the 9 false alarms ([precision.md](precision.md)). The figures here are for 0.42.0 and stay as
+they were.
+
 ### How it was done
 
 - **The repos.** GitHub code search for the same marker files as the first set found 10,044 repos. 200 were picked at
