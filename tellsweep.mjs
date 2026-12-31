@@ -203,7 +203,7 @@ tellsweep audit [folder]... [options]
 
   init writes a .tellsweeprc.json and a GitHub Actions workflow, keeps any that are already there,
   and runs a first check. (A folder called init: tellsweep ./init)
-  audit runs --preset security, then prints a 14-item app audit checklist: for each item the rules that
+  audit runs --preset security, then prints a 16-item app audit checklist: for each item the rules that
   cover it, what to check by hand, and the files to read (docs/audit.md). audit --compliance adds the
   compliance rules and a 6-item legal-risk checklist (GDPR fonts, session replay, CAN-SPAM, auto-renewal,
   COPPA, DMCA): engineering triage, not legal advice. audit --readiness adds a 23-item operations

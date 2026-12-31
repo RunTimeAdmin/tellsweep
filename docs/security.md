@@ -9,7 +9,7 @@ npx tellsweep --preset security
 ```
 
 The rest needs the running app, a person reading the code, or a provider's dashboard, and this page says which tool
-or check covers it instead. tellsweep does not guess at those. A shorter 14-item list (IDOR, price trust, coupon reuse
+or check covers it instead. tellsweep does not guess at those. A shorter 16-item list (IDOR, price trust, coupon reuse
 and the like) has its own page and command: [audit.md](audit.md), `npx tellsweep audit`.
 
 The security rules are off unless asked for. They look for holes in an app, not for signs that AI wrote it, so a plain
@@ -28,19 +28,19 @@ reports string-built SQL. `--fail-on P2` is stricter; `--fail-on P0` reports wit
 
 ## The checklist, item by item
 
-Of the 30 items, tellsweep checks 6 as far as the files can show, checks 18 in part, and leaves 6 to other tools.
+Of the 30 items, tellsweep checks 6 as far as the files can show, checks 19 in part, and leaves 5 to other tools.
 
 | # | Item | tellsweep | Rules |
 |---|---|---|---|
 | 1 | Move every API key out of your frontend | Checked: live-looking keys anywhere, server-only keys named `VITE_` or `NEXT_PUBLIC_`, a Vite `define` that inlines a key | `secret-in-code`, `public-env-secret` |
 | 2 | Add .env to .gitignore before your first commit | Checked: a `.env.example` whose `.gitignore` doesn't cover `.env`, a `.env` or `.env.backup` already in git, a server or Dockerfile that serves the project folder (and with it `.env` and `.git`) | `env-not-ignored`, `committed-env-file`, `backup-file`, `static-serves-root` |
 | 3 | Rotate any key that ever touched GitHub | Partly: keys in the files today. Keys in old commits need a history scan ([gitleaks](https://github.com/gitleaks/gitleaks) `git` or [TruffleHog](https://github.com/trufflesecurity/trufflehog)); rotating is done in each provider's dashboard. A Django, Flask or Rails session signing key written into the code counts too | `secret-in-code`, `committed-env-file`, `signing-key-in-code` |
-| 4 | Turn on Row Level Security for every table | Partly: Supabase tables created in SQL files with RLS never enabled, policies that let users write their own credits or role or let anyone write a payments table, `security definer` functions that skip RLS for anyone, and Firebase rules in test mode or open to writes. Tables made in the dashboard: run Supabase's Security Advisor | `supabase-no-rls`, `supabase-user-edits-billing`, `supabase-open-write-policy`, `supabase-definer-exposed`, `open-database-rules` |
+| 4 | Turn on Row Level Security for every table | Partly: Supabase tables created in SQL files with RLS never enabled, policies that let users write their own credits or role or let anyone write a payments table or read private columns, `security definer` functions that skip RLS for anyone, and Firebase rules in test mode or open to writes. Tables made in the dashboard: run Supabase's Security Advisor | `supabase-no-rls`, `supabase-open-read-policy`, `supabase-user-edits-billing`, `supabase-open-write-policy`, `supabase-definer-exposed`, `open-database-rules` |
 | 5 | Never trust the client. Validate on the server | Partly: a payment charged at an amount read from the request, a role or admin flag taken from the sign-up body. The rest needs a person (or a reviewer such as Semgrep) to read each handler; `tellsweep audit` lists where | `client-price-trusted`, `role-from-request` |
 | 6 | Check auth on every API route, not just the UI | Partly: `/admin` routes in a file with no session, token or role check anywhere and no middleware covering them. Which other routes are meant to be public is a judgment call | `admin-route-no-auth` |
 | 7 | Check ownership: can user A read user B's data? | Not checked: test it on the running app with two accounts (Burp Suite's Autorize does this) | |
 | 8 | Rate limit login, signup and password reset | Partly: login, OTP and reset routes the app handles itself, in a project with no rate limiter anywhere. A limit at the host is invisible: test the live endpoints | `login-no-rate-limit` |
-| 9 | Rate limit your AI endpoints | Not checked: same as above | |
+| 9 | Rate limit your AI endpoints | Partly: a route that calls a paid model with no sign-in check in its file, in a project with no rate limiter, quota or credits anywhere. A signed-in user with no limit is not reported | `ai-route-no-auth` |
 | 10 | Set hard spending caps on OpenAI, Anthropic and your cloud | Not checked: caps live in each provider's billing settings | |
 | 11 | Use parameterized queries. No string-built SQL | Checked: values pasted into SQL with template literals, f-strings, `+`, `%`, `.format` or `Sprintf` | `sql-string-built` |
 | 12 | Sanitize user input before rendering it (XSS) | Partly: values rendered as raw HTML (`dangerouslySetInnerHTML`, `v-html`, `{@html}`) with no sanitizer, and Django templates with `'autoescape': False`, server responses with request input in the HTML, `innerHTML` fed the page URL. Other `innerHTML` and server templates with escaping turned off by hand are not read | `unsanitized-html` |

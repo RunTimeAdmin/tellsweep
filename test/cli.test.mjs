@@ -599,7 +599,7 @@ test('init writes the config and workflow, keeps what is there, and runs a first
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('tellsweep audit: the security pass, then the 14-item checklist with files to read', () => {
+test('tellsweep audit: the security pass, then the 16-item checklist with files to read', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tellsweep-audit-'));
   try {
     mkdirSync(join(dir, 'routes'));
@@ -611,6 +611,11 @@ test('tellsweep audit: the security pass, then the 14-item checklist with files 
     assert.match(r.stdout, / 7\. Coupon reuse/);
     assert.match(r.stdout, / 8\. Role escalation at signup\s+\[1 finding above\]/);
     assert.match(r.stdout, /14\. SQL injection\s+\[rules clean\]/);
+    assert.match(r.stdout, /16\. A database open to the browser\s+\[rules clean\]/);
+    assert.doesNotMatch(r.stdout, /nothing to read/);
+    // a Supabase client with no migrations in the repository: clean means nothing, so the sheet says so
+    writeFileSync(join(dir, 'routes', 'db.js'), "import { createClient } from '@supabase/supabase-js';\n");
+    assert.match(spawnSync(process.execPath, [cli, 'audit', dir], { encoding: 'utf8' }).stdout, /16\. A database[\s\S]*note: the rules had nothing to read\. The code uses Supabase/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

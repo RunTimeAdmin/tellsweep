@@ -233,7 +233,7 @@ test('tellsweep audit: the checklist comes with --format markdown; JSON has it a
   const md = run('audit', '--no-config', '--readiness', '--format', 'markdown', dir);
   assert.match(md.stdout, /```text\n[\s\S]*Audit checklist[\s\S]*```/);
   const json = run('audit', '--no-config', '--json', dir);
-  assert.equal(JSON.parse(json.stdout)[0].audit.checklist.length, 14);
+  assert.equal(JSON.parse(json.stdout)[0].audit.checklist.length, 16);
   assert.equal(json.stderr, '');
   const sarif = run('audit', '--no-config', '--format', 'sarif', dir);
   assert.doesNotThrow(() => JSON.parse(sarif.stdout));

@@ -68,7 +68,7 @@
         "required": ["languages", "checklist"],
         "properties": {
           "languages": { "type": "array", "items": { "type": "string" }, "description": "A sentence for each language here that few of the app security rules read." },
-          "checklist": { "type": "array", "description": "The 14-item app audit.", "items": {
+          "checklist": { "type": "array", "description": "The 16-item app audit.", "items": {
                 "type": "object",
                 "required": ["id", "title", "status", "findings", "rules", "check", "unread", "note", "read"],
                 "properties": {

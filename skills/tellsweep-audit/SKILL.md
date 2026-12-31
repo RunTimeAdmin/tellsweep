@@ -1,11 +1,11 @@
 ---
 name: tellsweep-audit
-description: Audit a web app's code for 14 common holes (admin routes, IDOR, frontend keys, price trust, negative quantities, webhooks, coupons, signup roles, login and OTP limits, prompt injection, XSS, uploads, exposed .env or .git, SQL injection). Use when asked to security-review or audit an app before launch.
+description: Audit a web app's code for 16 common holes (admin routes, IDOR, frontend keys, price trust, negative quantities, webhooks, coupons, signup roles, login and OTP limits, prompt injection, XSS, uploads, exposed .env or .git, SQL injection, open AI routes, open databases). Use when asked to security-review or audit an app before launch.
 ---
 
 # App audit with tellsweep
 
-You are reviewing this repository for the 14 holes below. tellsweep finds the ones a pattern shows; you settle the
+You are reviewing this repository for the 16 holes below. tellsweep finds the ones a pattern shows; you settle the
 rest by reading the code it points you to. Report what you can prove from the code, and say plainly what you can't.
 
 ## 1. Run the sheet
@@ -15,13 +15,13 @@ npx tellsweep audit
 ```
 
 (Inside the tellsweep repo itself, `node tellsweep.mjs audit <app folder>`.) It prints the findings of the app security
-rules, then the 14 items. Each item has the rules that cover it, a "check" line, and a "read" line listing files.
+rules, then the 16 items. Each item has the rules that cover it, a "check" line, and a "read" line listing files.
 
 ## 2. Confirm every finding
 
 For each finding, open the file and decide: real, or a false alarm (say why). A real one goes in the report.
 
-## 3. Work the 14 items
+## 3. Work the 16 items
 
 For each item, read the files on its "read" line (and anything they call) and answer its "check" question:
 
@@ -33,16 +33,18 @@ For each item, read the files on its "read" line (and anything they call) and an
 6. Unverified payment webhooks: each webhook verifies the signature on the raw body before acting, and handles an event id once.
 7. Coupon reuse: each redemption is recorded per user and checked in the same transaction that applies it (no race).
 8. Role escalation at signup: sign-up and profile updates cannot set role, admin flags, plan or credits; roles never come from user-editable metadata.
-9. Missing rate limits on login and OTP: these routes are limited per IP and per account, and OTP codes die after a few wrong tries.
+9. Missing rate limits on login and OTP: these routes are limited per IP and per account, and OTP codes die after a few wrong tries. Reset links work once and expire, and no answer tells a stranger which emails have accounts.
 10. Prompt injection: user text (and pages, emails, files the model reads) stays out of system prompts, and the model's tools can do no more than the user may.
 11. XSS in user fields: user-written fields render as text, or are sanitized after Markdown becomes HTML.
-12. Unsafe file uploads: size limit, type checked by content, server-chosen name, stored outside the web root, served as an attachment.
+12. Unsafe file uploads: size limit, type checked by content, server-chosen name, stored outside the web root, served as an attachment (an SVG or HTML file on the app's own domain runs scripts).
 13. Exposed .env or .git: the web server serves only a build or public folder; .git and .env never reach it.
 14. SQL injection: every query is parameterized, including raw ORM queries and dynamic ORDER BY or column names.
+15. AI routes anyone can call: every route that calls a model requires sign-in, limits each user, and caps input size and output tokens on the server.
+16. A database open to the browser: with only the public key, a signed-out visitor reads and writes nothing private, and a signed-in user reaches only their own rows.
 
 ## 3b. Legal-risk items (only when asked)
 
-If the person asks about compliance or legal risk, run `npx tellsweep audit --compliance` instead. After the 14 items it
+If the person asks about compliance or legal risk, run `npx tellsweep audit --compliance` instead. After the 16 items it
 prints C1 to C6: Google Fonts from Google (GDPR), session replay recording inputs (CIPA), marketing email without an
 unsubscribe link or postal address (CAN-SPAM), renewal terms next to the subscribe button (California auto-renewal
 law), age at signup (COPPA) and a DMCA agent for uploads. Read the listed files the same way, but report what the code

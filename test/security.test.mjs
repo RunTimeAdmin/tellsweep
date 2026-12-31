@@ -1,6 +1,6 @@
 // The app security rules (category 'security', --preset security): for each, what it catches and a near miss it
 // leaves alone. docs/security.md maps them to the checklist they come from.
-// tellsweep-ok-file sql-string-built unsanitized-html cors-wildcard insecure-cookie weak-password-hash jwt-no-expiry upload-no-limit open-database-rules supabase-no-rls supabase-definer-exposed supabase-user-edits-billing supabase-open-write-policy public-bucket webhook-unverified stack-trace-response debug-mode-on tls-verify-off secret-in-log env-not-ignored no-security-headers signing-key-in-code allowed-hosts-wildcard debug-endpoint-exposed nginx-alias-traversal client-price-trusted role-from-request login-no-rate-limit admin-route-no-auth static-serves-root upload-unsafe-name prompt-injection-system: the tests feed these examples to the rules
+// tellsweep-ok-file sql-string-built unsanitized-html cors-wildcard insecure-cookie weak-password-hash jwt-no-expiry upload-no-limit open-database-rules supabase-no-rls supabase-definer-exposed supabase-user-edits-billing supabase-open-write-policy public-bucket webhook-unverified stack-trace-response debug-mode-on tls-verify-off secret-in-log env-not-ignored no-security-headers signing-key-in-code allowed-hosts-wildcard debug-endpoint-exposed nginx-alias-traversal client-price-trusted role-from-request login-no-rate-limit admin-route-no-auth static-serves-root upload-unsafe-name prompt-injection-system ai-route-no-auth supabase-open-read-policy: the tests feed these examples to the rules
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -116,6 +116,9 @@ test('open-database-rules', () => {
   has('firestore.rules', rules('    match /{document=**} {\n      allow read: if true;\n    }'), 'open-database-rules');
   has('database.rules.json', '{ "rules": { ".read": true, ".write": true } }', 'open-database-rules');
   hasNot('firestore.rules', rules('    match /posts/{id} {\n      allow read: if true;\n      allow write: if request.auth != null && request.auth.uid == resource.data.owner;\n    }'), 'open-database-rules');
+  has('database.rules.json', '{ "rules": { ".read": "now < 1767225600000", ".write": "now < 1767225600000" } }', 'open-database-rules'); // test mode
+  has('database.rules.json', '{ "rules": { "users": { "$uid": { ".read": "auth.uid === $uid" } }, ".read": true } }', 'open-database-rules');
+  hasNot('database.rules.json', '{ "rules": { "posts": { ".read": true }, "users": { "$uid": { ".read": "auth.uid === $uid && now < 1767225600000" } } } }', 'open-database-rules'); // one public path
 });
 
 test('supabase-no-rls', () => {
@@ -422,4 +425,39 @@ test('webhook-unverified: more payment providers (0.18.0)', () => {
   has('app/api/webhooks/lemon/route.ts', 'export async function POST(req) { const body = await req.json(); if (body.meta.event_name === "order_created") await grant(body); }', 'webhook-unverified');
   has('api/razorpay.js', 'app.post("/hook", (req, res) => { if (req.body.event === "payment.captured") markPaid(req.body); });', 'webhook-unverified');
   hasNot('api/razorpay.js', 'app.post("/hook", (req, res) => { const sig = req.headers["x-razorpay-signature"]; if (!valid(sig)) return; if (req.body.event === "payment.captured") markPaid(req.body); });', 'webhook-unverified');
+});
+
+test('supabase-open-read-policy', () => {
+  const id = 'supabase-open-read-policy', sql = 'supabase/migrations/001.sql';
+  const profiles = 'create table public.profiles (id uuid primary key, full_name text, phone text);\n';
+  const open = 'create policy "Profiles viewable by everyone" on public.profiles for select using (true);';
+  has(sql, profiles + open, id);
+  has(sql, `${profiles}create policy "all" on profiles to anon using ((true));`, id); // no FOR means every command
+  has(sql, 'create table articles (id int, title text, password text);\ncreate policy "read" on articles for select using (true);', id); // a secret on any table
+  hasNot(sql, 'create table posts (id int, title text);\ncreate policy "read" on posts for select using (true);', id); // public content
+  hasNot(sql, 'create table restaurants (id int, phone text, address text);\ncreate policy "read" on restaurants for select using (true);', id); // there to be called
+  hasNot(sql, `${profiles}create policy "own" on profiles for select using (auth.uid() = id);`, id);
+  hasNot(sql, `${profiles}create policy "team" on profiles for select to authenticated using (true);`, id);
+  hasNot(sql, profiles + open, id, [{ path: 'supabase/migrations/002.sql', text: 'drop policy "Profiles viewable by everyone" on public.profiles;' }]);
+  hasNot(sql, profiles + open, id, [{ path: 'supabase/migrations/002.sql', text: 'revoke select on public.profiles from anon;' }]);
+});
+
+test('ai-route-no-auth', () => {
+  const id = 'ai-route-no-auth', next = 'app/api/chat/route.ts';
+  const body = 'const { messages } = await req.json();\n  return streamText({ model, messages }).toResponse();\n}';
+  const edge = "const corsHeaders = {\n  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey',\n};\nserve(async (req) => {\n  const { messages } = await req.json();\n  const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { headers: { Authorization: `Bearer ${KEY}` }, body: JSON.stringify({ messages }) });\n  if (r.status === 429) throw new Error('Rate limit exceeded');\n});";
+  has(next, `export async function POST(req) {\n  ${body}`, id);
+  has('supabase/functions/mentor/index.ts', edge, id); // its own CORS list, outgoing key and the provider's limit are not checks
+  has('server.js', "app.post('/api/describe', async (req, res) => {\n  const r = await openai.chat.completions.create({ messages: req.body.messages });\n  res.json(r);\n});", id);
+  has('main.py', '@app.post("/chat")\ndef chat(body: Body):\n    return client.chat.completions.create(messages=body.messages)\n', id);
+  hasNot(next, `export async function POST(req) {\n  const session = await auth();\n  if (!session) return new Response(null, { status: 401 });\n  ${body}`, id);
+  hasNot(next, `export async function POST(req) {\n  const { apiKey } = await req.json();\n  const { text } = await generateText({ model: openai(apiKey) });\n}`, id); // the visitor's own key
+  hasNot('src/lib/ai.ts', 'export const ask = (messages) => openai.chat.completions.create({ messages });', id); // not a route
+  hasNot('server.js', "app.use('/api', requireAuth);\napp.post('/api/describe', async (req, res) => {\n  await openai.chat.completions.create({});\n});", id);
+  const open = `export async function POST(req) {\n  ${body}`;
+  hasNot(next, open, id, [{ path: 'middleware.ts', text: "import { clerkMiddleware } from '@clerk/nextjs/server';\nexport default clerkMiddleware();" }]);
+  hasNot(next, open, id, [{ path: 'package.json', text: '{ "dependencies": { "@upstash/ratelimit": "^2" } }' }]);
+  hasNot(next, open, id, [{ path: 'lib/usage.ts', text: 'export async function spendCredits(userId) {}' }]);
+  // a middleware file does not run in front of an Edge Function
+  has('supabase/functions/mentor/index.ts', edge, id, [{ path: 'middleware.ts', text: 'export function middleware(req) { return updateSession(req); }' }]);
 });
