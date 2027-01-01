@@ -3,8 +3,7 @@
 Can tellsweep tell a malicious agent skill from a normal one? And how does it compare with the free scanners built
 for exactly that job? This page has the numbers, how they were made, and what they don't prove.
 
-Last run: January 2027, the tellsweep release after 0.43.0, MalSkills commit `46d60f0`. SkillSpector was added in the same
-run. The other scanners' rows are from their first run in December 2026 and were not rerun.
+Last run: January 2027, tellsweep 0.44.0, MalSkills commit `46d60f0`. SkillSpector was added in the same run. The other scanners' rows are from their first run in December 2026 and were not rerun.
 
 ## The result
 
@@ -13,7 +12,7 @@ high severity or above (tellsweep: P1 or above from its agent-security rules).
 
 | Scanner | Version | Malicious caught | Benign flagged | Precision | Recall |
 |---|---|---|---|---|---|
-| tellsweep | after 0.43.0 | 90 of 100 | 0 of 100 | 100% | 90% |
+| tellsweep | 0.44.0 | 90 of 100 | 0 of 100 | 100% | 90% |
 | NVIDIA SkillSpector (static checks only, no LLM) | 2.14.0 | 73 of 100 | 43 of 100 | 63% | 73% |
 | Cisco AI Skill Scanner (default analyzers) | 2.3.3 | 63 of 100 | 14 of 100 | 82% | 63% |
 | Cisco AI Skill Scanner (with `--use-behavioral`) | 2.3.3 | 63 of 100 | 14 of 100 | 82% | 63% |
@@ -99,7 +98,7 @@ text and prompt injection. `node bench/aeon-fixtures.mjs` fetches them at commit
 | tellsweep | Malicious flagged | Warn flagged | Benign flagged |
 |---|---|---|---|
 | 0.28.0 | 8 of 58 | 3 of 12 | 0 of 25 |
-| after 0.43.0, with `agent-backdoor` | 40 of 58 | 3 of 12 | 0 of 25 |
+| 0.44.0, with `agent-backdoor` | 40 of 58 | 3 of 12 | 0 of 25 |
 
 The second row is a development number: `agent-backdoor` was written from aeon's rules and checked against these
 fixtures. On the 64 other open-source tools in pashov/ai-web3-security (9,177 Markdown files, mostly skills and
