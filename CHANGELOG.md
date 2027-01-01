@@ -17,6 +17,10 @@ release's (scripts/sync-version.mjs).
   with passwords, tokens or people's contact details.
 - `open-database-rules` reads Firebase Realtime Database's test mode (`"now < 1767225600000"`) and a `".read": true` at
   the top of the rules.
+- `agent-remote-exec` catches two shapes spread over several lines: a download link with the archive's password a few
+  lines away, and a skill's script that reads a credential file and posts to a request-catcher site such as
+  webhook.site. It now flags 90 of MalSkills' 100 malicious skills, up from 87, and still none of the 100 benign ones.
+- [docs/agent-benchmark.md](docs/agent-benchmark.md) has a row for NVIDIA's SkillSpector.
 - The audit's questions on keys, sign-in and uploads now ask about source maps, reset links that never expire, answers
   that give away who has an account, and SVG or HTML files served from your own domain.
 

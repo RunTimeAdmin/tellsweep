@@ -37,7 +37,7 @@ Fill in `.github/pull_request_template.md`. Adding a rule has its own steps in `
   human web apps (`bench/corpus.json`, `bench/apps.json`). CI fails if a rule fires more often than
   `bench/corpus-results.json` records. That file is from 0.26.0, so to judge a change, compare the output on
   `main` with the output on your branch rather than against the file.
-- Other benches to re-run when a rule they cover changes: MalSkills via `bench/skills-benchmark.mjs` (87 of 100
+- Other benches to re-run when a rule they cover changes: MalSkills via `bench/skills-benchmark.mjs` (90 of 100
   malicious, 0 of 100 benign), `bench/aeon-fixtures.mjs` (40 of 58 malicious, 0 of 25 benign) and
   `bench/ai-sample.mjs`. The 13 apps have been tuned on; add new held-out apps untouched.
 - Clones go to `bench/.cache` or `$TELLSWEEP_BENCH_CACHE`. The first clone of everything takes about 10 minutes;

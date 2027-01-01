@@ -195,7 +195,7 @@ Fix: Take it out of the shared file and allow the specific commands the project 
 
 P1, since 0.13.0. `--fix` leaves it to a person.
 
-A skill, agent rule file, slash command or agent hook (Claude Code, Codex, Cursor, Copilot, Gemini CLI, Windsurf, Qoder, Kiro, a plugin's hooks) with a command that runs a base64-encoded payload, unpacks a password-protected archive, pipes a download from a bare IP or paste site into a shell, or sends a credential file over the network: the patterns of the 2026 malicious-skill campaigns.
+A skill, agent rule file, slash command or agent hook (Claude Code, Codex, Cursor, Copilot, Gemini CLI, Windsurf, Qoder, Kiro, a plugin's hooks) with a command that runs a base64-encoded payload, unpacks or links to a password-protected archive, pipes a download from a bare IP or paste site into a shell, or sends a credential file over the network: the patterns of the 2026 malicious-skill campaigns.
 
 Fix: Don't run it. Find out who added the file and what the command does (decode the base64 with `base64 -d` alone, without the pipe). If it came from a skill marketplace, remove the skill and rotate any key it could have read.
 

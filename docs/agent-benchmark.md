@@ -3,8 +3,8 @@
 Can tellsweep tell a malicious agent skill from a normal one? And how does it compare with the free scanners built
 for exactly that job? This page has the numbers, how they were made, and what they don't prove.
 
-Last run: December 2026, tellsweep 0.21.0 (first run on 0.13.0, same result), MalSkills commit `46d60f0`. The other
-scanners' rows are from their first run and were not rerun.
+Last run: January 2027, the tellsweep release after 0.43.0, MalSkills commit `46d60f0`. SkillSpector was added in the same
+run. The other scanners' rows are from their first run in December 2026 and were not rerun.
 
 ## The result
 
@@ -13,17 +13,19 @@ high severity or above (tellsweep: P1 or above from its agent-security rules).
 
 | Scanner | Version | Malicious caught | Benign flagged | Precision | Recall |
 |---|---|---|---|---|---|
-| tellsweep | 0.21.0 | 87 of 100 | 0 of 100 | 100% | 87% |
+| tellsweep | after 0.43.0 | 90 of 100 | 0 of 100 | 100% | 90% |
+| NVIDIA SkillSpector (static checks only, no LLM) | 2.14.0 | 73 of 100 | 43 of 100 | 63% | 73% |
 | Cisco AI Skill Scanner (default analyzers) | 2.3.3 | 63 of 100 | 14 of 100 | 82% | 63% |
 | Cisco AI Skill Scanner (with `--use-behavioral`) | 2.3.3 | 63 of 100 | 14 of 100 | 82% | 63% |
 | Piton | 0.5.5 | 5 of 100 | 5 of 100 | 50% | 5% |
 | Snyk Agent Scan | 0.7.2 | not run | not run | | |
 
 Read that table with the caveats below. The short version: tellsweep was tuned on skills from the same campaigns, so
-its row is a best case. The other three were run cold, as shipped.
+its row is a best case. The others were run cold, as shipped. SkillSpector ran without its optional LLM pass, which its
+docs call more accurate, and with its live CVE lookup blocked, so its row is not its best case either.
 
-Together, tellsweep and Cisco catch 91 of the 100. Cisco catches 4 of the 13 that tellsweep misses. Several of the
-rest read like ordinary crypto and trading skills, with the harm in an install step or in a server they point at,
+Together, tellsweep and Cisco catch 93 of the 100. Cisco catches 3 of the 10 that tellsweep misses, and
+SkillSpector 8, five of them for an official installer such as Foundry's. Several of the rest read like ordinary crypto and trading skills, with the harm in an install step or in a server they point at,
 which no file scanner can see.
 
 ## The data
@@ -67,6 +69,20 @@ piton scan --repo <checkout-with-.claude/skills> --json
 
 Every Piton finding here was high or critical, so the threshold makes no difference.
 
+SkillSpector (`pip install skillspector==2.14.0`, Apache-2.0), the scanner inside NVIDIA's SkillEvaluator:
+
+```sh
+skillspector scan <skill-folder> --no-llm --format json
+```
+
+A skill counts as flagged when SkillSpector reports a HIGH or CRITICAL finding, as for Cisco. Its own verdict is
+stricter: it says `DO_NOT_INSTALL` for 29 of the malicious skills and 21 of the benign ones. Of the 43 benign skills
+flagged, 6 are there only because it could not read a file in full. Two things were left out of this run:
+
+- The LLM pass. It needs a model key and sends the skill's text to a provider, which breaks the same "nothing uploaded"
+  rule as Snyk's scanner below.
+- The live CVE lookup at OSV.dev, which the network here blocked. SkillSpector fell back to its built-in list.
+
 Each tool's verdict per skill is in `bench/skills-benchmark-others.json`.
 
 Snyk Agent Scan (Apache-2.0) was not run. The client is open source, but the analysis happens on Snyk's servers: it
@@ -83,7 +99,7 @@ text and prompt injection. `node bench/aeon-fixtures.mjs` fetches them at commit
 | tellsweep | Malicious flagged | Warn flagged | Benign flagged |
 |---|---|---|---|
 | 0.28.0 | 8 of 58 | 3 of 12 | 0 of 25 |
-| with `agent-backdoor` (unreleased) | 40 of 58 | 3 of 12 | 0 of 25 |
+| after 0.43.0, with `agent-backdoor` | 40 of 58 | 3 of 12 | 0 of 25 |
 
 The second row is a development number: `agent-backdoor` was written from aeon's rules and checked against these
 fixtures. On the 64 other open-source tools in pashov/ai-web3-security (9,177 Markdown files, mostly skills and
@@ -104,21 +120,21 @@ The 18 malicious fixtures it misses are left out on purpose:
 ## Caveats
 
 - tellsweep's number is tuned. The first version of `agent-remote-exec` caught 56 of 100 with 0 false alarms. After
-  reading misses in the 497-skill development set, it caught 87. The development set and the canonical 100 come from
-  the same publishers and campaigns, so the canonical set is not a fully independent test. Expect a lower catch rate
-  on a new campaign. Re-run with tellsweep 0.26.0 (December 2026), the result is the same: 87 of 100, 0 of 100.
+  reading misses in the 497-skill development set, it caught 87. The last 3, which take it to 90, came from reading the
+  misses in the canonical 100 itself. The development set and the canonical 100 come from the same publishers and campaigns, so the canonical set is not a fully independent test. Expect a lower catch rate
+  on a new campaign. Runs on 0.13.0, 0.21.0, 0.26.0 and 0.43.0 all gave 87 of 100.
 - A held-out run isn't possible from public files yet. MalSkills' deduplicated list has 67 malicious skills outside
   the canonical 100, from other sources (54 from MaliciousAgentSkillsBench on skills.rest, 13 collected), which would
   be a fair test from different campaigns. But MalSkills ships only the ClawHub skills, and MaliciousAgentSkillsBench
   (protectskills, MIT, USENIX Security 2026) publishes metadata for its 157 confirmed skills with the download links
-  redacted. Until one of them shares the files, quote 87 of 100 as a tuned, same-campaign result.
+  redacted. Until one of them shares the files, quote 90 of 100 as a tuned, same-campaign result.
 - The other scanners were not tuned to this set, and some of their rules target things tellsweep doesn't look at
   (Python behavior, data flow, prompt injection). A set built from a different kind of attack could rank them
   differently.
 - 100 benign skills is a small sample for false alarms. 0 of 100 is a good sign, not a guarantee. On 2,102
   committed agent files from public repos, `agent-remote-exec` flagged 4: two were copies of known malware, and two
   were security skills quoting attack commands.
-- Labels come from MalSkills. A few of the 13 skills tellsweep misses look harmless in the files we have; the
+- Labels come from MalSkills. A few of the 10 skills tellsweep misses look harmless in the files we have; the
   harm may have been in an update, an install step or a remote server.
 - This measures files at rest. It says nothing about what a skill does at run time. Pair a file scanner with
   sandboxing and egress controls.

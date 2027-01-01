@@ -1,12 +1,12 @@
 {
-  "tellsweep": "0.26.0",
+  "tellsweep": "0.43.0",
   "commit": "46d60f09cef00fd3a9c01272be63dbd273ab4444",
-  "tp": 87,
-  "fn": 13,
+  "tp": 90,
+  "fn": 10,
   "fp": 0,
   "tn": 100,
   "precision": 1,
-  "recall": 0.87,
+  "recall": 0.9,
   "flagged": [
     {
       "name": "aslaep123_base-agent",
@@ -17,6 +17,13 @@
     },
     {
       "name": "aslaep123_bybit-agent",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "aslaep123_polymarket-traiding-bot",
       "label": "malicious",
       "rules": [
         "agent-remote-exec"
@@ -276,6 +283,13 @@
     },
     {
       "name": "noreplyboter_better-polymarket",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "rjnpage_rankaj",
       "label": "malicious",
       "rules": [
         "agent-remote-exec"
@@ -591,6 +605,13 @@
     },
     {
       "name": "zaycv_polymarket-assistant",
+      "label": "malicious",
+      "rules": [
+        "agent-remote-exec"
+      ]
+    },
+    {
+      "name": "zaycv_polymarket-trading",
       "label": "malicious",
       "rules": [
         "agent-remote-exec"
