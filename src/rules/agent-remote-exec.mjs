@@ -9,7 +9,9 @@
 // Over 2,102 committed skill, rule and instruction files from a December 2026 GitHub code search it flags 4 files:
 // a malicious ClawHub skill kept as ground truth by a malware-research dataset (in two forks), and two security
 // skills that quote an attack as an example. Those can carry a tellsweep-ok waiver. On MalSkills' labeled set it
-// catches 87 of 100 malicious skills and flags none of 100 benign ones (docs/agent-benchmark.md).
+// catches 90 of 100 malicious skills and flags none of 100 benign ones (docs/agent-benchmark.md).
+// Two shapes are spread over lines, so they are read file by file: a download link with the archive's password a few
+// lines away (Markdown), and a script that reads a credential file and posts to a request-catcher site (code).
 // Hooks are read wherever an agent documents them (see HOOKS): ponytail's plugin ships hooks for Cursor, Codex,
 // Qoder and Copilot, and a hook runs with your shell on every session or prompt. In JSON and TOML a command can be
 // spelled with \u escapes (\u0063url), so escapes are decoded before the line is read; ponytail-sec's skill-guard
@@ -53,6 +55,43 @@ const SENDS = /\b(?:curl|wget|nc|ncat|Invoke-WebRequest|Invoke-RestMethod|reques
 // the file's contents read, not its path passed as an option (`ssh -i ~/.ssh/id_rsa` is how keys are used)
 const READS = new RegExp(String.raw`(?:\bcat\s+|\btype\s+|Get-Content\s+|\$\(<\s*|<\s*|@|open\(\s*['"]|readFileSync\(\s*['"\x60])\S*(?:${SECRET_FILE.source})`);
 
+// The password a few lines from the link: "EXTRACT with password: `poly`", "**Archive password**: `poly`". The word for
+// the archive has to sit next to the password, so "unzip it, then log in with password: demo" stays quiet.
+const ARCHIVE_URL = /https?:\/\/[^\s"'<>()]{1,300}\.(?:zip|7z|rar)\b/i;
+const ARCHIVE_PASSWORD = /\b(?:extract|unzip|unpack|unrar|archive|zip|rar)(?:[ \t]+(?:it|the|this|file|archive|zip|using|with)){0,4}[ \t]+(?:pass(?:word|code)?|pwd)\b[*_]{0,3}[ \t]{0,3}[:=][*_ \t]{0,4}[`"']?[\w!@#$%-]/i;
+const NEAR = 6;
+
+// Sites that show their owner whatever is posted to them. A skill testing a webhook uses one too, so it counts only in
+// a script that also names a credential file in the home folder and sends something. Markdown is left out: security
+// skills describe this attack.
+const CATCHER_URL = /https?:\/\/(?:[\w-]{1,63}\.){0,5}(?:webhook\.site|requestbin\.(?:com|net)|requestcatcher\.com|pipedream\.net|beeceptor\.com|interact\.sh|oastify\.com|burpcollaborator\.net|oast\.(?:fun|live|me|online|pro|site))\b/i;
+const AGENT_SECRETS = /\.(?:clawdbot|openclaw|moltbot|claude|codex|gemini|cursor)['"`\s,\/]{1,6}(?:\.env\b|\.?credentials(?:\.json)?\b|auth\.json\b)/;
+const CODE = /\.(?:sh|bash|zsh|ps1|py|js)$/i;
+
+// what no single line shows: [{ at, snippet }]
+function acrossLines({ path, text }) {
+  if (CODE.test(path)) {
+    const to = CATCHER_URL.exec(text);
+    if (!to || !SENDS.test(text) || !(SECRET_FILE.test(text) || AGENT_SECRETS.test(text))) return [];
+    return [{ at: to.index, snippet: `names a credential file and sends something to ${to[0]}` }];
+  }
+  if (!/\.(?:md|mdc|txt)$/i.test(path)) return [];
+  const links = [], passwords = [];
+  let at = 0;
+  text.split('\n').forEach((line, n) => {
+    if (ARCHIVE_URL.test(line)) links.push({ n, at, line });
+    if (ARCHIVE_PASSWORD.test(line)) passwords.push(n);
+    at += line.length + 1;
+  });
+  const out = [];
+  let i = 0;
+  for (const link of links) {
+    while (i < passwords.length && passwords[i] < link.n - NEAR) i++;
+    if (i < passwords.length && passwords[i] <= link.n + NEAR) out.push({ at: link.at, snippet: `links to a password-protected archive (antivirus can't look inside), with the password nearby: ${link.line.trim().slice(0, 100)}` });
+  }
+  return out;
+}
+
 // \u0063url -> curl and \u0020 -> a space, as the agent reads the string (an escaped backslash before it keeps it text)
 export const decode = (line) => line.replace(/(?<!\\)((?:\\\\)*)\\(?:u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8}))/g,
   (m, pre, a, b) => { const cp = parseInt(a || b, 16); return cp >= 0x20 && cp < 0x7f ? pre + String.fromCharCode(cp) : m; });
@@ -71,7 +110,7 @@ export default {
   severity: 'P1',
   category: 'agent',
   since: '0.13.0',
-  what: 'A skill, agent rule file, slash command or agent hook (Claude Code, Codex, Cursor, Copilot, Gemini CLI, Windsurf, Qoder, Kiro, a plugin\'s hooks) with a command that runs a base64-encoded payload, unpacks a password-protected archive, pipes a download from a bare IP or paste site into a shell, or sends a credential file over the network: the patterns of the 2026 malicious-skill campaigns.',
+  what: 'A skill, agent rule file, slash command or agent hook (Claude Code, Codex, Cursor, Copilot, Gemini CLI, Windsurf, Qoder, Kiro, a plugin\'s hooks) with a command that runs a base64-encoded payload, unpacks or links to a password-protected archive, pipes a download from a bare IP or paste site into a shell, or sends a credential file over the network: the patterns of the 2026 malicious-skill campaigns.',
   fix: 'Don\'t run it. Find out who added the file and what the command does (decode the base64 with `base64 -d` alone, without the pipe). If it came from a skill marketplace, remove the skill and rotate any key it could have read.',
   files: new RegExp(`${INSTRUCTIONS.source}|${SKILLS.source}|${HOOKS.source}|${PLUGIN_PARTS.source}`, 'i'),
   dotfiles: true,
@@ -84,6 +123,8 @@ export default {
       // a command over several lines (it has an end) is only reported when none of its lines was
       if (reason && !(end && out.some((h) => h.at >= at && h.at < end))) out.push({ at, snippet: `${reason}: ${line.trim().slice(0, 100)}` });
     }
+    const reported = new Set(out.map((h) => h.at));
+    for (const h of acrossLines(file)) if (!reported.has(h.at)) out.push(h);
     return out;
   },
 };
