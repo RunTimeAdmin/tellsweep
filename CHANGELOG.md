@@ -10,6 +10,11 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+## [0.44.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.44.0) - 2027-01-01
+
+Two security checks for holes that AI-built apps often ship with, and two more malicious-skill shapes caught. The default
+check gets no new rules.
+
 - `tellsweep audit` has two more items, 16 in all: AI routes anyone can call, and a database open to the browser. When
   the code uses Supabase or Firebase and the repository holds none of its access rules, the sheet says so.
 - New security rules, off unless asked for: `ai-route-no-auth` (P2), a route that calls a paid AI model with no sign-in
