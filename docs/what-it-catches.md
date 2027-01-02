@@ -129,7 +129,7 @@ in components (`.jsx`, `.tsx`, `.vue`, `.svelte`, `.astro`) and HTML. In React c
 | P2 | `heading-skip` | A heading more than one level below the one before it (h1 then h3) |
 | P2 | `input-type` | An email or phone field (by name or id) left as `type="text"` |
 | P2 | `autocomplete-off` | `autocomplete="off"` on a form, or on an email, phone, password, address or person's-name field |
-| P2 | `layout-animation` | A transition or keyframes on top, left, width, height or margin (once a file) |
+| P2 | `layout-animation` | A transition or keyframes on top, left, width, height or margin (once a file). Progress bar fills, folding panels and skip links are left alone: no transform does their job |
 | P2 | `huge-z-index` | `z-index` of 9999 or more |
 | P2 | `tiny-text` | Body text (`body`, `p`, `li`, `td`, `dd`, `blockquote`) under 12px |
 | P2 | `tight-line-height` | Body text with line-height under 1.3 |
@@ -169,6 +169,7 @@ in components (`.jsx`, `.tsx`, `.vue`, `.svelte`, `.astro`) and HTML. In React c
 | P2 | `eyebrow-label` | An element classed eyebrow, kicker, overline, pre-title or super-title right before a heading |
 | P2 | `numbered-eyebrow` | Two or more numbered labels in one page or component: `01 · Select ECU`, `02 / About you`. Reported once a file |
 | P2 | `scroll-cue` | An element whose whole text is a scroll cue: `Scroll to explore`, `Scroll down ↓` |
+| P2 | `border-wide-shadow` | Three or more boxes in the CSS with both a 1px border and a drop shadow of 24px blur or more. Menus, modals and other floating panels don't count. Reported once, with the count |
 | P2 | `straight-quotes` | Straight double quotes around a phrase in the copy (once a page) |
 | P1 | `fake-urgency` | Invented scarcity or live activity: "only 3 spots left", "12 people are viewing", "limited-time offer", "act now" |
 | P2 | `proof-claim` | A credential or press claim with nothing to back it: "As seen on", "award-winning", five stars, SOC 2, HIPAA compliant, "bank-grade encryption" |

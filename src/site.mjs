@@ -17,7 +17,7 @@ import { HEAVY_IMAGE_BYTES } from './site-root.mjs';
 export const SITE_SINCE = {
   'no-favicon': '0.15.0', 'no-404-page': '0.15.0', 'no-privacy-page': '0.15.0', 'no-terms-page': '0.15.0', 'heavy-image': '0.15.0',
   'broken-link': '0.15.0', 'form-no-validation': '0.15.0', 'relative-og-image': '0.15.0',
-  'numbered-eyebrow': '0.31.0', 'scroll-cue': '0.31.0',
+  'numbered-eyebrow': '0.31.0', 'scroll-cue': '0.31.0', 'border-wide-shadow': '0.45.0',
 };
 // The site rules that look for the stock generated look and copy, as opposed to accessibility, search and HTML
 // quality. These are signals, not proof: human designers use gradients and tracked caps too. bench/ai-sample.mjs and
@@ -29,6 +29,7 @@ export const SITE_LOOK = new Set([
   'tight-headline-tracking', 'unverified-claim', 'bounce-easing', 'browser-chrome', 'decorative-pulse',
   'eyebrow-label', 'filler-words', 'glass-everywhere', 'glow-shadow', 'hover-scale', 'icon-tile', 'proof-claim',
   'status-dot', 'template-punctuation', 'oops-error', 'few-weights', 'scale-from-zero', 'numbered-eyebrow', 'scroll-cue',
+  'border-wide-shadow',
 ]);
 
 export const SITE_RULES = {
@@ -62,6 +63,7 @@ export const SITE_RULES = {
   'transition-all': ['P2', 'Transition on every property (reported once a file).', 'Name the properties: transition: color .2s, transform .2s.'],
   'hover-scale': ['P2', 'Something that is not a button grows or lifts on hover.', 'Show hover with a color or surface change.'],
   'decorative-pulse': ['P2', 'Animation that loops forever on something that is not loading.', 'Animate only what is live or loading.'],
+  'border-wide-shadow': ['P2', 'Three or more boxes on the site with both a 1px border and a wide, soft drop shadow (24px blur or more). Reported once, with the count.', 'Lift a box one way: keep the border, or keep a tighter shadow.'],
   'glow-shadow': ['P2', 'Colored glow shadow.', 'Shadows carry depth, not color: use a soft neutral one, or none.'],
   'numbered-eyebrow': ['P2', 'Numbered labels set over sections or steps ("01 · Select", "02 / Review"), two or more in one file.', 'Let the headings carry the order, or use a real list.'],
   'scroll-cue': ['P2', 'A "Scroll to explore" or "Scroll down" cue under a hero.', 'Drop it; people know how to scroll.'],
@@ -296,7 +298,20 @@ const lum = (c) => c.slice(0, 3).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.
 const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 const BODY_TEXT = /^(?:body|p|li|td|dd|blockquote)$/i;
 const isBodyText = (sel) => sel.split(',').some((part) => BODY_TEXT.test(part.trim().split(/[\s>+~]+/).pop() || ''));
+// What sits above the page, where a border and a deep shadow both do a job
+const FLOATING = /modal|dialog|popover|popup|pop-up|dropdown|drop-down|menu|tooltip|toast|snackbar|drawer|sheet|palette|overlay|notification|flyout|lightbox|autocomplete|suggestions|picker/i;
+const castsWide = (v) => v.split(/,(?![^(]*\))/).some((layer) => {
+  if (/\binset\b/i.test(layer)) return false;
+  const [, y = 0, blur = 0] = (layer.replace(/(?<![a-z-])[a-z-]+\([^()]*(?:\([^()]*\)[^()]*)*\)|#[\da-f]+/gi, ' ').match(/-?\d*\.?\d+(?:px|rem|em)?(?![\w%])/g) || []).map(toPx);
+  return y > 0 && blur >= 24;
+});
 const LAYOUT = /^(?:top|left|right|bottom|width|height|margin(?:-(?:top|right|bottom|left))?)$/;
+// Size changes with no transform that does the same job: a progress bar's fill, and a panel that folds to height 0
+const FILL_BAR = /progress|meter|gauge|(?:^|[-_.])(?:bar|level|confidence|severity)[\w-]{0,40}fill|fill[-_]?bar|bar[-_]?f(?:ill)?(?![\w-])/i;
+const FOLD = /collaps|accordion|details-content/i;
+const foldsOrFills = (sel, prop, v) => (/^(?:width|height)$/.test(prop) && (FILL_BAR.test(sel) || FOLD.test(sel)))
+  || (prop === 'top' && /skip/i.test(sel)) // a skip link that drops in on focus
+  || (prop === 'height' && KEYFRAME.test(sel) && /^0(?:px|%)?$|(?:accordion|collapsible|content)[\w-]{0,40}-height/i.test(v));
 const KEYFRAME = /^(?:from|to|[\d.]+%)(?:\s*,\s*(?:from|to|[\d.]+%))*$/i;
 const attr = (tag, name) => { const m = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag); return m ? (m[1] ?? m[2] ?? m[3]) : null; };
 // fields a browser fills from the person's details; a game handle or nickname is not one of them
@@ -485,8 +500,8 @@ export function lintSite(given, { root, requireReason = false, classWeights = []
       const first = lv.split(/,(?![^(]*\))/)[0].trim().split(/\s+/);
       if (/(?<![\w-])all(?![\w-])/.test(lv) || (d.prop === 'transition' && first.length && first.every((t) => TIMING.test(t)))) { transitionSeen.add(r.file.path); add('transition-all', r.file, d.at, `${d.prop}: ${d.value}`); }
     }
-    if (!layoutSeen.has(r.file.path) && ((KEYFRAME.test(r.sel) && LAYOUT.test(d.prop))
-      || ((d.prop === 'transition' || d.prop === 'transition-property') && lv.split(/,(?![^(]*\))/).some((layer) => LAYOUT.test(layer.trim().split(/\s+/)[0]))))) {
+    if (!layoutSeen.has(r.file.path) && ((KEYFRAME.test(r.sel) && LAYOUT.test(d.prop) && !foldsOrFills(r.sel, d.prop, d.value.trim()))
+      || ((d.prop === 'transition' || d.prop === 'transition-property') && lv.split(/,(?![^(]*\))/).some((layer) => { const on = layer.trim().split(/\s+/)[0]; return LAYOUT.test(on) && !foldsOrFills(r.sel, on, ''); })))) {
       layoutSeen.add(r.file.path); add('layout-animation', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
     }
     if (((d.prop === 'transform' && SCALE_ZERO.test(lv)) || (d.prop === 'scale' && /^0(?:\.0+)?(?:\s+0(?:\.0+)?)?$/.test(lv)))) add('scale-from-zero', r.file, d.at, `${r.sel} { ${d.prop}: ${d.value} }`);
@@ -530,6 +545,7 @@ export function lintSite(given, { root, requireReason = false, classWeights = []
     if (!groups.has(key)) groups.set(key, { sel: r.sel, decls: [] });
     groups.get(key).decls.push(...r.decls.map((d) => ({ ...d, file: r.file })));
   }
+  const framed = []; // boxes with a hairline border under a wide soft shadow
   const families = new Map(), weights = new Set([400, ...classWeights]); // body text is 400 unless something says otherwise; Tailwind's font-* utilities count too
   for (const { sel, decls } of groups.values()) {
     const last = (...props) => { for (let i = decls.length - 1; i >= 0; i--) if (props.includes(decls[i].prop)) return decls[i]; return null; };
@@ -537,6 +553,10 @@ export function lintSite(given, { root, requireReason = false, classWeights = []
     const ff = decls.find((d) => (d.prop === 'font-family' || d.prop === 'font') && /instrument serif/i.test(d.v));
     if (ff && (/italic/i.test(ff.v) || decls.some((d) => d.prop === 'font-style' && /italic/i.test(d.v)))) add('instrument-serif-italic', ff.file, ff.at, `${sel} { ${ff.prop}: ${ff.value} }`);
     if (face) continue;
+
+    const line = last('border'), cast = last('box-shadow');
+    if (line && cast && /^1px\s+solid\b(?!\s+transparent)/i.test(line.v.trim()) && !FLOATING.test(sel) && !/:(?:hover|focus|active)/.test(sel)
+      && !decls.some((d) => d.prop === 'position' && /fixed|absolute/i.test(d.v)) && castsWide(cast.v)) framed.push({ sel, line, cast });
 
     const fsDecl = last('font-size'), fontPx = fsDecl ? toPx(fsDecl.v) : null, ls = last('letter-spacing');
     const tt = last('text-transform');
@@ -613,6 +633,7 @@ export function lintSite(given, { root, requireReason = false, classWeights = []
   for (const [fam, e] of headlineFaces.length ? headlineFaces : [...families].filter(([, e]) => e.base)) {
     if (STOCK_FONTS.includes(fam)) { const d = e.headline || e.base; add('stock-display-font', d.file, d.at, `${fam} on headlines`); }
   }
+  if (framed.length >= 3) add('border-wide-shadow', framed[0].cast.file, framed[0].cast.at, `${framed.length} boxes, first ${framed[0].sel} { border: ${framed[0].line.value}; box-shadow: ${framed[0].cast.value} }`);
   if (families.size && weights.size <= 3) add('few-weights', null, null, `weights used: ${[...weights].sort((a, b) => a - b).join(', ')}`);
   const faces = [...families.keys()].filter((f) => !/icon|awesome|symbols|glyph/i.test(f));
   if (faces.length > 3) { const d = families.get(faces[3]).any; add('too-many-families', d.file, d.at, `${faces.length} families: ${faces.join(', ')}`); }

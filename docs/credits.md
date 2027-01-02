@@ -107,3 +107,8 @@ Telegram, Discord and Gemini shapes, the PyPI sample check and the code are new.
 The idea of `agents-md-unread` is the `agents-md-shadowed` rule in [AsItIs](https://github.com/Katta041/asitis-agent-tools)
 (commit a920c3a, MIT License). The code is new and reports fewer cases: only a pair in one folder that says nothing about
 each other.
+
+`border-wide-shadow` follows the idea of `gpt-thin-border-wide-shadow` in
+[Impeccable](https://github.com/pbakaus/impeccable) by Paul Bakaus (engine 0.1.59, Apache License 2.0), which judges a
+rendered row of cards; the exemptions in `layout-animation` follow its decision to retire `layout-transition` after
+reviewers found progress bars and accordions harmless. The code for both is new and reads CSS only.

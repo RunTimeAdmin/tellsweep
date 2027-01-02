@@ -10,6 +10,13 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- New `border-wide-shadow` (P2): three or more boxes in a site's CSS with both a 1px border and a wide, soft drop
+  shadow (24px blur or more), reported once with the count. In 11 of 390 AI-built repos and none of 155 human ones,
+  52 of them modern sites and UI kits as they stood in June 2024. Menus, modals and other floating panels don't count.
+  The idea is from Impeccable (Apache-2.0).
+- `layout-animation` leaves progress bar fills, folding panels (Bootstrap's `.collapsing`, accordion keyframes) and
+  skip links alone. It used to fire on 28 of 82 pre-December-2022 human projects, now 17.
+
 ## [0.44.0](https://github.com/RunTimeAdmin/tellsweep/releases/tag/v0.44.0) - 2027-01-01
 
 Two security checks for holes that AI-built apps often ship with, and two more malicious-skill shapes caught. The default
