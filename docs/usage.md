@@ -17,6 +17,8 @@ Every option, CI setup, shared settings, your own rules and waivers. The [README
 | `--compliance` | With `tellsweep audit` only: add the compliance rules and print the six-item compliance checklist after the audit sheet ([audit.md](audit.md#compliance-checklist)). Engineering triage, not legal advice |
 | `--readiness` | With `tellsweep audit` only: print a 23-item operations checklist (tests, e2e, CI, dependency updates, error tracking, a health check, account deletion, migrations, foreign-key indexes, staging, backups, load tests, threat model, invariants, fuzz tests, automated PR review, incident plan, key list, admin access, package install delay, pinned Actions, secret scanning, AI spending cap), each found, missing, by hand or not applicable, with the file that shows it ([audit.md](audit.md#readiness-checklist)). Adds no rules and changes no exit code |
 | `--format text\|json\|github\|sarif\|junit\|markdown` | `github` prints annotations that show on a pull request's lines. `sarif` is for GitHub code scanning and other dashboards. `junit` is the test-report XML that GitLab, Jenkins, Azure Pipelines and CircleCI show: a finding at the `--fail-on` level is a failed test, one below it passes with its text attached. `markdown` is a summary for a person: counts by level, the rules found, the first 20 findings and, with `--baseline`, how many are new. `--json` is short for `--format json` |
+| `--card` | Print a grade card instead of the report: a letter from A+ to F, the counts and the three worst findings. See [The grade card](#the-grade-card) |
+| `--card-svg <file>` | Also write the card as an `.svg` file, whatever `--format` prints |
 | `--summary-output <file>` | Also add the Markdown summary to a file, whatever `--format` prints. It appends, the way GitHub expects `$GITHUB_STEP_SUMMARY` to be written, so `--format github --summary-output "$GITHUB_STEP_SUMMARY"` gives annotations and a job summary from one run |
 | `--changed <ref>` | Report only lines changed since a branch, tag or commit (from where it forked off), plus uncommitted work and new files. The way to adopt tellsweep on an old repository without a wall of findings |
 | `--write-baseline <file>` | Record today's findings in a baseline file, all but P0. Commit it |
@@ -44,6 +46,52 @@ the package. What a release may and may not change (report fields, rule ids and 
 is in [stability.md](stability.md).
 `--version` prints the version. Files saved on Windows (CRLF line ends, a byte-order mark) read the same as any
 other, and `--fix` keeps them that way. Run the tests with `node --test`.
+
+## The grade card
+
+`npx tellsweep --card` sums up a run in a box you can screenshot:
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ my-shop                                                              │
+│ 4 files checked                                                      │
+│                                                                      │
+│ Grade D      P0 2   P1 2   P2 1                                      │
+│                                                                      │
+│ P0  chat-preamble  README.md:1                                       │
+│     "Certainly! Here's the updated README for your project:"         │
+│ P0  elided-code  src/server.js:1                                     │
+│ P1  placeholder-value  src/server.js:2                               │
+│     and 2 more findings                                              │
+│                                                                      │
+│ Part of the chat got committed. Fix the P0s before you ship.         │
+├──────────────────────────────────────────────────────────────────────┤
+│ npx tellsweep · github.com/RunTimeAdmin/tellsweep                    │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+The grade is worked out from the counts and nothing else:
+
+| Grade | When |
+|---|---|
+| A+ | Nothing found |
+| A | No P0 or P1, 1 to 10 P2 |
+| B | No P0, and 1 to 5 P1 or more than 10 P2 |
+| C | No P0, more than 5 P1 |
+| D | 1 or 2 P0 |
+| F | 3 or more P0 |
+
+It says how much tellsweep found to fix, not how likely it is that AI wrote the project. The size of the project
+doesn't count, and a rule you turned off or a finding you waived doesn't either. A run that looks at only part of the
+project (`--preset`, `--changed`, `--staged`, `--baseline`) says so on the card.
+
+The card is for showing to other people, so it leaves things out. It has the folder's name and not the path to it, and
+it quotes only pasted chat and prose, with keys masked. Other findings show the rule and the place, which still tells a
+reader where a problem is: fix a security finding before you post its card.
+
+`npx tellsweep --card-svg card.svg` writes the same card as an image for a README or a pull request. The file holds no
+scripts, links or outside fonts. The name has to end in `.svg`, and tellsweep won't write it through a symbolic link.
+The exit code is the same with or without a card.
 
 ## In GitHub Actions
 
