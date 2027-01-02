@@ -10,6 +10,18 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- New `--format fix-prompt`: the findings as a prompt to paste into Claude Code or Cursor, with what each rule means, how
+  to fix it and every place it was found. Keys are masked, and text from the scanned code sits in code spans marked as
+  data, so a file name or a comment can't pass for an instruction. `--preset launch --format fix-prompt` is the short way
+  through a launch check.
+- New security rules, off unless asked for: `supabase-service-role-client` (P1, also in `--preset launch`), Supabase's
+  service_role key read in browser code; `stripe-webhook-parsed-body` (P1), a Stripe signature check on a body that was
+  already parsed, which refuses every real payment event; and `vercel-cron-unauthenticated` (P1), a route that
+  `vercel.json` runs as a cron job and that anyone can run.
+- `admin-route-no-auth` is P1, not P2, for a handler that changes data (POST, PUT, PATCH, DELETE), when no file in the
+  project mounts a guard. `--preset security` and `tellsweep audit` fail on P1, so a run that passed may now fail.
+- `public-env-secret` also reads `env` in `next.config`, which puts a secret into the bundle with no public prefix, and
+  knows `STRIPE_SK` names.
 - New `border-wide-shadow` (P2): three or more boxes in a site's CSS with both a 1px border and a wide, soft drop
   shadow (24px blur or more), reported once with the count. In 11 of 390 AI-built repos and none of 155 human ones,
   52 of them modern sites and UI kits as they stood in June 2024. Menus, modals and other floating panels don't count.

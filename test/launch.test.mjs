@@ -139,6 +139,10 @@ test('public-env-secret', () => {
   assert.deepEqual(hits('src/chat.ts', 'const key = import.meta.env.VITE_ANTHROPIC_API_KEY; const maps = import.meta.env.VITE_GOOGLE_MAPS_KEY;'), ['VITE_ANTHROPIC_API_KEY']);
   assert.deepEqual(hits('vite.config.ts', "define: { 'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY), 'process.env.MAPS_API_KEY': JSON.stringify(env.MAPS) }"), ['vite.config define: GEMINI_API_KEY']);
   assert.deepEqual(hits('server/db.ts', 'const url = process.env.DATABASE_URL'), []);
+  assert.deepEqual(hits('.env', 'NEXT_PUBLIC_STRIPE_SK=\nNEXT_PUBLIC_STRIPE_PK=\nNEXT_PUBLIC_TASK_SKIP=1\n'), ['NEXT_PUBLIC_STRIPE_SK']);
+  // next.config's env puts a name into the bundle with no prefix; serverRuntimeConfig and a comment don't
+  assert.deepEqual(hits('next.config.js', 'module.exports = { env: { APP_URL: "x", STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY: "pk" } }'), ['next.config env: STRIPE_SECRET_KEY']);
+  assert.deepEqual(hits('next.config.mjs', 'export default { // env: { JWT_SECRET: 1 }\n  serverRuntimeConfig: { JWT_SECRET: process.env.JWT_SECRET } }'), []);
 });
 
 test('secret-in-code knows Supabase secret and service_role keys', () => {

@@ -153,7 +153,7 @@ test('--format markdown prints the summary with the same exit code as text', () 
   assert.equal(md.status, 1);
   assert.match(md.stdout, /^## tellsweep: 2 findings, check failed/);
   assert.equal(run(dir, '--format', 'markdown', '--fail-on', 'none').status, 0);
-  assert.match(run(dir, '--format', 'xml').stderr, /text, json, github, sarif, junit or markdown/);
+  assert.match(run(dir, '--format', 'xml').stderr, /text, json, github, sarif, junit, markdown or fix-prompt/);
 });
 
 test('--summary-output appends a summary and leaves the main report as it was', () => {

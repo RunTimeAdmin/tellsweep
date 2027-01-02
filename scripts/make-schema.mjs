@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { RULES } from '../src/engine.mjs';
 import { isMain } from './is-main.mjs';
 import { PRESETS } from '../src/presets.mjs';
+import { FORMATS } from '../src/config.mjs';
 import { RENAMED } from '../src/renamed.mjs';
 
 export const SCHEMA_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', '.tellsweeprc.schema.json');
@@ -32,7 +33,7 @@ export function schema() {
       $schema: { type: 'string' },
       '//': { description: 'A comment; ignored.' },
       failOn: { enum: ['P0', 'P1', 'P2', 'none'], description: 'Exit 1 on a finding at this level or worse (--fail-on). Default P0.' },
-      format: { enum: ['text', 'json', 'github', 'sarif', 'junit', 'markdown'], description: 'Report format (--format). Default text.' },
+      format: { enum: FORMATS, description: 'Report format (--format). Default text.' },
       maxWarnings: { type: 'integer', minimum: 0, description: 'Also exit 1 when more findings than this sit below failOn (--max-warnings).' },
       baseline: { type: 'string', minLength: 1, description: 'A baseline file from --write-baseline, relative to this file (--baseline).' },
       preset: { enum: Object.keys(PRESETS), description: Object.entries(PRESETS).map(([k, v]) => `${k}: ${v.what}.`).join(' ') + ' Rules outside the preset are off unless "rules" or "overrides" name them (--preset). With no preset, everything runs but the app security rules.' },

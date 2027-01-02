@@ -2,7 +2,7 @@
 // tellsweep: finds AI slop in code, docs and websites. Also checks agent settings, app security and launch readiness.
 //
 //   node tellsweep.mjs <folder or file>... [--fix [--yes | --dry-run]] [--fail-on P0|P1|P2|none]
-//                      [--format text|json|github|sarif|junit|markdown] [--changed <ref>] [--require-reason]
+//                      [--format text|json|github|sarif|junit|markdown|fix-prompt] [--changed <ref>] [--require-reason]
 //                      [--staged] [--baseline <file>] [--write-baseline <file>] [--output <file>] [--max-warnings <n>]
 //                      [--config <file> | --no-config] [--rules <folder>] [--max-file-size <MB>] [--quiet] [--stats]
 //                      [--summary-output <file>] [--fix --diff]
@@ -27,7 +27,8 @@ import { unifiedDiff } from './src/diff.mjs';
 import { maskSecrets } from './src/rules/secret-in-code.mjs';
 import { waivers, isExpired } from './src/waivers.mjs';
 import { lineOf } from './src/site.mjs';
-import { ignoreMatcher, configProblems, levelFor } from './src/config.mjs';
+import { fixPrompt } from './src/fix-prompt.mjs';
+import { FORMATS, ignoreMatcher, configProblems, levelFor } from './src/config.mjs';
 import { PRESETS, inPreset } from './src/presets.mjs';
 import { RENAMED } from './src/renamed.mjs';
 import { within } from './src/time-limit.mjs';
@@ -231,7 +232,9 @@ tellsweep audit [folder]... [options]
                    --preset security and tellsweep audit), P1, P2 or none
   --format <f>     text (default), json, github (annotations on a pull request), sarif (for
                    GitHub code scanning and other dashboards), junit (test reports in GitLab,
-                   Jenkins, Azure Pipelines and CircleCI), or markdown (a summary for a person to read)
+                   Jenkins, Azure Pipelines and CircleCI), markdown (a summary for a person to read), or
+                   fix-prompt (the findings as a prompt to paste into Claude Code or Cursor: what each
+                   rule means, how to fix it and where, with keys masked)
   --summary-output <file>
                    also add a Markdown summary to this file (appended, so it can be
                    $GITHUB_STEP_SUMMARY): counts by level, the rules found, the first 20 findings
@@ -586,7 +589,7 @@ async function main() {
     const rel = relative(configDir, baselineFile);
     if (!rel || rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel) || behindLink(configDir, rel)) bad = `"baseline" in ${configPath} is ${config.baseline}: it has to be a file in ${configDir}, not a link or behind one`;
   }
-  if (!['text', 'json', 'github', 'sarif', 'junit', 'markdown'].includes(format)) bad = `--format is text, json, github, sarif, junit or markdown, not ${format || 'empty'}`;
+  if (!FORMATS.includes(format)) bad = `--format is ${FORMATS.slice(0, -1).join(', ')} or ${FORMATS.at(-1)}, not ${format || 'empty'}`;
   if (category !== null && !Object.hasOwn(CATEGORIES, category)) { complain(`--category is one of ${Object.keys(CATEGORIES).join(', ')}, not ${category}`); process.exit(2); }
   if (listRules) {
     const shown = Object.hasOwn(PRESETS, preset ?? '') ? inPreset(preset, INFO) : () => true; // with no preset, list every rule
@@ -788,6 +791,7 @@ async function main() {
   const summary = () => markdown(all, INFO, { version: version(), failOn, failing: failing || tooMany, docs: DOCS });
   if (format === 'json') print(JSON.stringify(all.map(({ prefix, ...s }) => s), null, 1));
   if (format === 'markdown') print(summary().trimEnd());
+  if (format === 'fix-prompt') print(fixPrompt(all, INFO, { command: audit ? 'npx tellsweep audit' : preset ? `npx tellsweep --preset ${preset}` : 'npx tellsweep' }).trimEnd());
   if (format === 'junit') print(junit(all, INFO, failOn).trimEnd());
   if (format === 'sarif') print(JSON.stringify(sarif(all, INFO, version()), null, 1));
   // --stats in a report that isn't text or JSON goes to stderr, so the SARIF, JUnit or annotations stay clean

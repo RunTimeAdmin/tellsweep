@@ -4,7 +4,7 @@
 //
 //   {
 //     "failOn": "P1",                         P0, P1, P2 or none
-//     "format": "text",                       text, json, github, sarif, junit or markdown
+//     "format": "text",                       text, json, github, sarif, junit, markdown or fix-prompt
 //     "maxWarnings": 20,
 //     "baseline": ".tellsweep-baseline.json",
 //     "requireReason": true,
@@ -64,10 +64,12 @@ export function ignoreMatcher(text) {
   return (rel) => pats.some((t) => globMatch(t, rel));
 }
 
+// every --format, in the order the help lists them
+export const FORMATS = ['text', 'json', 'github', 'sarif', 'junit', 'markdown', 'fix-prompt'];
 const LEVELS = ['P0', 'P1', 'P2', 'off'];
 const KEYS = {
   failOn: (v) => ['P0', 'P1', 'P2', 'none'].includes(v) || 'is P0, P1, P2 or none',
-  format: (v) => ['text', 'json', 'github', 'sarif', 'junit', 'markdown'].includes(v) || 'is text, json, github, sarif, junit or markdown',
+  format: (v) => FORMATS.includes(v) || `is ${FORMATS.slice(0, -1).join(', ')} or ${FORMATS.at(-1)}`,
   maxWarnings: (v) => (Number.isInteger(v) && v >= 0) || 'is a whole number, 0 or more',
   baseline: (v) => (typeof v === 'string' && v !== '') || 'is a file name',
   requireReason: (v) => typeof v === 'boolean' || 'is true or false',

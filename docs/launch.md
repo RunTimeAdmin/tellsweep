@@ -8,6 +8,9 @@ the frontend, and so on. About half of it can be checked from the files in the r
 npx tellsweep --preset launch
 ```
 
+To hand what it finds to a coding agent, `npx tellsweep --preset launch --format fix-prompt` prints the findings as a
+prompt to paste into Claude Code or Cursor ([usage.md](usage.md#handing-the-findings-to-a-coding-agent)).
+
 The other half needs the live site or a person's judgment, and this page says which tool or check covers it
 instead. tellsweep does not guess at those.
 
@@ -22,7 +25,7 @@ HTML examples or test pages gets none of them.
 |---|---|---|
 | Privacy policy | Checked: a site that collects personal data (an email, phone, name or password field, a tracker, a sign-in or payments package) with no privacy page or link | `no-privacy-page` |
 | Terms and conditions | Checked: a site with accounts or payments and no terms page or link | `no-terms-page` |
-| Remove frontend secrets | Checked: live-looking keys anywhere, server-only keys with a public prefix (`VITE_`, `NEXT_PUBLIC_`), a Vite `define` that inlines a key, `.env` files in git | `secret-in-code`, `public-env-secret`, `committed-env-file` |
+| Remove frontend secrets | Checked: live-looking keys anywhere, server-only keys with a public prefix (`VITE_`, `NEXT_PUBLIC_`), a Vite `define` or `next.config` `env` that inlines a key, Supabase's service_role key read in browser code, `.env` files in git | `secret-in-code`, `public-env-secret`, `supabase-service-role-client`, `committed-env-file` |
 | Enforce HTTPS | Partly: files loaded over `http://` on a page. The redirect and HSTS live on the server: check the live site | `mixed-content` |
 | Cookie consent banner | Not checked: whether you need one depends on where your visitors are and what you set. A judgment call | |
 | Meta titles and descriptions | Checked | `no-title`, `title-length`, `duplicate-title`, `no-description`, `duplicate-description` |

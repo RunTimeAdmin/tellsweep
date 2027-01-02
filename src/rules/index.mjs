@@ -81,6 +81,9 @@ import staticServesRoot from './static-serves-root.mjs';
 import uploadUnsafeName from './upload-unsafe-name.mjs';
 import promptInjectionSystem from './prompt-injection-system.mjs';
 import aiRouteNoAuth from './ai-route-no-auth.mjs';
+import supabaseServiceRoleClient from './supabase-service-role-client.mjs';
+import stripeWebhookParsedBody from './stripe-webhook-parsed-body.mjs';
+import vercelCronUnauthenticated from './vercel-cron-unauthenticated.mjs';
 import googleFontsRemote from './google-fonts-remote.mjs';
 import sessionReplayUnmasked from './session-replay-unmasked.mjs';
 import marketingEmailNoUnsubscribe from './marketing-email-no-unsubscribe.mjs';
@@ -173,6 +176,9 @@ export default [
   uploadUnsafeName,
   promptInjectionSystem,
   aiRouteNoAuth,
+  supabaseServiceRoleClient,
+  stripeWebhookParsedBody,
+  vercelCronUnauthenticated,
   // compliance: off unless asked for (--preset compliance, or tellsweep audit --compliance)
   googleFontsRemote,
   sessionReplayUnmasked,

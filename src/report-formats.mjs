@@ -147,7 +147,7 @@ const mdText = (s) => String(s).replace(/[\\`*_[\]|#~]/g, '\\$&').replace(/</g, 
 const longestRun = (t) => { let n = 0; for (const m of t.matchAll(/`+/g)) if (m[0].length > n) n = m[0].length; return n; };
 /* a code span that holds any text as typed: a fence longer than its longest run of backticks, and a pipe escaped
    so it can't end a table cell. Markdown, links and HTML inside it stay plain text. */
-const code = (s, inTable = true) => {
+export const code = (s, inTable = true) => {
   let t = String(s).replace(/[\r\n]+/g, ' ');
   if (!t) return '';
   // a pipe is escaped as \|, and the backslashes before it doubled: GitHub reads \\| as an escaped backslash and a

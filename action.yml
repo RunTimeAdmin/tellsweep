@@ -73,7 +73,7 @@ inputs:
   format:
     description: >
       The report: github (annotations on the pull request's lines), sarif (for GitHub code scanning), json, junit,
-      markdown or text.
+      markdown, fix-prompt (a prompt to paste into a coding agent) or text.
     default: github
   output:
     description: >

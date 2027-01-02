@@ -26,7 +26,7 @@ export const PRESETS = {
     what: 'a pre-launch check of a website: secrets that ship to the browser, titles, descriptions and share images, favicon, robots.txt and sitemap, alt text, heavy images, a 404 page, broken links, form checks, the viewport, and privacy and terms pages',
     categories: [],
     rules: [
-      'secret-in-code', 'public-env-secret', 'committed-env-file',
+      'secret-in-code', 'public-env-secret', 'committed-env-file', 'supabase-service-role-client',
       'no-title', 'title-length', 'duplicate-title', 'no-description', 'duplicate-description', 'no-og-image', 'relative-og-image',
       'no-favicon', 'robots-sitemap', 'noindex-left-on', 'no-404-page', 'broken-link',
       'img-no-alt', 'generic-alt', 'heavy-image', 'placeholder-image', 'filler-copy',
@@ -38,7 +38,7 @@ export const PRESETS = {
   // Rate limits, ownership checks, auth on every route, spending caps and key rotation need the running app, a
   // person's review or a provider's dashboard. docs/security.md maps the list item by item.
   security: {
-    what: 'an app security pass: keys in the frontend and in git, .env not ignored, string-built SQL, raw HTML, open CORS, cookie flags, weak password hashes, JWTs that never expire, uploads with no limit, open database rules and public buckets, unverified webhooks, stack traces and debug mode, secrets in logs, TLS checks off, missing security headers, framework signing keys in the code, Django\'s ALLOWED_HOSTS = [\'*\'], Spring actuator endpoints, nginx alias paths, prices and roles taken from the request, login routes with no rate limit, admin routes with no auth check, AI routes a stranger can call, servers that serve the project folder, uploads saved under the client\'s name, request text in system prompts, made-up packages, Trojan Source characters in code, and MCP servers and agent settings',
+    what: 'an app security pass: keys in the frontend and in git, .env not ignored, string-built SQL, raw HTML, open CORS, cookie flags, weak password hashes, JWTs that never expire, uploads with no limit, open database rules and public buckets, unverified webhooks, stack traces and debug mode, secrets in logs, TLS checks off, missing security headers, framework signing keys in the code, Django\'s ALLOWED_HOSTS = [\'*\'], Spring actuator endpoints, nginx alias paths, prices and roles taken from the request, login routes with no rate limit, admin routes with no auth check, AI routes and Vercel cron jobs a stranger can call, Supabase\'s service_role key in browser code, Stripe webhooks that check a parsed body, servers that serve the project folder, uploads saved under the client\'s name, request text in system prompts, made-up packages, Trojan Source characters in code, and MCP servers and agent settings',
     categories: ['secrets', 'security', 'mcp', 'agent'],
     rules: ['phantom-import', 'py-undeclared-import', 'go-undeclared-import', 'rust-undeclared-crate', 'bidi-control-in-code', 'backup-file', 'mixed-content'],
   },

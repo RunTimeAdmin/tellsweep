@@ -1,6 +1,6 @@
 // The app security rules (category 'security', --preset security): for each, what it catches and a near miss it
 // leaves alone. docs/security.md maps them to the checklist they come from.
-// tellsweep-ok-file sql-string-built unsanitized-html cors-wildcard insecure-cookie weak-password-hash jwt-no-expiry upload-no-limit open-database-rules supabase-no-rls supabase-definer-exposed supabase-user-edits-billing supabase-open-write-policy public-bucket webhook-unverified stack-trace-response debug-mode-on tls-verify-off secret-in-log env-not-ignored no-security-headers signing-key-in-code allowed-hosts-wildcard debug-endpoint-exposed nginx-alias-traversal client-price-trusted role-from-request login-no-rate-limit admin-route-no-auth static-serves-root upload-unsafe-name prompt-injection-system ai-route-no-auth supabase-open-read-policy: the tests feed these examples to the rules
+// tellsweep-ok-file sql-string-built unsanitized-html cors-wildcard insecure-cookie weak-password-hash jwt-no-expiry upload-no-limit open-database-rules supabase-no-rls supabase-definer-exposed supabase-user-edits-billing supabase-open-write-policy public-bucket webhook-unverified stack-trace-response debug-mode-on tls-verify-off secret-in-log env-not-ignored no-security-headers signing-key-in-code allowed-hosts-wildcard debug-endpoint-exposed nginx-alias-traversal client-price-trusted role-from-request login-no-rate-limit admin-route-no-auth static-serves-root upload-unsafe-name prompt-injection-system ai-route-no-auth supabase-service-role-client stripe-webhook-parsed-body vercel-cron-unauthenticated public-env-secret supabase-open-read-policy: the tests feed these examples to the rules
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -460,4 +460,77 @@ test('ai-route-no-auth', () => {
   hasNot(next, open, id, [{ path: 'lib/usage.ts', text: 'export async function spendCredits(userId) {}' }]);
   // a middleware file does not run in front of an Edge Function
   has('supabase/functions/mentor/index.ts', edge, id, [{ path: 'middleware.ts', text: 'export function middleware(req) { return updateSession(req); }' }]);
+});
+
+test('supabase-service-role-client', () => {
+  const read = 'const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!);';
+  const vite = [{ path: 'package.json', text: '{ "devDependencies": { "vite": "^6.0.0" } }' }];
+  has('components/Users.tsx', `'use client';\n${read}`, 'supabase-service-role-client');
+  has('components/Users.tsx', `// the user list\n"use client"\nconst { SUPABASE_SERVICE_ROLE_KEY } = process.env;`, 'supabase-service-role-client');
+  has('src/pages/Admin.vue', `<script setup>\n${read}\n</script>`, 'supabase-service-role-client');
+  has('src/components/Users.jsx', 'createClient(url, import.meta.env["SUPABASE_SECRET_KEY"]);', 'supabase-service-role-client', vite);
+  // the same read where it belongs: a server component, a route, a server-only module, an app that renders on a server
+  hasNot('src/components/Users.tsx', read, 'supabase-service-role-client');
+  hasNot('app/api/users/route.ts', read, 'supabase-service-role-client');
+  hasNot('server/db.ts', read, 'supabase-service-role-client', vite);
+  hasNot('src/components/Users.tsx', read, 'supabase-service-role-client', [{ path: 'package.json', text: '{ "dependencies": { "next": "15", "vite": "6" } }' }]);
+  hasNot('apps/web/src/components/Users.tsx', read, 'supabase-service-role-client', [...vite, { path: 'apps/web/package.json', text: '{ "dependencies": { "next": "15" } }' }]); // the nearest one decides
+  // words about the key, not a read of it; the anon key; a Node script kept under public/
+  hasNot('components/Setup.tsx', "'use client';\nexport const Help = () => <p>Set SUPABASE_SERVICE_ROLE_KEY on the server</p>;", 'supabase-service-role-client');
+  hasNot('components/Users.tsx', "'use client';\ncreateClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);", 'supabase-service-role-client');
+  hasNot('public/export.js', `const fs = require('fs');\n${read}`, 'supabase-service-role-client');
+  // a public prefix is public-env-secret's finding, reported once
+  hasNot('components/Users.tsx', "'use client';\ncreateClient(url, process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY);", 'supabase-service-role-client');
+});
+
+test('stripe-webhook-parsed-body', () => {
+  const next = (read, arg = 'body') => `export async function POST(req) {\n  const body = await req.${read}();\n  const event = stripe.webhooks.constructEvent(${arg}, sig, secret);\n}`;
+  has('app/api/stripe/route.ts', next('json'), 'stripe-webhook-parsed-body');
+  has('app/api/stripe/route.ts', next('json', 'JSON.stringify(body)'), 'stripe-webhook-parsed-body');
+  has('app/api/stripe/route.ts', next('json').replace('constructEvent', 'constructEventAsync').replace('stripe.webhooks', 'await stripe.webhooks'), 'stripe-webhook-parsed-body');
+  hasNot('app/api/stripe/route.ts', next('text'), 'stripe-webhook-parsed-body');
+  hasNot('app/api/stripe/route.ts', next('text') + '\nexport async function PUT(req) { const body = await req.json(); return save(body); }', 'stripe-webhook-parsed-body'); // JSON in another handler
+  const hook = "app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => { const event = stripe.webhooks.constructEvent(req.body, sig, secret); });";
+  has('server.js', `app.use(express.json());\n${hook}`, 'stripe-webhook-parsed-body'); // raw() finds a body that is already read
+  hasNot('server.js', `${hook}\napp.use(express.json());`, 'stripe-webhook-parsed-body');
+  hasNot('server.js', `app.use('/webhook', express.raw({ type: 'application/json' }));\napp.use(express.json());\napp.post('/webhook', (req, res) => { stripe.webhooks.constructEvent(req.body, sig, secret); });`, 'stripe-webhook-parsed-body');
+  hasNot('server.js', "app.use(express.json({ verify: (req, res, buf) => { req.rawBody = buf; } }));\napp.post('/webhook', (req, res) => { stripe.webhooks.constructEvent(req.rawBody, sig, secret); });", 'stripe-webhook-parsed-body');
+  const pages = 'export default async function handler(req, res) { const buf = await buffer(req); stripe.webhooks.constructEvent(buf, sig, secret); }';
+  has('pages/api/webhook.ts', pages, 'stripe-webhook-parsed-body');
+  hasNot('pages/api/webhook.ts', `export const config = { api: { bodyParser: false } };\n${pages}`, 'stripe-webhook-parsed-body');
+  hasNot('src/lessons.ts', "export const bad = 'stripe.webhooks.constructEvent(await req.json(), sig, secret)';", 'stripe-webhook-parsed-body'); // code in a string
+});
+
+test('vercel-cron-unauthenticated', () => {
+  const crons = (...paths) => ({ path: 'vercel.json', text: JSON.stringify({ crons: paths.map((path) => ({ path, schedule: '0 8 * * *' })) }) });
+  const open = 'export async function GET() {\n  await sendReminders();\n  return Response.json({ ok: true });\n}', id = 'vercel-cron-unauthenticated';
+  has('app/api/cron/remind/route.ts', open, id, [crons('/api/cron/remind')]);
+  has('src/app/(jobs)/api/cron/remind/route.ts', open, id, [crons('/api/cron/remind/?batch=1')]); // a route group, a query
+  has('pages/api/remind.js', 'export default async function handler(req, res) { await sendReminders(); res.end(); }', id, [crons('/api/remind')]);
+  has('apps/web/app/api/cron/remind/route.ts', open, id, [{ ...crons('/api/cron/remind'), path: 'apps/web/vercel.json' }]);
+  // a call out with a bearer token is not a check on the caller, and neither is a check that was commented out
+  has('app/api/cron/remind/route.ts', open.replace('await sendReminders();', "await fetch(MAIL, { headers: { Authorization: `Bearer ${process.env.MAIL_TOKEN}` } });"), id, [crons('/api/cron/remind')]);
+  has('app/api/cron/remind/route.ts', open.replace('await', "// if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) return deny();\n  await"), id, [crons('/api/cron/remind')]);
+  hasNot('app/api/cron/remind/route.ts', open.replace('GET() {', "GET(req) {\n  if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) return new Response('no', { status: 401 });"), id, [crons('/api/cron/remind')]);
+  hasNot('app/api/cron/remind/route.ts', open.replace('GET() {', 'GET(req) {\n  const denied = verifyCron(req); if (denied) return denied;'), id, [crons('/api/cron/remind')]);
+  hasNot('app/api/cron/remind/route.ts', "import { handler } from './job';\nexport const GET = guarded(handler);", id, [crons('/api/cron/remind')]); // wrapped elsewhere
+  hasNot('app/api/posts/route.ts', open, id, [crons('/api/cron/remind')]); // not a cron job
+  hasNot('app/api/cron/remind/route.ts', open, id); // no vercel.json
+  hasNot('app/api/cron/keep-alive/route.ts', open, id, [crons('/api/cron/keep-alive')]);
+  // a middleware that checks the secret covers it; one that checks a visitor's session can't be what lets the job in
+  hasNot('app/api/cron/remind/route.ts', open, id, [crons('/api/cron/remind'), { path: 'middleware.ts', text: "if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) return deny();" }]);
+  has('app/api/cron/remind/route.ts', open, id, [crons('/api/cron/remind'), { path: 'middleware.ts', text: 'export default clerkMiddleware();' }]);
+  hasNot('app/api/cron/remind/route.ts', open, id, [{ path: 'vercel.json', text: '{ "crons": [{ "path": 5 }, null], }' }]); // not JSON
+});
+
+test('admin-route-no-auth: a handler that changes data is P1, one that reads is P2', () => {
+  const level = (path, text, more = []) => lintFiles([{ path, text }, ...more], { rules: fileRules }).find((f) => f.id === 'admin-route-no-auth')?.severity;
+  assert.equal(level('server.js', 'app.delete("/api/admin/users/:id", async (req, res) => { await User.remove(req.params.id); });'), 'P1');
+  assert.equal(level('server.js', 'app.get("/api/admin/users", async (req, res) => { res.json(await User.find()); });'), 'P2');
+  assert.equal(level('app/api/admin/users/route.ts', 'export async function PATCH(req) { await db.update(await req.json()); }'), 'P1');
+  assert.equal(level('app/api/admin/users/route.ts', 'export async function GET() { return Response.json(await db.all()); }'), 'P2');
+  assert.equal(level('pages/api/admin/users.ts', "export default async function handler(req, res) { if (req.method === 'POST') await db.add(req.body); }"), 'P1');
+  // a guard mounted in another file may cover it, and so may the route it hands the request to
+  assert.equal(level('routes/admin.js', 'router.post("/admin/users", (req, res) => { User.add(req.body); });', [{ path: 'app.js', text: "app.use('/admin', requireLogin, adminRoutes);" }]), 'P2');
+  assert.equal(level('app/api/admin/players/route.ts', 'import { PATCH as update } from "../tournament/route";\nexport async function PATCH(req) { return update(req); }'), 'P2');
 });
