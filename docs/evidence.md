@@ -46,6 +46,7 @@ turn the "before" into exactly the "after". Run `node bench/samples.mjs` for thi
 | `mcp-unfrozen-launcher` | `mcp-unfrozen-launcher` | yes | no (a person decides) |
 | `mcp-shell-wrapper` | `mcp-shell-wrapper` | yes | no (a person decides) |
 | `mcp-auto-approve` | `mcp-auto-approve` | yes | no (a person decides) |
+| `mcp-broad-filesystem` | `mcp-broad-filesystem` | yes | no (a person decides) |
 | `agent-permission-bypass` | `agent-permission-bypass` | yes | no (a person decides) |
 | `hidden-instruction-char` | `hidden-instruction-char` | yes | no (a person decides) |
 | `agents-md-unread` | `agents-md-unread` | yes | no (a person decides) |
@@ -56,7 +57,7 @@ turn the "before" into exactly the "after". Run `node bench/samples.mjs` for thi
 | `react-copy` | `purple-gradient`, `emoji-icon`, `slop-copy`, `invented-metric`, `unverified-claim`, `filler-copy` | yes | no (a person decides) |
 | `swallowed-promise` | `swallowed-promise` | yes | no (a person decides) |
 
-45 of 45 samples pass.
+46 of 46 samples pass.
 
 `secret-in-code` and `mcp-inline-secret` aren't in the set because a key-shaped string in a public repo trips every secret scanner. Its tests
 build fake keys at run time instead.
@@ -154,3 +155,12 @@ in CVE-2025-53773 wrote). 30 of 180 repositories with a `.cursor/cli.json` allow
 writes (`execute_sql` and `apply_migration` lead), as do 10 of 180 with an `autoApprove` list, and 122 of 199
 `.gemini/settings.json` files that mention `trust` set it to true. A check for MCP servers reached over plain
 `http://` was dropped: every one of 232 sampled remote URLs that used it pointed at localhost or a LAN address.
+
+The wider `mcp-inline-secret` and the new `mcp-broad-filesystem` were measured in January 2027 on 2,351 MCP configs from
+a code search of public repositories. The search asked for filesystem servers, URLs and headers, so these counts are not
+rates for MCP configs in general. Written on one half and checked on the other, `mcp-inline-secret` went from 102
+findings to 154, and `mcp-broad-filesystem` reported 72. Every new hit in both halves was read, with its value masked. Two were wrong, a
+Vercel team and project id in an address, and ids like that are now skipped. Some hits are test configs in other
+security tools. `test/mcp-parity.test.mjs` also runs the 49 cases
+[mcpshield-action](https://github.com/RunTimeAdmin/mcpshield-action) keeps for its own scorer: the test lists
+what tellsweep reports for each, and why it leaves the rest alone.

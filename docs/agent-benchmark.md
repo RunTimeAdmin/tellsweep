@@ -141,5 +141,5 @@ The 18 malicious fixtures it misses are left out on purpose:
 ## Rules that count
 
 The benchmark counts these rules: `agent-remote-exec`, `agent-backdoor`, `hidden-instruction-char`, `secret-in-code`,
-`agent-permission-bypass`, `mcp-inline-secret`, `mcp-auto-approve`, `mcp-shell-wrapper`, `mcp-unpinned-server`,
+`agent-permission-bypass`, `mcp-inline-secret`, `mcp-broad-filesystem`, `mcp-auto-approve`, `mcp-shell-wrapper`, `mcp-unpinned-server`,
 `mcp-unfrozen-launcher`. On this set, every catch came from `agent-remote-exec`.

@@ -7,7 +7,7 @@
 import { parseToml } from './toml.mjs';
 
 // A Claude Code plugin can declare its servers inline, under "mcpServers" in .claude-plugin/plugin.json.
-export const MCP_FILES = /(?:^|\/)(?:\.?mcp(?:_config)?\.json|claude_desktop_config\.json|\.gemini\/settings\.json|\.zed\/settings\.json|\.claude-plugin\/plugin\.json|\.codex\/config\.toml)$/i;
+export const MCP_FILES = /(?:^|\/)(?:\.?mcp(?:_config)?\.json|(?:cline_)?mcp_settings\.json|claude_desktop_config\.json|\.gemini\/settings\.json|\.zed\/settings\.json|\.claude-plugin\/plugin\.json|\.codex\/config\.toml)$/i;
 
 // JSON with comments and trailing commas, which VS Code and Zed allow
 const loose = (t) => t.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m, s) => s ?? '').replace(/,(\s*[}\]])/g, '$1');

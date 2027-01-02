@@ -244,6 +244,13 @@
     "fix": false,
     "note": "No auto-fix: which tools are safe to pre-approve is a person's call."
   },
+  "mcp-broad-filesystem": {
+    "expect": [
+      "mcp-broad-filesystem"
+    ],
+    "fix": false,
+    "note": "No auto-fix: only a person knows which folders the work needs."
+  },
   "agents-md-unread": {
     "expect": [
       "agents-md-unread"

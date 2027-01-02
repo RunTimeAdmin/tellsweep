@@ -4,6 +4,7 @@
 // sheet recommends pinning.
 import { project, NPM_MANIFEST } from '../manifests.mjs';
 import { MCP_FILES, mcpServers, launch } from '../mcp.mjs';
+import { hideSecrets } from '../mcp-secrets.mjs';
 
 export const RUNNERS = new Set(['npx', 'uvx', 'bunx', 'pnpx']);
 // flags that take a value, so the word after them isn't the package
@@ -81,7 +82,7 @@ export default {
       const { bin, args } = launch(server);
       if (!RUNNERS.has(bin) && bin !== 'pnpm') continue;
       const pkg = packageOf(bin, args);
-      if (pkg && !pinned(pkg, bin) && !installed(file, ctx, bin, pkg)) out.push({ at, snippet: `${name}: ${bin} ${pkg}` });
+      if (pkg && !pinned(pkg, bin) && !installed(file, ctx, bin, pkg)) out.push({ at, snippet: `${name}: ${bin} ${hideSecrets(server, pkg)}` });
     }
     return out;
   },
