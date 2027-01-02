@@ -5,7 +5,7 @@
 //                      [--format text|json|github|sarif|junit|markdown] [--changed <ref>] [--require-reason]
 //                      [--staged] [--baseline <file>] [--write-baseline <file>] [--output <file>] [--max-warnings <n>]
 //                      [--config <file> | --no-config] [--rules <folder>] [--max-file-size <MB>] [--quiet] [--stats]
-//                      [--summary-output <file>] [--fix --diff]
+//                      [--summary-output <file>] [--fix --diff] [--card] [--card-svg <file>]
 //   node tellsweep.mjs --stdin --stdin-filename <path> [options]   (text from standard input, for editors)
 //   node tellsweep.mjs --list-rules [--category <c>] | --explain <rule>
 //   node tellsweep.mjs --list-waivers [folder or file]... [--format json]
@@ -23,6 +23,7 @@ import { spawnSync } from 'node:child_process';
 import { RULES, RULE_INFO, CATEGORIES, DOCS, catalog, ruleInfo, lint, lintSite, lintFiles, fixFiles, isSiteFile, isClassFile, fileRules, SITE_RULES } from './src/engine.mjs';
 import { loadLocalRules } from './src/local-rules.mjs';
 import { sarif, junit, markdown, makeBaseline, baselineFilter, baselineProblem, printable } from './src/report-formats.mjs';
+import { renderTerminalCard, renderSvgCard, cardFileProblem } from './src/card.mjs';
 import { unifiedDiff } from './src/diff.mjs';
 import { maskSecrets } from './src/rules/secret-in-code.mjs';
 import { waivers, isExpired } from './src/waivers.mjs';
@@ -235,6 +236,11 @@ tellsweep audit [folder]... [options]
   --summary-output <file>
                    also add a Markdown summary to this file (appended, so it can be
                    $GITHUB_STEP_SUMMARY): counts by level, the rules found, the first 20 findings
+  --card           print a grade card instead of the report: a letter from A+ to F worked out from the
+                   counts (docs/usage.md has the table), and the three worst findings. It names the
+                   folder, never the path to it. The exit code stays the same
+  --card-svg <file>
+                   also write the card as an .svg file, for a README or a pull request
   --json           the same as --format json
   --changed <ref>  report only lines changed since <ref> (a branch, tag or commit), plus uncommitted
                    changes: the way to adopt tellsweep on an old repository
@@ -484,7 +490,7 @@ async function main() {
   let category = null, preset = null, maxFileSize = null;
   let configFile = null, noConfig = false, quiet = false, stats = false, stdin = false, stdinName = null;
   let noWaivers = false, noIgnoreFile = false;
-  let summaryOutput = null, showDiff = false, listWaivers = false, compliance = false, readiness = false;
+  let summaryOutput = null, showDiff = false, listWaivers = false, compliance = false, readiness = false, card = false, cardSvg = null;
   const ruleDirs = [];
   let noValue = null, unknown = null;
   for (let i = 0; i < args.length; i++) {
@@ -509,6 +515,8 @@ async function main() {
     else if (a === '--yes') yes = true;
     else if (a === '--diff') showDiff = true;
     else if (is('--summary-output')) summaryOutput = value();
+    else if (a === '--card') card = true;
+    else if (is('--card-svg')) cardSvg = value();
     else if (a === '--list-waivers') listWaivers = true;
     else if (a === '--compliance') compliance = true;
     else if (a === '--readiness') readiness = true;
@@ -569,7 +577,8 @@ async function main() {
     if (problems.length) { complain(`tellsweep: ${configPath} has ${problems.length === 1 ? 'a problem' : 'problems'}:\n${problems.map((p) => '  ' + p).join('\n')}`); process.exit(2); }
   }
   const configDir = resolve(configPath ? dirname(configPath) : '.');
-  format ??= config.format ?? 'text';
+  if (card && format !== null && format !== 'text') bad = `--card is text; with --format ${format} use --card-svg <file>`;
+  format ??= card ? 'text' : config.format ?? 'text'; // --card on the command line wins over the config's format
   preset ??= config.preset ?? null;
   // the security preset fails on P1 unless told otherwise: its rules are P1 and P2, so the P0 default would pass a
   // run that reports string-built SQL or an unverified webhook
@@ -621,6 +630,10 @@ async function main() {
   if (stdin && (fix || changedRef || staged || writeBaseline)) bad = '--stdin checks text as given; --fix, --changed, --staged and --write-baseline need files';
   if (summaryOutput === undefined || summaryOutput === '') bad = '--summary-output needs a file name';
   if (summaryOutput && writeBaseline) bad = '--write-baseline writes no report, so there is no summary to add';
+  if (card && fix) bad = '--card grades and --fix changes files; run --fix first, then --card';
+  if (card && audit) bad = 'tellsweep audit prints its checklist; for a card use --preset security --card';
+  if ((card || cardSvg !== null) && (writeBaseline || listWaivers)) bad = `${card ? '--card' : '--card-svg'} needs a check to grade; leave out ${writeBaseline ? '--write-baseline' : '--list-waivers'}`;
+  if (cardSvg !== null) bad = cardFileProblem(cardSvg) ?? bad;
   if (showDiff && !fix) bad = '--diff shows what --fix changes; use it with --fix (and --dry-run to change nothing)';
   if (yes && !fix) bad = '--yes goes with --fix: it makes the changes without asking';
   if (yes && dryRun) bad = '--yes makes the changes and --dry-run makes none; use one';
@@ -759,7 +772,7 @@ async function main() {
     } } : {};
     all.push({ target: label, prefix: prefixOf(t), files: files.length, findings, ...(fix ? { fixed: [...fixed] } : {}), ...(showDiff ? { diffs } : {}), ...(known ? { inBaseline: dropped } : {}), ...(stats ? { stats: ruleStats } : {}), ...sheets });
     if (writeBaseline) continue;
-    if (format === 'text') {
+    if (format === 'text' && !card) {
       // what the question already put on this screen isn't printed again
       if (fixed.length && (wrote || !onScreen)) { print(`\n${t}  --fix${dryRun ? ' --dry-run' : wrote ? '' : ' (nothing changed)'}`); for (const n of fixed) print(`  ${n}`); }
       if (!onScreen) for (const d of diffs || []) print('\n' + d.diff.trimEnd());
@@ -798,10 +811,17 @@ async function main() {
       for (const r of s.stats.rules.filter((r) => r.files)) say(`  ${r.ms.toFixed(1).padStart(8)} ms  ${String(r.files).padStart(6)} files  ${String(r.findings).padStart(5)} found  ${r.id}`);
     }
   }
-  if (format === 'text' && !quiet) {
+  const graded = { rules: INFO, scope: [
+    ...(preset ? [`${preset} preset`] : []), ...(changedRef ? [`only lines changed since ${changedRef}`] : []), ...(staged ? ['only staged lines'] : []),
+    ...(known ? ['only what the baseline doesn\'t have'] : []),
+  ] };
+  if (card) print(renderTerminalCard(all, graded));
+  if (format === 'text' && !quiet && !card) {
     const seen = [...new Set(all.flatMap((s) => s.findings.map((f) => f.id)))];
     if (seen.length) { print('\nWhat they mean:'); for (const id of Object.keys(RULES_).filter((k) => seen.includes(k))) print(`  ${id}: ${RULES_[id][1]} ${RULES_[id][2]}`); }
   }
+  // one line, for a person only: never in a report a program reads, or with --quiet
+  if (format === 'text' && !quiet && all.some((s) => s.findings.some((f) => ['mcp', 'agent'].includes(INFO[f.id]?.category)))) print('\nTrack MCP servers + CVEs across all your repos: https://sbomix.com');
   // tellsweep audit's checklists are text. --format markdown carries them in a text block after the findings, and JSON
   // has them as data (audit, on each target); SARIF, JUnit and annotations have no place for them, and stderr says so
   if (audit && (format === 'text' || format === 'markdown')) {
@@ -815,6 +835,9 @@ async function main() {
   // --summary-output: appended, the way GitHub expects $GITHUB_STEP_SUMMARY to be written
   if (summaryOutput) {
     try { appendFileSync(summaryOutput, printable(summary()) + '\n'); } catch (e) { complain(`tellsweep: can't write ${summaryOutput} (${e.message})`); process.exitCode = 2; return; }
+  }
+  if (cardSvg) {
+    try { writeFileSync(cardSvg, renderSvgCard(all, graded)); } catch (e) { complain(`tellsweep: can't write ${cardSvg} (${e.message})`); process.exitCode = 2; return; }
   }
   if (output) {
     try { writeFileSync(output, lines.join('\n') + '\n'); } catch (e) { complain(`tellsweep: can't write ${output} (${e.message})`); process.exitCode = 2; return; }
