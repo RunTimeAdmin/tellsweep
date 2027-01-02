@@ -39,6 +39,7 @@ import mcpUnpinnedServer from './mcp-unpinned-server.mjs';
 import mcpUnfrozenLauncher from './mcp-unfrozen-launcher.mjs';
 import mcpShellWrapper from './mcp-shell-wrapper.mjs';
 import mcpAutoApprove from './mcp-auto-approve.mjs';
+import mcpBroadFilesystem from './mcp-broad-filesystem.mjs';
 import agentPermissionBypass from './agent-permission-bypass.mjs';
 import hiddenInstructionChar from './hidden-instruction-char.mjs';
 import agentsMdUnread from './agents-md-unread.mjs';
@@ -109,6 +110,7 @@ export default [
   mcpUnfrozenLauncher,
   mcpShellWrapper,
   mcpAutoApprove,
+  mcpBroadFilesystem,
   // agent settings and instruction files
   agentPermissionBypass,
   hiddenInstructionChar,

@@ -112,3 +112,7 @@ each other.
 [Impeccable](https://github.com/pbakaus/impeccable) by Paul Bakaus (engine 0.1.59, Apache License 2.0), which judges a
 rendered row of cards; the exemptions in `layout-animation` follow its decision to retire `layout-transition` after
 reviewers found progress bars and accordions harmless. The code for both is new and reads CSS only.
+
+The places `mcp-inline-secret` looks for a key in a server's URL and arguments, and the idea of `mcp-broad-filesystem`,
+follow [mcpshield-action](https://github.com/RunTimeAdmin/mcpshield-action) (commit 6f42ba8, MIT License). Its risk
+cases are copied into `test/fixtures/`, with the license in `LICENSES/`. The code is new.

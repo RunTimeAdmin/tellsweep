@@ -11,6 +11,7 @@
 // npm_config_before / UV_EXCLUDE_NEWER variable in the server's env. Starting an installed binary instead of a
 // runner passes too: that's how you use a real lockfile.
 import { MCP_FILES, mcpServers, launch } from '../mcp.mjs';
+import { hideSecrets } from '../mcp-secrets.mjs';
 import { validDate, today } from '../waivers.mjs';
 import { RUNNERS, packageOf, pinned } from './mcp-unpinned-server.mjs';
 
@@ -43,7 +44,7 @@ export default {
       const pkg = packageOf(bin, args);
       if (!pkg || LOCAL.test(pkg) || !pinned(pkg, bin)) continue;
       if (frozen(bin, args, server.env)) continue;
-      out.push({ at, snippet: `${name}: ${bin} ${pkg}` });
+      out.push({ at, snippet: `${name}: ${bin} ${hideSecrets(server, pkg)}` });
     }
     return out;
   },

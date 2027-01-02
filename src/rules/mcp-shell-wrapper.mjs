@@ -3,6 +3,7 @@
 // config stops saying plainly what it runs. 6 of 286 committed MCP configs in a sample did this. Usually it's a
 // Windows workaround for npx; pointing command at npx.cmd, or at the program itself, does the same job.
 import { MCP_FILES, mcpServers, launch } from '../mcp.mjs';
+import { hideSecrets } from '../mcp-secrets.mjs';
 
 const SHELLS = new Set(['cmd', 'bash', 'sh', 'zsh', 'powershell', 'pwsh']);
 const RUN = /^(?:\/c|\/k|-c|-lc|-command|-encodedcommand)$/i;
@@ -36,7 +37,7 @@ export default {
     for (const { name, server, at } of mcpServers(file)) {
       const { bin, args } = launch(server);
       const i = SHELLS.has(bin) ? runAt(bin, args) : -1;
-      if (i >= 0) out.push({ at, snippet: `${name}: ${bin} ${args.slice(0, i + 2).join(' ').slice(0, 60)}` });
+      if (i >= 0) out.push({ at, snippet: `${name}: ${bin} ${hideSecrets(server, args.slice(0, i + 2).join(' ')).slice(0, 60)}` });
     }
     return out;
   },

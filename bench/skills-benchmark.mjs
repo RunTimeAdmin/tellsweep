@@ -22,7 +22,7 @@ const CACHE = join(process.env.TELLSWEEP_BENCH_CACHE || join(HERE, '.cache'), 'm
 const REPO = 'https://github.com/security-pride/MalSkills.git';
 const COMMIT = '46d60f09cef00fd3a9c01272be63dbd273ab4444';
 export const SECURITY = ['agent-remote-exec', 'agent-backdoor', 'hidden-instruction-char', 'secret-in-code', 'agent-permission-bypass',
-  'mcp-inline-secret', 'mcp-auto-approve', 'mcp-shell-wrapper', 'mcp-unpinned-server', 'mcp-unfrozen-launcher'];
+  'mcp-inline-secret', 'mcp-broad-filesystem', 'mcp-auto-approve', 'mcp-shell-wrapper', 'mcp-unpinned-server', 'mcp-unfrozen-launcher'];
 const RANK = { P0: 0, P1: 1, P2: 2 };
 
 const git = (...a) => spawnSync('git', a, { cwd: CACHE, stdio: 'ignore' }).status === 0;

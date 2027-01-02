@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "files": {
+      "command": "npx",
+      "args": ["-y", "--before=2026-11-01", "@modelcontextprotocol/server-filesystem@2025.11.25", "./docs"]
+    }
+  }
+}

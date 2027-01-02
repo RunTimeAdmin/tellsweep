@@ -10,6 +10,15 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- New `mcp-broad-filesystem` (P1, on by default): a filesystem MCP server given `/`, `C:\`, a whole home folder, `/etc`
+  or a folder of credentials such as `~/.ssh`, so the agent can read and change all of it. A project folder below home
+  is fine.
+- `mcp-inline-secret` also reads the server's URL (`?apiKey=...`, `/k/<key>/mcp`, `user:password@`), request headers
+  passed as arguments (`--header "Authorization: Bearer ..."`), credential arguments under any name (`--githubToken`,
+  `--key`, `-e API_KEY=...`), known key formats, and database URLs with a real password. It leaves public keys
+  (Supabase's anon key) and paths to key files alone.
+- The `mcp-*` rules mask credentials in the command lines they quote, and read Cline's `cline_mcp_settings.json` and Roo
+  Code's `mcp_settings.json`.
 - New `border-wide-shadow` (P2): three or more boxes in a site's CSS with both a 1px border and a wide, soft drop
   shadow (24px blur or more), reported once with the count. In 11 of 390 AI-built repos and none of 155 human ones,
   52 of them modern sites and UI kits as they stood in June 2024. Menus, modals and other floating panels don't count.
