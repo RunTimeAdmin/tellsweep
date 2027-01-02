@@ -22,6 +22,15 @@ release's (scripts/sync-version.mjs).
   project mounts a guard. `--preset security` and `tellsweep audit` fail on P1, so a run that passed may now fail.
 - `public-env-secret` also reads `env` in `next.config`, which puts a secret into the bundle with no public prefix, and
   knows `STRIPE_SK` names.
+- New `mcp-broad-filesystem` (P1, on by default): a filesystem MCP server given `/`, `C:\`, a whole home folder, `/etc`
+  or a folder of credentials such as `~/.ssh`, so the agent can read and change all of it. A project folder below home
+  is fine.
+- `mcp-inline-secret` also reads the server's URL (`?apiKey=...`, `/k/<key>/mcp`, `user:password@`), request headers
+  passed as arguments (`--header "Authorization: Bearer ..."`), credential arguments under any name (`--githubToken`,
+  `--key`, `-e API_KEY=...`), known key formats, and database URLs with a real password. It leaves public keys
+  (Supabase's anon key) and paths to key files alone.
+- The `mcp-*` rules mask credentials in the command lines they quote, and read Cline's `cline_mcp_settings.json` and Roo
+  Code's `mcp_settings.json`.
 - `tellsweep --card` prints a grade card to share: a letter from A+ to F worked out from the P0, P1 and P2 counts, and
   the three worst findings. `--card-svg <file>` writes it as an image. The card has no path to your folder and no
   quotes from your code, and the grade isn't a guess at whether AI wrote it.
