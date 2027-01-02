@@ -22,6 +22,12 @@ release's (scripts/sync-version.mjs).
   project mounts a guard. `--preset security` and `tellsweep audit` fail on P1, so a run that passed may now fail.
 - `public-env-secret` also reads `env` in `next.config`, which puts a secret into the bundle with no public prefix, and
   knows `STRIPE_SK` names.
+- `tellsweep --card` prints a grade card to share: a letter from A+ to F worked out from the P0, P1 and P2 counts, and
+  the three worst findings. `--card-svg <file>` writes it as an image. The card has no path to your folder and no
+  quotes from your code, and the grade isn't a guess at whether AI wrote it.
+  [docs/usage.md](docs/usage.md#the-grade-card) has the table.
+- When the text report has agent or MCP findings, it ends with a one-line link to sbomix, which tracks MCP servers
+  across repositories. `--quiet` and the other formats don't print it.
 - New `border-wide-shadow` (P2): three or more boxes in a site's CSS with both a 1px border and a wide, soft drop
   shadow (24px blur or more), reported once with the count. In 11 of 390 AI-built repos and none of 155 human ones,
   52 of them modern sites and UI kits as they stood in June 2024. Menus, modals and other floating panels don't count.

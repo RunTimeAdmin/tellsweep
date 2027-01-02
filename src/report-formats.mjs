@@ -98,8 +98,9 @@ export function sarif(scans, rules, version) {
   };
 }
 
-const xml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c])
-  .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+/* text for an XML element or a quoted attribute: escaped, without the characters XML 1.0 has no way to write */
+export const xml = (s) => String(s).toWellFormed().replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c])
+  .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
 const RANKED = { P0: 0, P1: 1, P2: 2 };
 
 /* JUnit XML, for CI systems that show test results (GitLab, Jenkins, Azure Pipelines, CircleCI). Each file with
