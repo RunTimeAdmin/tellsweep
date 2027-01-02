@@ -329,6 +329,33 @@ test('layout-animation', () => {
   assert.equal(lintSite([{ path: 'a.css', text: BASE + '.a { transition: top .2s; } .b { transition: left .2s; }' }]).filter((x) => x.id === 'layout-animation').length, 1);
 });
 
+test('layout-animation leaves fills and folding panels alone: no transform does their job', () => {
+  for (const ok of ['.progress-bar { transition: width .3s ease; }', '.battery-bar-fill { transition: width .3s; }',
+    '.collapsing { transition: height .35s ease; }', '.collapsing.collapse-horizontal { transition: width .35s ease; }',
+    '.skip-link { transition: top .3s; }', '@keyframes accordion-down { from { height: 0; } to { height: var(--radix-accordion-content-height); } }'])
+    hasNot(css(ok), 'layout-animation');
+  has(css('.progress-bar { transition: left .3s ease; }'), 'layout-animation');
+  has(css('.nav-link::after { transition: width .3s ease; }'), 'layout-animation');
+  has(css('.sidebar { transition: height .3s ease; }'), 'layout-animation');
+  has(css('.progress-bar { transition: width .3s; } .drawer { transition: left .3s; }'), 'layout-animation');
+});
+
+test('border-wide-shadow: three boxes with a hairline border and a wide soft shadow, reported once', () => {
+  const box = (sel, shadow = '0 18px 40px rgba(0, 0, 0, .1)', more = '') => `${sel} { border: 1px solid #ddd; box-shadow: ${shadow}; ${more} }\n`;
+  const three = (...rest) => css(['.card', '.panel', '.stat'].map((s) => box(s, ...rest)).join(''));
+  has(three(), 'border-wide-shadow');
+  has(css(':root { --deep: 0 1px 2px #0001, 0 1.5rem 3rem rgba(0, 0, 0, .1); }' + ['.a', '.b', '.c'].map((s) => box(s, 'var(--deep)')).join('')), 'border-wide-shadow');
+  const found = lintSite([{ path: 'a.css', text: BASE + ['.a', '.b', '.c', '.d'].map((s) => box(s)).join('') }]).filter((f) => f.id === 'border-wide-shadow');
+  assert.equal(found.length, 1); assert.match(found[0].snippet, /^4 boxes, first \.a/);
+  hasNot(css(box('.card') + box('.panel')), 'border-wide-shadow'); // two can be a choice
+  hasNot(three('0 1px 3px rgba(0, 0, 0, .1)'), 'border-wide-shadow'); // a tight shadow
+  hasNot(three('0 0 40px #0af'), 'border-wide-shadow'); // no offset: that is glow-shadow
+  hasNot(three('inset 0 18px 40px #0001'), 'border-wide-shadow');
+  hasNot(three(undefined, 'position: absolute;'), 'border-wide-shadow'); // floats above the page
+  hasNot(css(box('.modal') + box('.dropdown') + box('.tooltip') + box('.card')), 'border-wide-shadow');
+  hasNot(css(['.a', '.b', '.c'].map((s) => `${s} { border-bottom: 1px solid #ddd; box-shadow: 0 18px 40px #0001; }`).join('')), 'border-wide-shadow');
+});
+
 test('huge-z-index', () => {
   has(css('.modal { z-index: 99999; }'), 'huge-z-index');
   hasNot(css('.modal { z-index: 50; }'), 'huge-z-index');
