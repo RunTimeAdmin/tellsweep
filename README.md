@@ -9,6 +9,10 @@
 
 Finds AI slop in your code, docs and website. Also checks agent settings, app security and launch readiness.
 
+Tested on 13,900 files from 21 projects released before 2022, before AI coding tools were common. The code and prose
+rules raise no P0 there. The only two P0s in a default run are placeholder text in a Bootstrap example page
+([the results](docs/evidence.md)).
+
 ![tellsweep finding 15 AI tells in a sample project, then --fix removing the debris and leaving 8 for a person](https://raw.githubusercontent.com/RunTimeAdmin/tellsweep/main/docs/demo.gif)
 
 tellsweep is a linter for what AI tools leave in a project: pasted chatbot replies, code a model left out, placeholder
@@ -50,6 +54,29 @@ npx tellsweep --explain emoji-log      # what one rule catches and how to fix it
 `--fix` removes only debris, such as chat preambles and committed tool files. It never rewrites your copy or design.
 In a script or CI there's nobody to ask, so it changes nothing unless you add `--yes`.
 Every option is in [docs/usage.md](docs/usage.md).
+
+`npx tellsweep --card` sums up a run in a box to share. This is the sample project from the demo after `--fix`:
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ invoice-bot                                                          │
+│ 5 files checked                                                      │
+│                                                                      │
+│ Grade D      P0 1   P1 3   P2 4                                      │
+│                                                                      │
+│ P0  elided-code  src/server.js:11                                    │
+│ P1  phantom-import  src/server.js:2                                  │
+│ P1  placeholder-value  src/server.js:5                               │
+│     and 5 more findings                                              │
+│                                                                      │
+│ The model left gaps in the code. Fix the P0 before you ship.         │
+├──────────────────────────────────────────────────────────────────────┤
+│ npx tellsweep · github.com/RunTimeAdmin/tellsweep                    │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+The grade comes from the P0, P1 and P2 counts ([the table](docs/usage.md#the-grade-card)). `--card-svg card.svg`
+writes the card as an image for a README or a pull request.
 
 Useful? A ⭐ on GitHub helps other people find it.
 
@@ -155,9 +182,8 @@ other agent, copy [the rewrite skill](skills/tellsweep-rewrite/SKILL.md) into it
 
 ## Good to know
 
-- Findings are pattern matches you can check, not a score for how likely it is that AI wrote something. Over 13,900
-  files from 21 projects released before 2022, the repo and prose rules reported 94 findings, none of them P0
-  ([docs/evidence.md](docs/evidence.md)).
+- Findings are pattern matches you can check, not a score for how likely it is that AI wrote something.
+  [docs/precision.md](docs/precision.md) lists the known false alarms.
 - The wording rules read English only. Keys, settings, imports, security and the HTML and CSS checks work in any
   language.
 - The security and compliance checks are a first pass over your files, not a full audit or legal advice.
@@ -180,6 +206,13 @@ Found a tell it misses, or a false alarm? [Open an issue](https://github.com/Run
 propose a rule without writing code; [CONTRIBUTING.md](CONTRIBUTING.md) explains how. Report security problems
 privately, as [SECURITY.md](SECURITY.md) describes. Everyone taking part follows the
 [code of conduct](CODE_OF_CONDUCT.md).
+
+## Related tools
+
+- [sbomix](https://github.com/RunTimeAdmin/sbomix) writes SBOMs from your lockfiles and lists the MCP servers your
+  agents can call.
+- [mcpshield-action](https://github.com/RunTimeAdmin/mcpshield-action) is a GitHub Action that checks only MCP configs,
+  and fails a pull request that adds a risky server.
 
 ## Credit and license
 

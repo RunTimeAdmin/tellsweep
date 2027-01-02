@@ -99,6 +99,10 @@ Rails guides, Bootstrap's hand-drawn `Constants` banners, an emoji checkbox list
 alarms are `chat-signoff` on a friendly sentence in Sinatra and in a Phoenix guide. [docs/precision.md](precision.md)
 has the count for every rule, what each finding was, and the false alarms we fixed and the ones we kept.
 
+The site rules report the only two P0s in a default run: `filler-copy` on "data placeholder text" in the sample table of
+Bootstrap's dashboard example. It is placeholder text, in a page meant to hold it. To list the P0s in one project, run
+`node tellsweep.mjs bench/.cache/bootstrap` after the benchmark has cloned it.
+
 The site rules report 14,643 findings, 13,770 of them in Alamofire's generated API docs and most of the rest in
 Django's admin. They check HTML and CSS quality (missing labels, straight quotes, no meta description)
 as well as the stock AI look. Most of those findings are real problems in hand-written or generated pages. The look
