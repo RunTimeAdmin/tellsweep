@@ -35,12 +35,12 @@ describes them.
 
 | # | Item | tellsweep | Rules | Still yours to check |
 |---|---|---|---|---|
-| 1 | Exposed admin routes | Partly: an `/admin` route or `app/api/admin/` handler in a file with no session, token, role or guard anywhere, and no middleware covering `/admin`; Spring actuator endpoints on the web | `admin-route-no-auth`, `debug-endpoint-exposed` | A check in the file does not mean the check is right. Request each admin route signed out and as a normal user |
+| 1 | Exposed admin routes and cron jobs | Partly: an `/admin` route or `app/api/admin/` handler in a file with no session, token, role or guard anywhere, and no middleware covering `/admin`; Spring actuator endpoints on the web; routes `vercel.json` runs as cron jobs that check nothing about the caller | `admin-route-no-auth`, `debug-endpoint-exposed`, `vercel-cron-unauthenticated` | A check in the file does not mean the check is right. Request each admin route signed out and as a normal user |
 | 2 | IDOR | Not checked: lists the routes that take a record id and look it up | | Does the query filter by the signed-in user? Try it with two accounts (Burp Suite's Autorize does this) |
-| 3 | API keys in frontend code | Checked: live-looking keys, server-only keys named `VITE_` or `NEXT_PUBLIC_`, a Vite `define` that inlines one, a `.env` in git | `secret-in-code`, `public-env-secret`, `committed-env-file` | Rotate any key that shipped or sat in git; keys in old commits need a history scan (gitleaks, TruffleHog). If the source is private, check the live site serves no `.map` files |
+| 3 | API keys in frontend code | Checked: live-looking keys, server-only keys named `VITE_` or `NEXT_PUBLIC_`, a Vite `define` or `next.config` `env` that inlines one, a `.env` in git, Supabase's service_role key read in browser code | `secret-in-code`, `public-env-secret`, `committed-env-file`, `supabase-service-role-client` | Rotate any key that shipped or sat in git; keys in old commits need a history scan (gitleaks, TruffleHog). If the source is private, check the live site serves no `.map` files |
 | 4 | Client-side price trust | Partly: a Stripe, PayPal, Razorpay or similar charge whose amount or unit price is read from the request, directly or one or two steps on (`Math.round(amount * 100)`) | `client-price-trusted` | Totals, discounts and shipping computed elsewhere. Change the price in the request and see if the charge follows |
 | 5 | Negative quantities | Not checked: lists the files that read a quantity from the request | | Is it a whole number above zero with a cap, on the server? Send -1, 0, 1.5 and 1000000 |
-| 6 | Unverified payment webhooks | Checked for Stripe, GitHub, Clerk, Lemon Squeezy, Paddle, Razorpay, PayPal and Shopify: a handler acting on an event in a project that never verifies one, or a verify function that only returns true | `webhook-unverified` | Replays: is an event id handled only once? |
+| 6 | Unverified payment webhooks | Checked for Stripe, GitHub, Clerk, Lemon Squeezy, Paddle, Razorpay, PayPal and Shopify: a handler acting on an event in a project that never verifies one, or a verify function that only returns true, or Stripe's check run on a parsed body | `webhook-unverified`, `stripe-webhook-parsed-body` | Replays: is an event id handled only once? |
 | 7 | Coupon reuse | Not checked: lists the files that mention coupons, promo codes, vouchers, referrals or gift cards | | Is each redemption recorded per user, inside the same transaction? Redeem one twice, and twice at once |
 | 8 | Role escalation at signup | Partly: a user created with `role` or `isAdmin` from the request (unless the file checks it against a list or is an admin screen), the whole body poured into a new user on sign-up, admin checks that read Supabase `user_metadata`, which every user can edit, and in Supabase SQL: a policy that lets users write their own credits, plan or role, a write policy open to anyone on a payments table, and a `security definer` function anyone can call through `/rest/v1/rpc` | `role-from-request`, `supabase-user-edits-billing`, `supabase-open-write-policy`, `supabase-definer-exposed` | Other fields that grant something (plan, credits, verified). Send them in the sign-up body |
 | 9 | Missing rate limits on login and OTP | Partly: a login, OTP or password reset route the app handles itself, in a project with no rate limiter or failed-attempt counter anywhere. Routes that hand off to Supabase, Firebase, Clerk, Auth0 and similar pass | `login-no-rate-limit` | A limit at the host or WAF is invisible here: test the live endpoints, and waive the finding with that reason. Reset links should work once and expire within the hour, and sign-in and reset should answer the same whether or not the email has an account |
@@ -202,3 +202,20 @@ that could still be cloned and the 193 of [bench/ai-fresh.json](https://github.c
 
 Both were tuned on these repositories, so the numbers show what they catch, not how precise they are. The human sets
 report nothing, which says little here: they are from before 2022 and hold no Supabase project and no model calls.
+
+0.45.0 adds `supabase-service-role-client`, `stripe-webhook-parsed-body` and `vercel-cron-unauthenticated`. On those same
+390 repositories, 34 larger open source apps and the two human sets they report nothing. To see them fire at all, we
+searched GitHub for files that hold the words each rule looks for and cloned 460 of the repositories that came back.
+Every finding was read by an AI agent, not a person:
+
+| Rule | Findings | Right | The wrong ones |
+|---|---|---|---|
+| `vercel-cron-unauthenticated` | 21 | 19 | Two public endpoints that a cron job also calls to keep a cache warm |
+| `stripe-webhook-parsed-body` | 12 | 11 | A test helper that rebuilds Stripe's exact bytes on purpose |
+| `supabase-service-role-client` | 5 | 4 | A set-up page that only tests whether the key is there (in a browser it never is) |
+
+The first run was noisier, and the rules changed because of it: scripts kept under `public/`, health checks and
+keep-alive pings, code quoted in a string, and another vendor's `constructEvent` no longer count. So these are numbers
+from the set the rules were tuned on, and the search picked repositories likely to have the problem. They don't say how
+common it is. In the same run, `admin-route-no-auth` at P1 (a handler that changes data) fired once, on a route that
+hands the request to another route's handler. That shape is P2 now, which leaves the P1 level with no real hit to show.

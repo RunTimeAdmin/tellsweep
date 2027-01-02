@@ -1,5 +1,5 @@
 // tellsweep audit: the app security pass (--preset security) plus a 16-item checklist of what to audit in a web app
-// before strangers find it: exposed admin routes, IDOR, API keys in frontend code, client-side price trust,
+// before strangers find it: exposed admin routes and cron jobs, IDOR, API keys in frontend code, client-side price trust,
 // negative quantities, unverified payment webhooks, coupon reuse, role escalation at signup, missing rate limits on
 // login and OTP, prompt injection, XSS in user fields, unsafe file uploads, exposed .env or .git, SQL injection, AI
 // routes a stranger can call on your bill, and a database left open to the browser.
@@ -16,13 +16,13 @@ const ROUTE = /\.(?:get|post|put|patch|delete|all)\(\s*['"`]\/|@\w+\.(?:get|post
 const AI_ROUTE = /\.chat\.completions\.create\(|\.responses\.create\(|\bmessages\.(?:create|stream)\(|\b(?:streamText|generateText|generateObject|streamObject)\(|\.generateContent(?:Stream)?\(|\bgenerate_content\(|api\.(?:openai|anthropic|groq|mistral|deepseek)\.com\/|generativelanguage\.googleapis\.com\/|openrouter\.ai\/api|ai\.gateway\.lovable\.dev/;
 
 export const CHECKLIST = [
-  { n: 1, title: 'Exposed admin routes', rules: ['admin-route-no-auth', 'debug-endpoint-exposed'],
-    ask: 'Does every admin page and admin API check the session and the admin role on the server? Request each one signed out and as a normal user.',
+  { n: 1, title: 'Exposed admin routes and cron jobs', rules: ['admin-route-no-auth', 'debug-endpoint-exposed', 'vercel-cron-unauthenticated'],
+    ask: 'Does every admin page and admin API check the session and the admin role on the server? Request each one signed out and as a normal user. Request each scheduled job\'s URL too: it should refuse a caller without the secret.',
     lead: (f) => /(?:^|\/)admin\b|['"`]\/(?:api\/)?admin\b/i.test(f.path + (ROUTE.test(f.text) ? f.text : '')) },
   { n: 2, title: 'IDOR (one user reading or changing another\'s records)', rules: [],
     ask: 'Where a route takes a record id (/orders/:id, [id], {id}, ?id=), does the query also filter by the signed-in user or check ownership? Try it with two accounts.',
     lead: (f) => /:\w*id\b|\[\w*id\]|\{\w*id\}|<int:\w*id>|params\.\w*id|params\[['"]\w*id['"]\]|query\.\w*id\b|searchParams\.get\(\s*['"]\w*id['"]\)/i.test(f.text) && /findById|findUnique|findOne|findFirst|get_object_or_404|\.get\(|\.eq\(\s*['"]id['"]|WHERE\s+\w*\.?id\s*=|\.doc\(/i.test(f.text) },
-  { n: 3, title: 'API keys in frontend code', rules: ['secret-in-code', 'public-env-secret', 'committed-env-file'],
+  { n: 3, title: 'API keys in frontend code', rules: ['secret-in-code', 'public-env-secret', 'committed-env-file', 'supabase-service-role-client'],
     ask: 'Do the rules come back clean? A key that ever shipped to the browser or sat in git needs rotating in the provider\'s dashboard, not only deleting. If the source is private, make sure the live site serves no .map files, which hold the original code.' },
   { n: 4, title: 'Client-side price trust', rules: ['client-price-trusted'],
     ask: 'Is every price, discount, shipping cost and total computed on the server from the product id? Change the price in the browser\'s request and see if the charge follows.',
@@ -30,7 +30,7 @@ export const CHECKLIST = [
   { n: 5, title: 'Negative quantities', rules: [],
     ask: 'Is quantity (and every count or amount the user sends) checked as a whole number above zero and below a sane cap, on the server? Send -1, 0, 1.5 and 1000000.',
     lead: (f) => /\b(?:quantity|qty)\b/i.test(f.text) && /req\.body|request\.(?:json|form|data|get_json)|await\s+req\.json|formData|body\.|params/.test(f.text) },
-  { n: 6, title: 'Unverified payment webhooks', rules: ['webhook-unverified'],
+  { n: 6, title: 'Unverified payment webhooks', rules: ['webhook-unverified', 'stripe-webhook-parsed-body'],
     ask: 'Does each webhook verify the provider\'s signature on the raw body before acting, and ignore an event id it has already handled?',
     lead: (f) => /webhook/i.test(f.path + (ROUTE.test(f.text) ? f.text.slice(0, 4000) : '')) },
   { n: 7, title: 'Coupon reuse', rules: [],

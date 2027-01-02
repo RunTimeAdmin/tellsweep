@@ -25,12 +25,12 @@ For each finding, open the file and decide: real, or a false alarm (say why). A 
 
 For each item, read the files on its "read" line (and anything they call) and answer its "check" question:
 
-1. Exposed admin routes: every admin page and API checks the session and the admin role on the server, not only in the UI.
+1. Exposed admin routes and cron jobs: every admin page and API checks the session and the admin role on the server, not only in the UI. Every route a scheduler calls checks a secret.
 2. IDOR: every lookup by an id from the URL or body also filters by the signed-in user, or checks ownership after.
 3. API keys in frontend code: no secret reaches the browser bundle; anything that did needs rotating.
 4. Client-side price trust: the server computes prices, discounts, shipping and totals from ids; it never charges an amount the client sent.
 5. Negative quantities: quantities and amounts are validated on the server as whole numbers, above zero, with a cap.
-6. Unverified payment webhooks: each webhook verifies the signature on the raw body before acting, and handles an event id once.
+6. Unverified payment webhooks: each webhook verifies the signature on the raw body (never a parsed one) before acting, and handles an event id once.
 7. Coupon reuse: each redemption is recorded per user and checked in the same transaction that applies it (no race).
 8. Role escalation at signup: sign-up and profile updates cannot set role, admin flags, plan or credits; roles never come from user-editable metadata.
 9. Missing rate limits on login and OTP: these routes are limited per IP and per account, and OTP codes die after a few wrong tries. Reset links work once and expire, and no answer tells a stranger which emails have accounts.

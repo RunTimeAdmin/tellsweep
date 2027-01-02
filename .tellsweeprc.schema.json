@@ -28,7 +28,8 @@
         "github",
         "sarif",
         "junit",
-        "markdown"
+        "markdown",
+        "fix-prompt"
       ],
       "description": "Report format (--format). Default text."
     },
@@ -50,7 +51,7 @@
         "security",
         "compliance"
       ],
-      "description": "agent: what AI tools leave in a repository: pasted chat, tool and backup files, keys, MCP and agent settings, and code leftovers. site: the HTML and CSS checks: the generated-site look and copy, plus accessibility and search basics. launch: a pre-launch check of a website: secrets that ship to the browser, titles, descriptions and share images, favicon, robots.txt and sitemap, alt text, heavy images, a 404 page, broken links, form checks, the viewport, and privacy and terms pages. security: an app security pass: keys in the frontend and in git, .env not ignored, string-built SQL, raw HTML, open CORS, cookie flags, weak password hashes, JWTs that never expire, uploads with no limit, open database rules and public buckets, unverified webhooks, stack traces and debug mode, secrets in logs, TLS checks off, missing security headers, framework signing keys in the code, Django's ALLOWED_HOSTS = ['*'], Spring actuator endpoints, nginx alias paths, prices and roles taken from the request, login routes with no rate limit, admin routes with no auth check, AI routes a stranger can call, servers that serve the project folder, uploads saved under the client's name, request text in system prompts, made-up packages, Trojan Source characters in code, and MCP servers and agent settings. compliance: a compliance pass: fonts loaded from Google's servers (GDPR), session replay set to record what people type (California's wiretap law), and marketing email templates with no unsubscribe link (CAN-SPAM). Engineering triage, not legal advice. Rules outside the preset are off unless \"rules\" or \"overrides\" name them (--preset). With no preset, everything runs but the app security rules."
+      "description": "agent: what AI tools leave in a repository: pasted chat, tool and backup files, keys, MCP and agent settings, and code leftovers. site: the HTML and CSS checks: the generated-site look and copy, plus accessibility and search basics. launch: a pre-launch check of a website: secrets that ship to the browser, titles, descriptions and share images, favicon, robots.txt and sitemap, alt text, heavy images, a 404 page, broken links, form checks, the viewport, and privacy and terms pages. security: an app security pass: keys in the frontend and in git, .env not ignored, string-built SQL, raw HTML, open CORS, cookie flags, weak password hashes, JWTs that never expire, uploads with no limit, open database rules and public buckets, unverified webhooks, stack traces and debug mode, secrets in logs, TLS checks off, missing security headers, framework signing keys in the code, Django's ALLOWED_HOSTS = ['*'], Spring actuator endpoints, nginx alias paths, prices and roles taken from the request, login routes with no rate limit, admin routes with no auth check, AI routes and Vercel cron jobs a stranger can call, Supabase's service_role key in browser code, Stripe webhooks that check a parsed body, servers that serve the project folder, uploads saved under the client's name, request text in system prompts, made-up packages, Trojan Source characters in code, and MCP servers and agent settings. compliance: a compliance pass: fonts loaded from Google's servers (GDPR), session replay set to record what people type (California's wiretap law), and marketing email templates with no unsubscribe link (CAN-SPAM). Engineering triage, not legal advice. Rules outside the preset are off unless \"rules\" or \"overrides\" name them (--preset). With no preset, everything runs but the app security rules."
     },
     "requireReason": {
       "type": "boolean",
@@ -245,11 +246,13 @@
           "sticky-hover",
           "stock-display-font",
           "straight-quotes",
+          "stripe-webhook-parsed-body",
           "stub-comment",
           "supabase-definer-exposed",
           "supabase-no-rls",
           "supabase-open-read-policy",
           "supabase-open-write-policy",
+          "supabase-service-role-client",
           "supabase-user-edits-billing",
           "svg-no-label",
           "swallowed-promise",
@@ -274,6 +277,7 @@
           "upload-no-limit",
           "upload-unsafe-name",
           "vague-button",
+          "vercel-cron-unauthenticated",
           "vh-height",
           "vw-width",
           "waiver-expired",
@@ -491,11 +495,13 @@
                 "sticky-hover",
                 "stock-display-font",
                 "straight-quotes",
+                "stripe-webhook-parsed-body",
                 "stub-comment",
                 "supabase-definer-exposed",
                 "supabase-no-rls",
                 "supabase-open-read-policy",
                 "supabase-open-write-policy",
+                "supabase-service-role-client",
                 "supabase-user-edits-billing",
                 "svg-no-label",
                 "swallowed-promise",
@@ -520,6 +526,7 @@
                 "upload-no-limit",
                 "upload-unsafe-name",
                 "vague-button",
+                "vercel-cron-unauthenticated",
                 "vh-height",
                 "vw-width",
                 "waiver-expired",

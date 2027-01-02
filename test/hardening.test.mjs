@@ -381,7 +381,7 @@ test('an MCP pin is one exact version or a commit, and a freeze is a date that h
 test('control characters from a scanned file never reach the terminal, and JSON still holds them', () => {
   const esc = '\u001b]52;c;aGk=\u0007', dir = folder({ 'a.md': `Certainly! Here is the ${esc}\u202e readme\n\n<!-- tellsweep-ok emoji-log: ${esc} because -->\n` });
   const raw = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e]/;
-  for (const more of [[], ['--list-waivers'], ['--fix', '--dry-run', '--diff'], ['--json'], ...['github', 'markdown', 'junit', 'sarif'].map((f) => ['--format', f])]) {
+  for (const more of [[], ['--list-waivers'], ['--fix', '--dry-run', '--diff'], ['--json'], ...['github', 'markdown', 'junit', 'sarif', 'fix-prompt'].map((f) => ['--format', f])]) {
     const r = run(dir, '--no-config', ...more);
     assert.ok(r.stdout && !raw.test(r.stdout + r.stderr), more.join(' '));
   }

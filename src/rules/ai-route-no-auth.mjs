@@ -6,7 +6,7 @@
 // for Edge Functions, which run on their own); or when the project has a limiter, quota or credits anywhere. Supabase's
 // verify_jwt does not count: the anon key every page ships is a valid JWT. A route that takes the visitor's own API
 // key spends the visitor's money and passes.
-import { NOT_APP, codeOf, stringsBlanked, requestInput } from '../security.mjs';
+import { NOT_APP, codeOf, stringsBlanked, requestInput, CHECK, OUTBOUND } from '../security.mjs';
 
 const AI_URL = /api\.(?:openai|anthropic|groq|mistral|deepseek|perplexity|together|x)\.(?:com|ai|xyz)\/|generativelanguage\.googleapis\.com\/|openrouter\.ai\/api|ai\.gateway\.lovable\.dev/;
 const AI_CALL = /\.chat\.completions\.create\(|\.responses\.create\(|\b(?:anthropic|claude)\w*\.(?:beta\.)?messages\.(?:create|stream)\(|\b(?:streamText|generateText|generateObject|streamObject)\(|\.generateContent(?:Stream)?\(|\bgenerate_content\(|\.images\.generate\(|\breplicate\.run\(/;
@@ -15,11 +15,6 @@ const NEXT = /(?:^|\/)(?:app\/(?:.*\/)?route|pages\/api\/.+)\.[cm]?[jt]s$/;
 const NEXT_HANDLER = /export\s+(?:async\s+)?function\s+(?:POST|GET|PUT)\b|export\s+const\s+(?:POST|GET|PUT)\s*=|export\s+default\s+(?:async\s+)?(?:function|\()/;
 const JS_ROUTE = /\b(?:app|router|server|api|fastify|\w+(?:Router|Routes|App))\.(?:post|get|put|all)\(\s*['"`](\/[^'"`]*)['"`]/g;
 const PY_ROUTE = /@\w+\.(?:post|get|put|route|api_route)\(\s*['"](\/[^'"]*)['"]/g;
-// a sign of a sign-in check. "auth" but not author, authority or authentic; the name of a vendor's sign-in helper;
-// a shared secret or signature (cron jobs, webhooks); a captcha
-const CHECK = /auth(?!ority|orit|entic(?!at)|or(?!i[sz]))|session|jwt|getUser|getClaims|current_?user|req(?:uest)?\.user|clerk|cookies|login_required|Depends\(|passport|password|passcode|captcha|turnstile|arcjet|signature|svix|(?:cron|webhook|internal|shared|api)_?secret|x-api-key|guard|\b(?:require|ensure|assert|check|with|validate|verify)_?(?:user|login|admin|access|member|token|key|request)/i;
-// the call out to the model names Authorization too, and so do CORS header lists: neither checks anyone
-const OUTBOUND = /['"]?Authorization['"]?\s*:\s*(?:[`'"]\s*(?:Bearer|Key|Token)\b|f['"]Bearer)[^\n]*|['"`]Access-Control-Allow-Headers['"`][^\n]*(?:\n\s*['"`][^\n]*)?|\ballow(?:ed)?_?headers\b[^\n]*/gi;
 // read with string contents blanked: "rate limit exceeded" in an error message is the provider's limit, not the app's
 const LIMITER = /rate_?limit(?!_?(?:error|exceeded))|limiter|ThrottlerModule|@Throttle|slow_?down|quota(?!\W{0,3}(?:exceeded|error))|usage_?limit|daily_?limit|credits/i;
 const LIMITER_PACKAGE = /['"](?:express-rate-limit|@upstash\/ratelimit|rate-limiter-flexible|express-slow-down|@fastify\/rate-limit|hono-rate-limiter|@nestjs\/throttler|@arcjet\/[\w-]+|bottleneck)['"]|\bslowapi\b|flask[-_]limiter/i;

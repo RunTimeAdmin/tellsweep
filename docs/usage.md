@@ -16,7 +16,7 @@ Every option, CI setup, shared settings, your own rules and waivers. The [README
 | `--preset agent\|site\|launch\|security\|compliance` | Run one part of tellsweep. `agent`: pasted chat, AI tool and backup files, keys, MCP and agent settings, code leftovers. `site`: the HTML and CSS checks. `launch`: a website's pre-launch checklist ([launch.md](launch.md)). `security`: an app security pass ([security.md](security.md)). `compliance`: Google Fonts from Google, session replay that records typing, marketing email with no unsubscribe link ([audit.md](audit.md#compliance-checklist); fails on P2). Default: everything but the app security and compliance rules, which only those presets (or naming one in the config) turn on |
 | `--compliance` | With `tellsweep audit` only: add the compliance rules and print the six-item compliance checklist after the audit sheet ([audit.md](audit.md#compliance-checklist)). Engineering triage, not legal advice |
 | `--readiness` | With `tellsweep audit` only: print a 23-item operations checklist (tests, e2e, CI, dependency updates, error tracking, a health check, account deletion, migrations, foreign-key indexes, staging, backups, load tests, threat model, invariants, fuzz tests, automated PR review, incident plan, key list, admin access, package install delay, pinned Actions, secret scanning, AI spending cap), each found, missing, by hand or not applicable, with the file that shows it ([audit.md](audit.md#readiness-checklist)). Adds no rules and changes no exit code |
-| `--format text\|json\|github\|sarif\|junit\|markdown` | `github` prints annotations that show on a pull request's lines. `sarif` is for GitHub code scanning and other dashboards. `junit` is the test-report XML that GitLab, Jenkins, Azure Pipelines and CircleCI show: a finding at the `--fail-on` level is a failed test, one below it passes with its text attached. `markdown` is a summary for a person: counts by level, the rules found, the first 20 findings and, with `--baseline`, how many are new. `--json` is short for `--format json` |
+| `--format text\|json\|github\|sarif\|junit\|markdown\|fix-prompt` | `github` prints annotations that show on a pull request's lines. `sarif` is for GitHub code scanning and other dashboards. `junit` is the test-report XML that GitLab, Jenkins, Azure Pipelines and CircleCI show: a finding at the `--fail-on` level is a failed test, one below it passes with its text attached. `markdown` is a summary for a person: counts by level, the rules found, the first 20 findings and, with `--baseline`, how many are new. `--json` is short for `--format json`. `fix-prompt` is a prompt to paste into Claude Code or Cursor; see [Handing the findings to a coding agent](#handing-the-findings-to-a-coding-agent) |
 | `--card` | Print a grade card instead of the report: a letter from A+ to F, the counts and the three worst findings. See [The grade card](#the-grade-card) |
 | `--card-svg <file>` | Also write the card as an `.svg` file, whatever `--format` prints |
 | `--summary-output <file>` | Also add the Markdown summary to a file, whatever `--format` prints. It appends, the way GitHub expects `$GITHUB_STEP_SUMMARY` to be written, so `--format github --summary-output "$GITHUB_STEP_SUMMARY"` gives annotations and a job summary from one run |
@@ -339,6 +339,27 @@ release, or diff its output in review to see which waivers a pull request adds.
 
 Each finding has a file, a line and a snippet. The checks are pattern matches, so read the snippet before you
 change anything: "the door is unlocked" in a bar's opening hours is not marketing copy.
+
+## Handing the findings to a coding agent
+
+```sh
+npx tellsweep --preset launch --format fix-prompt
+```
+
+prints the findings as a prompt: ground rules, then each rule once with what it means and how to fix it, and a checklist
+of every place it was found, worst first. Paste it into Claude Code or Cursor, or save it with `--output fix.md`. It
+lists 200 findings at most and says how many are left. The exit code is the same as in any other format.
+
+The prompt is read by something that follows instructions, and part of it comes from the code that was checked, so:
+
+- File names and snippets are always in code spans, and the prompt tells the agent to treat them as data. Invisible and
+  reordering characters are written out (`\u{200b}`). This makes a planted instruction easy to spot; it can't promise
+  that an agent never follows one. On code you don't trust, read the prompt before you paste it.
+- Text from the agent rules (`agent-backdoor`, `hidden-instruction-char` and the like) is left out, since it was reported
+  for trying to steer an agent. The file and line are there.
+- Keys are masked, as in every report, and the agent is told not to print or commit a secret.
+- The agent is told to ask before it deletes files, adds packages or touches anything outside the repository, and not to
+  silence a finding with a waiver. Rotating a key is still yours to do.
 
 ## Tools to run next to it
 

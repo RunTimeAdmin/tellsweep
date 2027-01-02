@@ -82,6 +82,9 @@ These run only when you ask for them:
 | `npx tellsweep audit --compliance` | The audit plus six legal-risk items, such as GDPR, CAN-SPAM and COPPA ([docs/audit.md](docs/audit.md#compliance-checklist)) |
 | `npx tellsweep audit --readiness` | The audit plus 23 operations items: tests, CI, backups, error tracking, an incident plan ([docs/audit.md](docs/audit.md#readiness-checklist)) |
 
+Add `--format fix-prompt` to any of these and the findings come out as a prompt to paste into Claude Code or Cursor
+([docs/usage.md](docs/usage.md#handing-the-findings-to-a-coding-agent)).
+
 To run just one part of the default check, use `--preset agent` (AI leftovers, agent and MCP settings) or
 `--preset site` (HTML and CSS).
 

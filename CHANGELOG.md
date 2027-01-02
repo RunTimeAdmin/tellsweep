@@ -10,6 +10,18 @@ release's (scripts/sync-version.mjs).
 
 ## Unreleased
 
+- New `--format fix-prompt`: the findings as a prompt to paste into Claude Code or Cursor, with what each rule means, how
+  to fix it and every place it was found. Keys are masked, and text from the scanned code sits in code spans marked as
+  data, so a file name or a comment can't pass for an instruction. `--preset launch --format fix-prompt` is the short way
+  through a launch check.
+- New security rules, off unless asked for: `supabase-service-role-client` (P1, also in `--preset launch`), Supabase's
+  service_role key read in browser code; `stripe-webhook-parsed-body` (P1), a Stripe signature check on a body that was
+  already parsed, which refuses every real payment event; and `vercel-cron-unauthenticated` (P1), a route that
+  `vercel.json` runs as a cron job and that anyone can run.
+- `admin-route-no-auth` is P1, not P2, for a handler that changes data (POST, PUT, PATCH, DELETE), when no file in the
+  project mounts a guard. `--preset security` and `tellsweep audit` fail on P1, so a run that passed may now fail.
+- `public-env-secret` also reads `env` in `next.config`, which puts a secret into the bundle with no public prefix, and
+  knows `STRIPE_SK` names.
 - New `mcp-broad-filesystem` (P1, on by default): a filesystem MCP server given `/`, `C:\`, a whole home folder, `/etc`
   or a folder of credentials such as `~/.ssh`, so the agent can read and change all of it. A project folder below home
   is fine.

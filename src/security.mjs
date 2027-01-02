@@ -9,6 +9,13 @@ export const NOT_APP = /(?:^|\/)(?:tests?|__tests__|__mocks__|spec|specs|e2e|tes
 export const JS = /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/i;
 export const PY = /\.py$/i;
 
+// a sign of a sign-in check in a route's file (ai-route-no-auth, vercel-cron-unauthenticated). "auth" but not author,
+// authority or authentic; the name of a vendor's sign-in helper; a shared secret or signature (cron jobs, webhooks); a
+// captcha
+export const CHECK = /auth(?!ority|orit|entic(?!at)|or(?!i[sz]))|session|jwt|getUser|getClaims|current_?user|req(?:uest)?\.user|clerk|cookies|login_required|Depends\(|passport|password|passcode|captcha|turnstile|arcjet|signature|svix|(?:cron|webhook|internal|shared|api)_?secret|x-api-key|guard|\b(?:require|ensure|assert|check|with|validate|verify)_?(?:user|login|admin|access|member|token|key|request)/i;
+// a call out to another API (a model, say) names Authorization too, and so do CORS header lists: neither checks anyone
+export const OUTBOUND = /['"]?Authorization['"]?\s*:\s*(?:[`'"]\s*(?:Bearer|Key|Token)\b|f['"]Bearer)[^\n]*|['"`]Access-Control-Allow-Headers['"`][^\n]*(?:\n\s*['"`][^\n]*)?|\ballow(?:ed)?_?headers\b[^\n]*/gi;
+
 const blank = (s) => s.replace(/[^\n]/g, ' ');
 
 /* the text with comments blanked, so a rule does not fire on code that was commented out or explained */

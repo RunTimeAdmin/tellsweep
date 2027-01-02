@@ -142,6 +142,11 @@ Each of these could be silenced with a narrower pattern, but every narrower patt
 - `emdash-prose`, `title-case-heading`, `bold-label-list`: house style for some human writers. Each needs several in
   one file before it fires, and stays P2.
 
+- `supabase-service-role-client`: a `'use client'` set-up page that only tests whether the key is set gets a finding. The
+  test can't work there, since the browser never sees the variable, but no key is at risk.
+- `vercel-cron-unauthenticated`: a public endpoint that a cron job also calls, to keep a cache warm, looks the same as a
+  job left open.
+
 If one of these fires on your code and you meant it, keep it with a waiver that says why:
 `tellsweep-ok section-label-comment: Bootstrap-style banners`. Or turn the rule off or down in `.tellsweeprc.json`.
 

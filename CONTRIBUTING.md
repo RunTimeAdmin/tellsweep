@@ -163,6 +163,7 @@ for the tag. `test/version.test.mjs` fails if the pins and `package.json` ever d
 - `src/waivers.mjs`: reads `tellsweep-ok` comments.
 - `src/config.mjs`: reads and checks `.tellsweeprc.json`, and the path patterns it shares with `.tellsweepignore`.
 - `src/report-formats.mjs`: SARIF output and the baseline file.
+- `src/fix-prompt.mjs`: `--format fix-prompt`, the findings as a prompt for a coding agent.
 - `action.yml` and `.pre-commit-hooks.yaml`: the GitHub Action and the pre-commit hook.
 - `bench/`: the before-and-after samples, the human-code corpus check and the AI-built sample (see How well it works).
 - `scripts/sync-version.mjs`: keeps the version in the README and docs/usage.md examples in step on `npm version`.
